@@ -1,0 +1,35 @@
+[data-accent="evergreen"] {
+  --cq-brand-hue: 160.9;
+  --cq-brand-chroma: 0.092;
+  --cq-font-family: "Geist", ui-sans-serif, system-ui, sans-serif;
+  --cq-color-background: light-dark(#f3f5ef, #0b110e);
+  --cq-color-foreground: light-dark(#121b16, #edf3ea);
+  --cq-color-card: light-dark(#ffffff, #121a16);
+  --cq-color-card-foreground: light-dark(#121b16, #edf3ea);
+  --cq-color-popover: light-dark(#ffffff, #18221d);
+  --cq-color-popover-foreground: light-dark(#121b16, #edf3ea);
+  --cq-color-primary: light-dark(#14503a, #c6f24e);
+  --cq-color-primary-foreground: light-dark(#f1ffd2, #12200a);
+  --cq-color-secondary: light-dark(#e6ebe0, #202c25);
+  --cq-color-secondary-foreground: light-dark(#121b16, #edf3ea);
+  --cq-color-muted: light-dark(#edf0e8, #18221c);
+  --cq-color-muted-foreground: light-dark(#55615a, #9db0a4);
+  --cq-color-accent: light-dark(#e6ebe0, #24322a);
+  --cq-color-accent-foreground: light-dark(#121b16, #edf3ea);
+  --cq-color-border: light-dark(#dbe0d4, #26332c);
+  --cq-color-input: light-dark(#87938b, #63756a);
+  --cq-field-background: light-dark(#ffffff, #121a16);
+  --cq-color-ring: light-dark(#2c8a5f, #c6f24e);
+  --cq-color-sidebar: #0e2a1f;
+  --cq-color-sidebar-foreground: #d5e5da;
+  --cq-color-sidebar-accent: #1c4131;
+  --cq-color-sidebar-accent-foreground: #ffffff;
+  --cq-color-sidebar-border: #1f4635;
+  --cq-button-radius: 99px;
+  --cq-button-font-weight: 600;
+  --cq-card-shadow: none;
+}
+[data-base="evergreen"] {
+  --cq-base-hue: 150;
+  --cq-base-chroma: 0.012;
+}

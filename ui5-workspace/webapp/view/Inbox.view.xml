@@ -1,0 +1,94 @@
+<mvc:View controllerName="agent.workspace.controller.Inbox" xmlns:mvc="sap.ui.core.mvc" xmlns:cq="cinque/dist" displayBlock="true" height="100%">
+	<!-- What waits for a person's decision: the list, and the item that is open. -->
+	<cq:Stack id="stage" direction="row" gap="0" class="wsStage">
+		<cq:Stack id="listColumn" gap="4" class="wsInboxList" visible="{= !${/inbox/narrow} || !${/inbox/selected} }">
+			<cq:Stack id="listHead" direction="row" gap="2" alignItems="center" class="wsListHead wsInboxHead">
+				<cq:Heading id="listTitle" level="1" size="5" text="Inbox" class="wsListTitle" />
+				<cq:Tooltip id="refreshTip" text="Refresh" placement="bottom">
+					<cq:Button id="refresh" variant="ghost" size="icon" accessibleName="Refresh the inbox" click=".onRefresh">
+						<cq:Icon id="refreshIcon" name="refresh" />
+					</cq:Button>
+				</cq:Tooltip>
+			</cq:Stack>
+			<cq:Tabs id="tabs" value="{/inbox/tab}" variant="line" accessibleName="Inbox" tabChange=".onTab">
+				<cq:Tab id="waitingTab" value="waiting" label="Waiting" count="{/inbox/waiting}" />
+				<cq:Tab id="decidedTab" value="decided" label="Decided" />
+			</cq:Tabs>
+			<cq:Alert id="listError" variant="destructive" icon="alert-circle" text="{/inbox/error}" dismissible="{= !${/inbox/expired} }" visible="{= !!${/inbox/error} }" class="wsAlert" close=".onDismissError">
+				<cq:action>
+					<cq:Button id="signIn" text="Sign in again" size="sm" variant="outline" visible="{/inbox/expired}" click=".onReload" />
+				</cq:action>
+			</cq:Alert>
+			<cq:Skeleton id="listLoading" class="wsInboxSkeleton" visible="{= !${/inbox/loaded} &amp;&amp; !${/inbox/error} }" />
+			<cq:ItemGroup id="rows" accessibleName="{= ${/inbox/tab} === 'waiting' ? 'Waiting items' : 'Decided items' }" class="wsInboxRows" content="{path: '/inbox/rows', key: 'id', templateShareable: false}">
+				<cq:Item interactive="true" variant="outline" heading="{title}" description="{where}" selected="{= ${id} === ${/inbox/selected} }" class="wsChatRow wsInboxRow" click=".onOpen">
+					<cq:media>
+						<cq:Icon name="{icon}" />
+					</cq:media>
+					<cq:Stack direction="row" gap="2" alignItems="center" justifyContent="between" class="wsInboxMeta">
+						<cq:Status variant="{variant}" text="{status}" />
+						<cq:RelativeTime datetime="{at}" format="short" />
+					</cq:Stack>
+				</cq:Item>
+			</cq:ItemGroup>
+			<cq:Empty id="listEmpty" icon="inbox" heading="{= ${/inbox/tab} === 'waiting' ? 'Nothing is waiting for you' : 'Nothing was decided yet' }" text="{= ${/inbox/tab} === 'waiting' ? 'Approvals and questions of the workflows appear here.' : '' }" visible="{= ${/inbox/loaded} &amp;&amp; ${/inbox/rows}.length === 0 }" class="wsEmpty" />
+		</cq:Stack>
+
+		<cq:Stack id="pane" gap="0" class="wsPane" visible="{= !${/inbox/narrow} || !!${/inbox/selected} }">
+			<cq:Stack id="head" direction="row" gap="2" alignItems="center" class="wsHead" visible="{= ${/inbox/narrow} &amp;&amp; !!${/inbox/selected} }">
+				<cq:Button id="back" variant="ghost" size="icon" accessibleName="Back to the inbox" click=".onBack">
+					<cq:Icon id="backIcon" name="arrow-left" />
+				</cq:Button>
+				<cq:Text id="headTitle" variant="subheading" lines="1" text="Inbox" class="wsTitle" />
+			</cq:Stack>
+			<cq:Empty id="noItem" icon="inbox" heading="No item selected" text="Choose an item to see what it is about." visible="{= !${/inbox/selected} }" class="wsInboxNone" />
+			<cq:Empty id="missing" icon="inbox" heading="This item is not there" text="It may have been removed, or the address is wrong." visible="{= !!${/inbox/selected} &amp;&amp; ${/inbox/missing} === ${/inbox/selected} }" class="wsInboxNone" />
+			<cq:ScrollArea id="scroll" accessibleName="Item" class="wsCanvas" visible="{= !!${/inbox/detail} }">
+				<cq:Stack id="body" gap="6" class="wsCanvasBody wsForm">
+					<cq:Stack id="intro" gap="3">
+						<cq:Stack id="badges" direction="row" gap="3" alignItems="center">
+							<cq:Badge id="kind" variant="secondary" text="{/inbox/detail/kind}" class="wsBadge" />
+							<cq:Status id="status" variant="{= ${/inbox/detail/variant} || 'neutral' }" text="{/inbox/detail/status}" />
+						</cq:Stack>
+						<cq:Heading id="title" level="2" size="2" text="{/inbox/detail/title}" class="wsInboxTitle" />
+						<cq:DetailList id="facts" columns="2" content="{path: '/inbox/detail/facts', templateShareable: false}">
+							<cq:Detail label="{label}" value="{value}" />
+						</cq:DetailList>
+					</cq:Stack>
+					<cq:Card id="questionCard" heading="Question" headingLevel="3" class="wsFormCard" visible="{= !!${/inbox/detail/input} }">
+						<cq:Stack id="questionBody" gap="4">
+							<cq:Text id="question" text="{/inbox/detail/question}" class="wsPlain" />
+							<cq:Field id="answerField" label="Your answer" required="true" error="{/inbox/draft/answerError}" visible="{= !!${/inbox/detail/waiting} }">
+								<cq:Textarea id="answer" value="{/inbox/draft/answer}" rows="4" required="true" enabled="{= !${/inbox/sending} }" input=".onDraft" class="wsFull" />
+							</cq:Field>
+							<cq:Detail id="givenAnswer" label="Answer" visible="{= !!${/inbox/detail/answer} }">
+								<cq:Text id="givenAnswerText" text="{/inbox/detail/answer}" class="wsPlain" />
+							</cq:Detail>
+						</cq:Stack>
+					</cq:Card>
+					<!-- Written by a model or read from a system: text, never markup. -->
+					<cq:Card id="receivedCard" heading="{= ${/inbox/detail/input} ? 'What the workflow has so far' : ${/inbox/detail/waiting} ? 'What you decide on' : 'What was decided on' }" headingLevel="3" class="wsFormCard" visible="{= !!${/inbox/detail/received} }">
+						<cq:Text id="received" text="{/inbox/detail/received}" class="wsPlain" />
+					</cq:Card>
+					<cq:Card id="noteCard" heading="{= ${/inbox/detail/waiting} ? '' : 'Note' }" headingLevel="3" class="wsFormCard" visible="{= !!${/inbox/detail/waiting} || !!${/inbox/detail/note} }">
+						<cq:Field id="noteField" label="Note" description="Optional. Kept with the decision." error="{/inbox/draft/noteError}" visible="{= !!${/inbox/detail/waiting} }">
+							<cq:Textarea id="note" value="{/inbox/draft/note}" rows="2" enabled="{= !${/inbox/sending} }" input=".onDraft" class="wsFull" />
+						</cq:Field>
+						<cq:Text id="givenNote" text="{/inbox/detail/note}" visible="{= !${/inbox/detail/waiting} }" class="wsPlain" />
+					</cq:Card>
+				</cq:Stack>
+			</cq:ScrollArea>
+			<cq:Stack id="footer" gap="3" class="wsInboxFooter" visible="{= !!${/inbox/detail} &amp;&amp; (!!${/inbox/detail/waiting} || !!${/inbox/formError}) }">
+				<cq:Alert id="formError" variant="destructive" icon="alert-circle" text="{/inbox/formError}" dismissible="true" visible="{= !!${/inbox/formError} }" class="wsAlert" close=".onDismissFormError" />
+				<cq:Stack id="approvalActions" direction="row" gap="2" justifyContent="end" class="wsInboxActions" visible="{= !!${/inbox/detail/waiting} &amp;&amp; !${/inbox/detail/input} }">
+					<cq:Button id="reject" variant="outline" text="{= ${/inbox/sending} === 'reject' ? 'Rejecting…' : 'Reject' }" enabled="{= !${/inbox/sending} }" click=".onReject" />
+					<cq:Button id="approve" variant="outline" text="{= ${/inbox/sending} === 'approve' ? 'Approving…' : 'Approve' }" enabled="{= !${/inbox/sending} }" click=".onApprove" />
+				</cq:Stack>
+				<cq:Stack id="inputActions" direction="row" gap="2" justifyContent="end" class="wsInboxActions" visible="{= !!${/inbox/detail/waiting} &amp;&amp; !!${/inbox/detail/input} }">
+					<cq:Button id="decline" variant="outline" text="{= ${/inbox/sending} === 'reject' ? 'Declining…' : 'Decline' }" enabled="{= !${/inbox/sending} }" click=".onReject" />
+					<cq:Button id="sendAnswer" variant="outline" text="{= ${/inbox/sending} === 'answer' ? 'Sending…' : 'Send answer' }" enabled="{= !${/inbox/sending} }" click=".onAnswer" />
+				</cq:Stack>
+			</cq:Stack>
+		</cq:Stack>
+	</cq:Stack>
+</mvc:View>

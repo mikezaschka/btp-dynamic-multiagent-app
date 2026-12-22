@@ -1,0 +1,109 @@
+import {expect, type Page} from '@playwright/test';
+
+export const ago = (minutes: number) => new Date(Date.now() - minutes * 60000).toISOString();
+const SHOTS = process.env.SHOTS || '';
+export async function shot(page: Page, name: string, project: string) { if (SHOTS) { await page.waitForTimeout(250); await page.screenshot({path: `${SHOTS}/${name}-${project}.png`, scale: 'css'}); } }
+export const small = (page: Page) => page.viewportSize()!.width <= 832;
+export const button = (page: Page, name: string | RegExp) => page.getByRole('button', {name, exact: typeof name === 'string'});
+export const box = (page: Page, name: string) => page.getByRole('textbox', {name, exact: true});
+export async function noOverflow(page: Page) {
+  expect(await page.evaluate(() => { const p = document.querySelector('.csPages')!; return [document.documentElement.scrollWidth <= innerWidth, p.scrollWidth <= p.clientWidth]; })).toEqual([true, true]);
+}
+/** Dialogs and headings are elements: their role is not in the light DOM. */
+export const dialog = (page: Page) => page.locator('cq-dialog[open]');
+export const question = (page: Page) => page.locator('cq-alert-dialog[open]');
+export const heading = (page: Page, text: string) => page.locator('cq-heading').filter({hasText: new RegExp(`^${text}$`), visible: true});
+/** Chooses in a cq-select or cq-multi-select by its label. */
+export async function choose(page: Page, label: string, option: string | RegExp) {
+  await page.getByRole('combobox', {name: label, exact: true}).click();
+  await page.getByRole('option', {name: option}).first().click();
+}
+
+export const agent = (over: any = {}) => ({id: 1, name: 'invoice-agent', description: 'Checks invoices.', instructions: 'Read the invoice.', mcp_servers: [{url: 'https://tools.hana.ondemand.com/mcp', auth_mode: 'jwt'}], skills: ['tone'], peers: [], enabled: true, expose_chat: true, tier: 'basic', share_tools: false, channel_safe: false, expose_api: true, api_slug: 'invoice-agent', run_as_principal: 'ann@example.com', run_prompt: 'Check the new ones.', run_timeout_seconds: 900, model_name: '', deep: {enabled: false, planning: true, scratchpad: true, subagents: true, max_subagents: 5, subagent_max_depth: 1, subagent_instructions: ''}, expose_invoke: false, expose_joule: false, result_schema: null, invoke_limits: null, mcp_url: '', auth_mode: 'jwt', created_at: ago(9999), updated_at: ago(99), ...over});
+export const step = (over: any) => ({branch_key: null, position: 1, agent_name: 'invoice-agent', instructions: '', fan_out: false, step_timeout_seconds: 300, kind: 'agent', config: {}, ...over});
+const usage = {input_tokens: 12000, output_tokens: 800, cache_read_tokens: 0, total_tokens: 12800, requests: 4};
+
+export function data() {
+  return {
+    label: 'Ann Example',
+    agents: [agent(), agent({id: 2, name: 'reviewer', description: 'Reviews supplier bids.', tier: 'advanced', expose_api: false, api_slug: '', enabled: false, skills: [], mcp_servers: [{url: 'builtin:jira', auth_mode: 'destination', oauth: {destination: 'JIRA', project: 'ABC'}}, {url: 'https://sign.example.com/mcp', auth_mode: 'oauth2', oauth: {client_id: 'c1', token_url: 'https://sign.example.com/token', authorize_url: 'https://sign.example.com/auth', has_client_secret: true}}]})] as any[],
+    skills: [{id: 1, name: 'tone', description: 'How we write.', content: 'Write short.'}, {id: 2, name: 'review', description: 'How we review.', content: 'Check each bid.'}] as any[],
+    workflows: [{id: 5, name: 'RFP review', description: 'Reviews every bid.', api_slug: 'rfp', run_as_principal: '', run_timeout_seconds: 1800, skip_seen_items: true, max_parallel_items: 1, on_unknown_branch: 'fail', enabled: true, branches: [{key: 'legal', description: 'Needs a legal check.', position: 1}],
+      steps: [step({instructions: 'Prepare the list.'}), step({position: 2, fan_out: true, instructions: 'List the bids.', config: {max_new_items: 3}}), step({position: 1, branch_key: 'legal', agent_name: 'reviewer', instructions: 'Check the terms.'}), step({position: 3, kind: 'approval', agent_name: '', config: {title: 'Approve the review', expires_after_hours: 24}})]}] as any[],
+    runs: [{id: 'r1', agent_id: 1, agent_name: 'invoice-agent', trigger: 'scheduler', status: 'success', started_at: ago(62), finished_at: ago(60), summary: 'Two invoices checked.', error: null, notified: false, created_by: null, usage, cost: {amount: 0.0412, currency: 'EUR', complete: true}, report: {body_md: '## Result\n\nTwo invoices are **fine**. <img src=x onerror="window.hacked=1">'}, activity: {events: [{ts: ago(61), agent: 'invoice-agent', kind: 'tool', tool: 'read_invoice', detail: 'number 90001', status: 'ok', output: '1,200 EUR'}, {ts: ago(61), agent: 'invoice-agent', kind: 'tool', tool: 'post_note', status: 'error', output: 'No access'}], plan: [{content: 'Read the invoices', status: 'completed'}, {content: 'Report', status: 'in_progress'}], dropped: 0}},
+      {id: 'r2', agent_id: 1, agent_name: 'invoice-agent', trigger: 'manual', status: 'failed', started_at: ago(200), finished_at: ago(199), summary: null, error: 'TimeoutError: no answer', notified: false, created_by: 'ann@example.com', usage: null, cost: null}] as any[],
+    workflowRuns: [{run: {id: 'w1', workflow_id: 5, workflow_name: 'RFP review', trigger: 'manual', status: 'waiting', started_at: ago(30), finished_at: ago(25), items_total: 2, items_succeeded: 1, items_failed: 0, items_skipped: 0, summary: '2 item(s): 1 succeeded, 1 waiting for approval.', error: null, created_by: 'ann@example.com', usage, cost: {amount: 0, currency: 'EUR', complete: false}},
+      items: [{id: 'i1', workflow_run_id: 'w1', item_key: 'a', title: 'Office chairs', branches: ['legal'], status: 'waiting', error: null, started_at: ago(29), finished_at: null}, {id: 'i2', workflow_run_id: 'w1', item_key: 'b', title: 'Desks', branches: [], status: 'success', error: null, started_at: ago(29), finished_at: ago(27)}],
+      steps: [{id: 's1', workflow_run_id: 'w1', item_run_id: null, branch_key: null, position: 1, agent_name: 'invoice-agent', status: 'success', output: 'The list is ready.', error: null, started_at: ago(30), finished_at: ago(29), usage, cost: null}, {id: 's2', workflow_run_id: 'w1', item_run_id: 'i1', branch_key: 'legal', position: 1, agent_name: 'reviewer', status: 'success', output: 'The terms are fine.', error: null, started_at: ago(28), finished_at: ago(27), usage: null, cost: null}],
+      approvals: [{id: 'a1', workflow_run_id: 'w1', workflow_id: 5, item_run_id: 'i1', step_run_id: 's3', branch_key: null, position: 3, kind: 'approval', title: 'Approve the review', status: 'waiting', resume_status: null, decided_by: null, decided_at: null, created_at: ago(26), expires_at: ago(-600)}]}] as any[],
+    model: {model_name: 'gpt-5', available: ['gpt-5', 'claude-sonnet'], default: 'gpt-5'}, orchestrator: 'Hand tasks to the right agent.',
+    odata: [{id: 1, name: 'cost-centers', title: 'Cost centres', purpose: '', not_for: '', kind: 'odata', destination: 'S4', user_context: true, enabled: true, odata_version: 'v2', service_path: '/x', used_by: [], counts: {entity_sets: 1, operations: 0}, has_write: true, definition: {entity_sets: [{name: 'Centers', title: 'Centres', operations: ['list', 'get', 'create'], fields: [], navigations: [], examples: [], keys: []}], operations: []}}] as any[],
+    prices: {currency: 'EUR', capacity_unit_price: '1.10', prices: [{model: 'gpt-5', input_rate: '0.5', output_rate: '2', cache_read_rate: null}], unpriced_models: ['claude-sonnet'], updated_at: ago(1000)} as any,
+    embeddings: {setting: {enabled: true, model: null}, effective_model: null, source: 'none', env_override: false, deployed: [], available: [], nodes: 12, vectors: 0, stale: 12, running: false, progress: null, last_run: null, resource_group: 'default', aicore_error: null} as any,
+    notifications: [{kind: 'agent', run_id: 'r2', name: 'invoice-agent', status: 'failed', trigger: 'manual', created_by: null, finished_at: ago(199), unread: true}] as any[]
+  };
+}
+export type Data = ReturnType<typeof data>;
+
+/** Answers as agents/admin.py does for the calls the console makes. `refuse` answers one call with an error. */
+export async function fake(page: Page, change: (d: Data) => void = () => {}) {
+  const d = data(); change(d);
+  const calls: {method: string; path: string; body: any}[] = [];
+  const state: {refuse?: {path: string; method?: string; status: number; detail: any}; reload_failed?: boolean} = {};
+  await page.route('**/admin/api/**', async route => {
+    const req = route.request(), url = new URL(req.url()), path = url.pathname.replace('/admin/api', ''), method = req.method(), body = req.postDataJSON();
+    calls.push({method, path, body});
+    const json = (value: any, status = 200) => route.fulfill({status, json: value}), live = {reloaded: !state.reload_failed, reload_failed: !!state.reload_failed};
+    if (state.refuse && path === state.refuse.path && (!state.refuse.method || state.refuse.method === method)) return json({detail: state.refuse.detail}, state.refuse.status);
+    const [, area, id, sub] = path.split('/'), find = (list: any[]) => list.find(x => String(x.id ?? x.name) === id);
+    const crud = (list: any[], extra: object) => {
+      if (method === 'GET' && !id) return json(list);
+      if (method === 'POST' && !id) { const row = {id: 100 + list.length, ...body}; list.push(row); return json({...row, ...extra}, 201); }
+      const row = find(list); if (!row) return json({detail: 'Not found'}, 404);
+      if (method === 'PUT') { Object.assign(row, body); return json({...row, ...extra}); }
+      if (method === 'DELETE') { list.splice(list.indexOf(row), 1); return route.fulfill({status: 204, headers: {'X-OData-Reloaded': 'true'}}); }
+      return json(row);
+    };
+    if (path === '/whoami') return json({principal: 'ann@example.com', label: d.label});
+    if (area === 'notifications') return method === 'POST' ? (d.notifications.forEach(n => { n.unread = false; }), json({seen_at: ago(0)})) : json({items: d.notifications, unread_count: d.notifications.filter(n => n.unread).length, seen_at: ago(500)});
+    if (area === 'agents') {
+      if (sub === 'run') return json({run_id: 'r1'}, 202);
+      if (sub === 'where-used') return json({agent: {id: 1, name: 'invoice-agent'}, peers: [], workflows: [{id: 5, name: 'RFP review', api_slug: 'rfp', enabled: true, steps: [{position: 1, branch_key: null}, {position: 2, branch_key: null}]}]});
+      if (sub === 'credentials') return json([{url: 'https://sign.example.com/mcp', auth_mode: 'oauth2', needs_token: true, has_token: false, login_url: '/oauth/login?x=1', token_state: 'none', expires_at: null, no_user_token: false}]);
+      return crud(d.agents, live);
+    }
+    if (area === 'skills') return crud(d.skills, live);
+    if (area === 'workflows') return sub === 'run' ? json({run_id: 'w1'}, 202) : crud(d.workflows, {});
+    if (area === 'runs') return id ? (find(d.runs) ? json(find(d.runs)) : json({detail: 'Run not found'}, 404)) : json(d.runs);
+    if (area === 'workflow-runs') return id ? json(d.workflowRuns.find(r => r.run.id === id)) : json(d.workflowRuns.map(r => r.run));
+    if (area === 'workflow-approvals') {
+      const a = d.workflowRuns[0].approvals.find((x: any) => x.id === id);
+      if (method === 'POST') { Object.assign(a, {status: body.decision === 'reject' ? 'rejected' : 'approved', decided_by: 'ann@example.com', decided_by_name: 'Ann Example', decided_at: ago(0), note: body.note || null}); d.workflowRuns[0].run.status = 'success'; }
+      return json({...a, text: '## From reviewer\nBid A is complete. <b>not bold</b>'});
+    }
+    if (area === 'model') { if (method === 'PUT') d.model.model_name = body.model_name; return json(d.model); }
+    if (area === 'orchestrator') { if (method === 'PUT') d.orchestrator = body.instructions; return json({instructions: d.orchestrator, ...live}); }
+    if (area === 'model-providers') return json({providers: ['anthropic', 'openai'].map(p => ({provider: p, stored: p === 'openai', enabled: p === 'openai', has_key: p === 'openai', key_source: p === 'openai' ? 'setting' : 'none', has_stored_key: p === 'openai', base_url: '', models: p === 'openai' ? ['gpt-5'] : [], effective_models: []})), aicore_configured: true, available_models: [], default_model: 'gpt-5', ...live});
+    if (area === 'model-prices') { if (method === 'PUT') Object.assign(d.prices, {capacity_unit_price: body.capacity_unit_price, prices: body.prices, unpriced_models: [], updated_at: ago(0)}); return json(d.prices); }
+    if (area === 'cost') return json({usage_service: 'off', currency: 'EUR', months: [{month: '2026-12', actual: null, actual_status: 'off', estimated: {amount: 3.2, currency: 'EUR', complete: true}, by_source: {}, by_model: []}]});
+    if (path === '/data-catalog/embeddings') { if (method === 'PUT') d.embeddings.setting = body; return json(d.embeddings); }
+    if (path === '/data-catalog/search') return json({candidates: [{source_kind: 'odata', source_name: 'cost-centers', kind: 'entity', name: 'Centers', label: 'Centres', purpose: 'Budget by cost centre', not_for: '', keys: [], relations: [], score: 1}], scope: 'all', mode: 'lexical'});
+    if (path === '/odata/services') return json(d.odata);
+    if (path.startsWith('/odata/services/')) return path.endsWith('/test') ? json({ok: true, code: null, status: 200, duration_ms: 120, service: 'cost-centers', enabled: true}) : json(d.odata[0]);
+    if (path === '/ina/queries') return json([]);
+    if (area === 'reload') return json({status: 'ok', agents: d.agents.length, enabled: d.agents.filter(a => a.enabled).length});
+    if (area === 'import') return json({status: 'ok', imported: body.agents.length, imported_skills: body.skills.length, warnings: [], ...live});
+    if (area === 'export') return json({orchestrator_instructions: d.orchestrator, skills: d.skills, agents: d.agents, workflows: d.workflows});
+    return json({detail: `The fake does not know ${method} ${path}`}, 501);
+  });
+  const sent = (method: string, path: string) => calls.filter(c => c.method === method && c.path === path);
+  return {d, calls, state, sent};
+}
+
+/** The account at the foot of the sidebar. */
+export const account = (page: Page) => page.locator('[id$="--userButton"]').getByRole('button');
+/** Brings the sidebar into view where the window is narrow. */
+export async function openSide(page: Page) {
+  const open = page.locator('cq-app-header').getByRole('button').first();
+  if (page.viewportSize()!.width <= 833) { await open.click(); await expect(account(page)).toBeInViewport(); }
+}

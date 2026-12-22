@@ -31,6 +31,15 @@ modules:
     build-parameters:
       builder: custom
       commands: []
+      requires:
+        - name: ui5-workspace
+          artifacts:
+            - "*"
+          target-path: workspace-static/
+        - name: ui5-admin-cinque
+          artifacts:
+            - "*"
+          target-path: console-static/
       ignore:
         - ".venv/"
         - ".git/"
@@ -50,6 +59,8 @@ modules:
         - "ui5-admin/"
         - "ui5-ide/"
         - "ui5-inbox/"
+        - "ui5-workspace/"
+        - "ui5-admin-cinque/"
         # Local-only material: landscape/customer specific or dev tooling.
         # Nothing here is read by app.py, agents/ or the before-start hook.
         - ".sdd/"
@@ -223,6 +234,28 @@ modules:
       - name: pydantic-agent-approuter-api
         properties:
           url: ${default-url}
+
+  - name: ui5-workspace
+    type: html5
+    path: ui5-workspace
+    build-parameters:
+      builder: custom
+      commands:
+        - npm ci
+        - npm run build
+      supported-platforms: []
+      build-result: dist
+
+  - name: ui5-admin-cinque
+    type: html5
+    path: ui5-admin-cinque
+    build-parameters:
+      builder: custom
+      commands:
+        - npm ci
+        - npm run build
+      supported-platforms: []
+      build-result: dist
 
   - name: ui5-admin
     type: html5

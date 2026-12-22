@@ -1,0 +1,55 @@
+specVersion: "4.0"
+metadata:
+  name: agent.workspace
+type: application
+framework:
+  name: OpenUI5
+  version: "1.154.0"
+  libraries:
+    - name: sap.ui.core
+    - name: sap.html
+    - name: themelib_sap_horizon
+customConfiguration:
+  config-ui5-tooling-modules: &modules
+    pluginOptions:
+      webcomponents:
+        skipDtsGeneration: false
+builder:
+  customTasks:
+    - name: ui5-tooling-transpile-task
+      afterTask: replaceVersion
+    - name: ui5-tooling-modules-task
+      afterTask: ui5-tooling-transpile-task
+      configuration: *modules
+server:
+  customMiddleware:
+    - name: ui5-tooling-transpile-middleware
+      afterMiddleware: compression
+    - name: ui5-tooling-modules-middleware
+      afterMiddleware: ui5-tooling-transpile-middleware
+      configuration: *modules
+    - name: ui5-middleware-simpleproxy
+      afterMiddleware: compression
+      mountPath: /chat
+      configuration:
+        baseUri: http://127.0.0.1:7932/chat
+    - name: ui5-middleware-simpleproxy
+      afterMiddleware: compression
+      mountPath: /admin
+      configuration:
+        baseUri: http://127.0.0.1:7932/admin
+    - name: ui5-middleware-simpleproxy
+      afterMiddleware: compression
+      mountPath: /oauth
+      configuration:
+        baseUri: http://127.0.0.1:7932/oauth
+    - name: ui5-middleware-simpleproxy
+      afterMiddleware: compression
+      mountPath: /static
+      configuration:
+        baseUri: http://127.0.0.1:7932/static
+    - name: ui5-middleware-simpleproxy
+      afterMiddleware: compression
+      mountPath: /inbox
+      configuration:
+        baseUri: http://127.0.0.1:7932/inbox

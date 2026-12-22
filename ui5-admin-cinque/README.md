@@ -1,0 +1,78 @@
+# Agent console
+
+A second administration of the agents, workflows and runs, built from Cinque
+components as UI5 controls. It is served at `/console/` and uses the existing
+`/admin/api`: no route, table or permission is new. `/admin` stays the
+supported administration, and the SAPUI5 one stays at `/ui5admin`.
+
+## Run it
+
+```bash
+npm ci --prefix ui5-admin-cinque
+npm --prefix ui5-admin-cinque run build
+python app.py                      # http://127.0.0.1:7932/console/
+npm --prefix ui5-admin-cinque start   # or: development server on 8084
+```
+
+The page and all its files need the `admin` scope, like `/admin/api`. Without a
+build the server answers 503. On BTP the module `ui5-admin-cinque` of `mta.yaml`
+builds the app into `console-static/` of the backend.
+
+## Themes
+
+The menu of the account offers three, each light and dark; the browser keeps the choice (`agent-look`).
+
+| Theme | What it is | Sidebar entry, icon, text | Button |
+|---|---|---|---|
+| Evergreen (default) | The house theme of the agent applications: pine, lime, Geist | 36, 18, 15 px | 36 px |
+| SAP Fiori | Colours, shapes and heights of Horizon, cozy, from UI5 itself | 40, 18, 14 px bold | 36 px |
+| Cinque | The library as it is | 36, 18, 15 px | 36 px |
+
+Views name an icon once, by its Tabler name. In Fiori `webapp/theme/sap-icons.ts` gives each name the icon of SAP (`sap-icon://…`), the ones Cinque draws inside its components included. An icon that is new in a view gets a line there; a test fails while one is missing.
+
+These are the sizes with a mouse. On a touch screen every theme has Cinque's
+touch sizes: entries and controls of 44 px.
+
+`webapp/theme` knows nothing of the console: another UI5 application with Cinque
+takes the folder, links `evergreen.css` and `looks.css`, and calls `applyLook`.
+Colours are changed in `evergreen.theme.json`; `npm run theme` writes the
+stylesheet and measures the contrast of every pair. The rules `[data-look="fiori"]`
+at the end of `css/console.css` are the page frame of this application.
+
+## What it covers
+
+| Page | What you do there |
+|---|---|
+| Agents | search, filter, create, duplicate, run, delete |
+| Agent | general, tools (MCP servers and every built-in), skills and peers, access, automation (run endpoint, invoke API), deep work, activity |
+| Skills | create, edit, delete |
+| Workflows | steps on the main line, in branches and in the join, all step kinds, limits, run now |
+| Runs | runs of agents and workflows, their report, tokens and cost, decisions of approval and input steps |
+| Data sources | Overview: state, a test call and the search agents use. OData services, Analytical queries and Data catalogue are empty pages for now |
+| Settings | A dialog over the page, opened from the user menu or by `#/settings?tab=…`. Every change is saved at once, a text when its field is left: model, appearance, orchestrator, reload, providers, prices and billed cost, source search, import and export |
+
+Left to the SAPUI5 administration, which "Open the source editor" opens:
+
+- registering, describing and editing OData services and analytical queries
+- hints, links and the graph of the data catalogue
+- deploying an embedding model
+- the credential list across all agents (an agent's Activity tab shows its own)
+
+## Shared code
+
+`webapp/shared/` is a copy of the rules and the API client of
+`ui5-admin/webapp` (29 files), so both administrations check the same things.
+Do not edit it: change the original, then `npm run sync`. The build fails when
+the two differ.
+
+## Checks
+
+```bash
+npm run typecheck && npm run lint && npm run build
+CONSOLE_URL=http://127.0.0.1:7932/console/ npm test
+```
+
+The browser tests run on a desktop, tablet and phone size against a stateful
+stand-in for the API (`tests/fake.ts`); they need the built app served, but
+write nothing to its database. [COMPONENT_AUDIT.md](COMPONENT_AUDIT.md) says
+which component carries which interaction.

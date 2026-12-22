@@ -1,0 +1,104 @@
+<core:FragmentDefinition xmlns:core="sap.ui.core" xmlns:cq="cinque/dist">
+	<!-- The steps of one answer, and the context of the conversation. -->
+	<cq:Stack gap="4" class="wsDetails">
+		<cq:ToggleGroup id="detailTabs" value="{/detailTab}" variant="segmented" size="sm" accessibleName="Details" class="wsDetailTabs" change=".onDetailTab">
+			<cq:Toggle id="tabSteps" value="steps" text="Steps" />
+			<cq:Toggle id="tabContext" value="context" text="Context" />
+		</cq:ToggleGroup>
+
+		<cq:Stack id="stepsTab" gap="3" visible="{= ${/detailTab} === 'steps' }">
+			<cq:Text id="noAnswer" variant="muted" visible="{= ${/detail/index} &lt; 0 }" text="Choose the steps of an answer to see how it came about." />
+			<cq:Stack id="stepsHead" direction="row" gap="2" alignItems="center" justifyContent="between" visible="{= ${/detail/index} >= 0 }">
+				<cq:Text id="stepsCount" variant="label" weight="semibold" text="Steps ({= ${/detail/steps}.length })" />
+				<cq:Text id="stepsWorked" variant="muted" text="{/detail/worked}" />
+			</cq:Stack>
+			<cq:Text id="noSteps" variant="muted" visible="{= ${/detail/index} >= 0 &amp;&amp; ${/detail/steps}.length === 0 }" text="This answer was written without tools or other agents." />
+			<cq:Plan id="plan" variant="plain" open="true" accessibleName="Steps" class="wsPlan" visible="{= ${/detail/steps}.length > 0 }" content="{path: '/detail/steps', templateShareable: false}">
+				<cq:PlanStep label="{label}" state="{state}" collapsible="true" open="{open}" style="{indent}" class="wsStep">
+					<cq:Stack gap="3" class="wsStepBody">
+						<cq:Stack direction="row" gap="2" alignItems="center">
+							<cq:Icon name="{= ${kind} === 'agent' ? 'robot' : 'tool' }" class="wsStepMark" />
+							<cq:Text variant="small" text="{caption}" />
+						</cq:Stack>
+						<cq:CodeBlock label="{= ${kind} === 'agent' ? 'Request' : 'Input' }" code="{input}" visible="{= !!${input} }" class="wsCode" />
+						<cq:CodeBlock label="{= ${kind} === 'agent' ? 'Answer' : 'Result' }" code="{output}" visible="{= !!${output} }" class="wsCode" />
+					</cq:Stack>
+				</cq:PlanStep>
+			</cq:Plan>
+			<cq:Stack id="usageBlock" gap="2" visible="{= ${/detail/usage}.length > 0 }" class="wsFactBlock">
+				<cq:Text id="usageLabel" variant="label" weight="semibold" text="Usage" />
+				<cq:Stack id="usageFacts" gap="1" content="{path: '/detail/usage', templateShareable: false}">
+					<cq:Stack direction="row" gap="3" justifyContent="between">
+						<cq:Text variant="muted" text="{label}" />
+						<cq:Text text="{value}" align="end" />
+					</cq:Stack>
+				</cq:Stack>
+			</cq:Stack>
+		</cq:Stack>
+
+		<cq:Stack id="contextTab" gap="5" visible="{= ${/detailTab} === 'context' }">
+			<cq:Text id="noContext" variant="muted" visible="{= !${/chat/id} }" text="The context is there once the conversation has started." />
+			<cq:Stack id="contextFacts" gap="2" class="wsFactBlock" visible="{= ${/context/facts}.length > 0 }">
+				<cq:Stack id="contextHead" direction="row" gap="2" alignItems="center" justifyContent="between">
+					<cq:Text id="contextLabel" variant="label" weight="semibold" text="Next turn" />
+					<cq:Tooltip id="contextRefreshTip" text="Refresh">
+						<cq:Button id="contextRefresh" variant="ghost" size="icon-sm" accessibleName="Refresh context" click=".onRefreshContext">
+							<cq:Icon id="contextRefreshIcon" name="refresh" />
+						</cq:Button>
+					</cq:Tooltip>
+				</cq:Stack>
+				<cq:Stack id="contextFactRows" gap="1" content="{path: '/context/facts', templateShareable: false}">
+					<cq:Stack direction="row" gap="3" justifyContent="between">
+						<cq:Text variant="muted" text="{label}" />
+						<cq:Text text="{value}" align="end" />
+					</cq:Stack>
+				</cq:Stack>
+			</cq:Stack>
+			<cq:Stack id="instructionsBlock" gap="2" visible="{= !!${/chat/id} }">
+				<cq:Text id="instructionsLabel" variant="label" weight="semibold" text="Instructions and skills" />
+				<cq:Text id="instructionsHidden" variant="muted" visible="{= !${/context/instructions/visible} }" text="Instructions are hidden for this agent." />
+				<cq:CodeBlock id="instructionsText" label="Instructions" code="{/context/instructions/text}" visible="{= ${/context/instructions/visible} &amp;&amp; !!${/context/instructions/text} }" class="wsCode" />
+				<cq:ItemGroup id="contextSkills" accessibleName="Skills" visible="{= ${/context/instructions/skills}.length > 0 }" content="{path: '/context/instructions/skills', templateShareable: false}">
+					<cq:Item size="sm" heading="{name}" description="{scopeLabel}">
+						<cq:media>
+							<cq:Icon name="book-2" />
+						</cq:media>
+					</cq:Item>
+				</cq:ItemGroup>
+			</cq:Stack>
+			<cq:Stack id="contextFiles" gap="2" visible="{= ${/context/attachments}.length > 0 }">
+				<cq:Text id="contextFilesLabel" variant="label" weight="semibold" text="Uploaded files" />
+				<cq:Text id="contextFilesNote" variant="caption" text="Switch a file off to leave it out of the next turn. It stays downloadable." />
+				<cq:ItemGroup id="contextFileRows" accessibleName="Uploaded files" content="{path: '/context/attachments', templateShareable: false}">
+					<cq:Item size="sm" heading="{name}" description="{media_type}">
+						<cq:media>
+							<cq:Icon name="paperclip" />
+						</cq:media>
+						<cq:actions>
+							<cq:Switch size="sm" accessibleName="Include {name}" checked="{included}" enabled="{= !${/sending} &amp;&amp; !${busy} }" change=".onToggleAttachment" />
+						</cq:actions>
+					</cq:Item>
+				</cq:ItemGroup>
+			</cq:Stack>
+			<cq:Stack id="contextTools" gap="2" visible="{= ${/context/tools}.length > 0 }">
+				<cq:Text id="contextToolsLabel" variant="label" weight="semibold" text="Tools this turn ({= ${/context/tools}.length })" />
+				<cq:ItemGroup id="contextToolRows" accessibleName="Tools" compact="true" content="{path: '/context/tools', templateShareable: false}">
+					<cq:Item size="sm" heading="{name}" description="{kindLabel}">
+						<cq:media>
+							<cq:Icon name="{icon}" />
+						</cq:media>
+					</cq:Item>
+				</cq:ItemGroup>
+			</cq:Stack>
+			<cq:Stack id="contextUsage" gap="2" class="wsFactBlock" visible="{= ${/context/usage}.length > 0 }">
+				<cq:Text id="contextUsageLabel" variant="label" weight="semibold" text="Usage so far" />
+				<cq:Stack id="contextUsageRows" gap="1" content="{path: '/context/usage', templateShareable: false}">
+					<cq:Stack direction="row" gap="3" justifyContent="between">
+						<cq:Text variant="muted" text="{label}" />
+						<cq:Text text="{value}" align="end" />
+					</cq:Stack>
+				</cq:Stack>
+			</cq:Stack>
+		</cq:Stack>
+	</cq:Stack>
+</core:FragmentDefinition>

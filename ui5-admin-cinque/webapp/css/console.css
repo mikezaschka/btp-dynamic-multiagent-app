@@ -1,0 +1,410 @@
+/*
+ * The console: the frame and the parts of its pages. It has no colour of its
+ * own: they are the tokens of the look (theme/looks.ts), so that a look
+ * changes in one place. A rule here is in no cascade layer and goes before
+ * the tokens of the library.
+ */
+:root {
+	--cs-quiet: var(--cq-color-muted-foreground);
+	--cs-line: var(--cq-color-border);
+	--cs-ground: var(--cq-color-background);
+	--cs-pane: var(--cq-color-card);
+	--cs-negative: var(--cq-color-destructive);
+}
+html,
+body,
+#console,
+#console > div,
+.sapUiComponentContainer {
+	height: 100%;
+	margin: 0;
+}
+body {
+	overflow: hidden;
+	background: var(--cs-ground);
+}
+.csApp {
+	--cq-line-height: 1.5;
+	height: 100dvh;
+	width: 100%;
+	overflow: hidden;
+	color: var(--cq-color-foreground);
+	background: var(--cs-ground);
+}
+.csApp,
+.csApp * {
+	box-sizing: border-box;
+}
+
+/* ---------- The frame ---------- */
+
+.csColumn {
+	/* Under the header of the narrow frame. */
+	height: calc(100dvh - var(--cq-sticky-top, 0px));
+}
+.csApp cq-app-header {
+	--cq-color-background: var(--cs-ground);
+}
+.csBrand {
+	padding: 0.25rem 0.625rem;
+}
+.csBellList {
+	width: 16rem;
+	max-width: 100%;
+	max-height: 24rem;
+}
+.csNotice {
+	flex: none;
+	margin: 1rem 2rem 0;
+}
+.csPages {
+	flex: 1;
+	min-height: 0;
+	overflow: auto;
+}
+.csPage {
+	width: 100%;
+	max-width: 76rem;
+	margin: 0 auto;
+	padding: 1rem 2rem 4rem;
+}
+
+/* ---------- The parts of a page ---------- */
+
+.csPage cq-tab {
+	padding-top: 1.25rem;
+}
+.csPage > cq-table,
+.csPage cq-item[variant="outline"] {
+	background: var(--cs-pane);
+}
+.csPage > cq-table {
+	border: 1px solid var(--cs-line);
+	border-radius: var(--cq-radius-container);
+}
+
+.csGrow {
+	flex: 1;
+	min-width: 0;
+}
+.csStart {
+	align-self: flex-start;
+}
+.csFull {
+	width: 100%;
+}
+.csShort {
+	width: 8rem;
+}
+.csHead {
+	min-height: 3.5rem;
+}
+.csSticky {
+	position: sticky;
+	top: 0;
+	z-index: 5;
+	background: var(--cs-ground);
+}
+.csSearch {
+	width: 20rem;
+	max-width: 100%;
+}
+.csSkeleton {
+	height: 12rem;
+	width: 100%;
+}
+.csForm {
+	max-width: 46rem;
+}
+.csFormWide {
+	max-width: none;
+}
+.csCode {
+	--cq-font-body: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+	font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+.csSwitchHint {
+	padding-inline-start: 2.75rem;
+	color: var(--cs-quiet);
+}
+.csPre {
+	white-space: pre-line;
+	overflow-wrap: anywhere;
+}
+/* What a model wrote or a system answered: its lines are kept. */
+.csPlain {
+	white-space: pre-wrap;
+	overflow-wrap: anywhere;
+}
+.csQuoted {
+	max-height: 20rem;
+	overflow: auto;
+	padding: 1rem;
+	border: 1px solid var(--cs-line);
+	border-radius: var(--cq-radius);
+	background: var(--cs-ground);
+}
+.csNegative {
+	color: var(--cs-negative);
+}
+.csName {
+	font-weight: 600;
+}
+.csNameCell {
+	min-width: 12rem;
+}
+.csRowEnd {
+	width: 3rem;
+	text-align: end;
+}
+.csChecks {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(18rem, 1fr));
+	gap: 1rem 2rem;
+}
+.csCheckHint {
+	padding-inline-start: 1.625rem;
+}
+.csLane + .csLane {
+	padding-top: 1.5rem;
+	border-top: 1px solid var(--cs-line);
+}
+.csStepRun + .csStepRun {
+	padding-top: 1rem;
+	border-top: 1px solid var(--cs-line);
+}
+.csDialog {
+	--cq-dialog-width: 40rem;
+}
+
+cq-table-cell > cq-text {
+	display: block;
+}
+.csPrice cq-field {
+	max-width: 100%;
+}
+.csPrice cq-field:not(.csGrow) {
+	width: 8rem;
+}
+.csPriceEnd {
+	margin-top: 1.625rem;
+}
+.csPrice .csGrow {
+	flex: 1 1 14rem;
+}
+
+/* ---------- The settings: a dialog with sections ---------- */
+
+.csSettings::part(header) {
+	padding-block: 0.375rem;
+	border-bottom: 1px solid var(--cs-line);
+}
+.csSettings::part(body) {
+	margin: 0;
+	padding: 0;
+	overflow: hidden;
+}
+.csSettings > * {
+	flex: 1;
+	min-height: 0;
+}
+.csSet {
+	height: 100%;
+	flex-wrap: nowrap;
+}
+/* The colours of the dialog, not those of the panel at the side of the window. */
+.csSetNav {
+	--cq-sidebar-width: 15rem;
+	--cq-color-sidebar: color-mix(in oklab, var(--cq-color-muted) 45%, var(--cq-color-popover));
+	--cq-color-sidebar-foreground: var(--cq-color-popover-foreground);
+	--cq-color-sidebar-accent: color-mix(in oklab, var(--cq-color-popover-foreground) 10%, transparent);
+	--cq-color-sidebar-accent-foreground: var(--cq-color-popover-foreground);
+	--cq-color-sidebar-border: var(--cs-line);
+}
+.csSetNav > cq-sidebar-group + cq-sidebar-group {
+	padding-top: 0.75rem;
+	border-top: 1px solid var(--cs-line);
+}
+.csSetNone {
+	padding: 0.5rem 1rem;
+}
+.csSetPick {
+	display: none;
+}
+.csSetMain {
+	flex: 1;
+	flex-wrap: nowrap;
+	min-width: 0;
+	min-height: 0;
+}
+.csSetError {
+	flex: none;
+	margin: 1rem 2rem 0;
+}
+.csProviders {
+	margin-top: 1rem;
+}
+.csSetPane {
+	flex: 1;
+	flex-wrap: nowrap;
+	min-height: 0;
+	padding: 0.5rem 2rem 2rem;
+	overflow: auto;
+}
+.csSetHead {
+	padding: 1.25rem 0 0.75rem;
+}
+* + .csSetHead {
+	padding-top: 2.5rem;
+}
+/* A setting: what it is, and at the end of the line how it is. */
+.csRow {
+	min-height: 3.75rem;
+	padding: 0.75rem 0;
+	border-bottom: 1px solid var(--cs-line);
+}
+.csRow:last-child,
+.csProviders .csRow:nth-last-child(1 of .csRow),
+.csRow:has(+ .csSetHead) {
+	border-bottom: 0;
+}
+.csControl {
+	flex: none;
+	width: 18rem;
+	max-width: 100%;
+}
+.csSetInfo {
+	padding-top: 1.25rem;
+}
+.csSetSave {
+	align-self: flex-start;
+	margin-top: 1rem;
+}
+.csSetRows {
+	padding: 1rem 0;
+}
+.csSetLine {
+	padding-bottom: 1rem;
+}
+
+/* ---------- Less room ---------- */
+
+@media (max-width: 75rem) {
+	.csWidest {
+		display: none;
+	}
+}
+@media (max-width: 52rem) {
+	/* A wide control stands under its name. */
+	.csRow:has(> .csControl) {
+		flex-direction: column;
+		align-items: stretch;
+		gap: 0.5rem;
+	}
+	.csRow > .csControl {
+		width: 100%;
+	}
+	.csRow:has(> .csControl) > .csGrow {
+		flex: none;
+	}
+	.csWide {
+		display: none;
+	}
+	.csPage {
+		padding: 0 1rem 3rem;
+	}
+	.csNotice {
+		margin: 0 1rem 1rem;
+	}
+	.csNameCell {
+		min-width: 0;
+	}
+	.csChecks {
+		grid-template-columns: 1fr;
+	}
+	.csTools > *,
+	.csSearch {
+		width: 100%;
+	}
+}
+
+/* The account takes the room beside the bell. */
+.csUser {
+	flex: 1;
+}
+
+/* ---------- What a look changes in the frame ---------- */
+
+/* The page of a Fiori application: a white bar with the title over the grey page, as wide as the window. */
+[data-look="fiori"] :is(body, .csApp) {
+	background: var(--sapShell_Background);
+}
+/* A panel of its own beside the navigation, as the page of a sap.tnt.ToolPage. */
+[data-look="fiori"] .csColumn {
+	height: calc(100dvh - 1rem - var(--cq-sticky-top, 0px));
+	margin: 0.5rem;
+	overflow: hidden;
+	border-radius: 0.5rem;
+	background: var(--sapBackgroundColor);
+	box-shadow: var(--sapContent_Shadow0);
+}
+[data-look="fiori"] .csPage {
+	max-width: none;
+}
+/* The tabs lie directly under the title, over the whole width. */
+[data-look="fiori"] .csHead:has(~ cq-tabs) {
+	border-bottom: 0;
+}
+[data-look="fiori"] .csHead ~ cq-tabs {
+	margin: -1.25rem -2rem 0;
+}
+[data-look="fiori"] .csHead ~ cq-tabs::part(list) {
+	padding-inline: 1.25rem;
+}
+[data-look="fiori"] .csHead ~ cq-tabs > cq-tab {
+	padding-inline: 2rem;
+}
+[data-look="fiori"] .csHead {
+	margin: -1rem -2rem 0;
+	padding: 0 2rem;
+	background: var(--sapObjectHeader_Background);
+	border-bottom: 1px solid var(--sapGroup_TitleBorderColor);
+}
+[data-look="fiori"] .csSticky {
+	top: 0;
+}
+@media (max-width: 52rem) {
+	[data-look="fiori"] .csHead {
+		margin: 0 -1rem;
+		padding: 0 1rem;
+	}
+	[data-look="fiori"] .csColumn {
+		height: calc(100dvh - var(--cq-sticky-top, 0px));
+		margin: 0;
+		border-radius: 0;
+	}
+	[data-look="fiori"] .csHead ~ cq-tabs {
+		margin-inline: -1rem;
+	}
+	[data-look="fiori"] .csHead ~ cq-tabs::part(list) {
+		padding-inline: 0.25rem;
+	}
+	[data-look="fiori"] .csHead ~ cq-tabs > cq-tab {
+		padding-inline: 1rem;
+	}
+}
+
+@media (max-width: 599px) {
+	.csSetNav {
+		display: none;
+	}
+	.csSetPick {
+		display: inline-flex;
+		flex: none;
+		width: 100%;
+		margin-top: 0.5rem;
+	}
+	.csSetPane {
+		padding: 0.5rem 1.5rem 2rem;
+	}
+}

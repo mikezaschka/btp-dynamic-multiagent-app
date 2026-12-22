@@ -1,0 +1,23 @@
+/**
+ * The icons of SAP for the look Fiori, by the name the views and Cinque use.
+ * A view keeps one name for all looks; without an entry here the icon of
+ * Cinque or Tabler is drawn.
+ */
+const names: Record<string, string> = {
+  // The applications.
+  'alert-circle': 'message-error', 'arrow-down': 'arrow-bottom', 'arrow-left': 'nav-back', 'arrow-up': 'arrow-top', 'arrows-split': 'split', bell: 'bell',
+  'book-2': 'course-book', 'circle-check': 'message-success', clock: 'pending', code: 'source-code', 'copy-plus': 'duplicate', database: 'database',
+  'device-desktop': 'sys-monitor', dots: 'overflow', download: 'download', 'external-link': 'action', 'help-circle': 'sys-help', history: 'history',
+  'info-circle': 'message-information', lock: 'locked', 'message-circle': 'discussion', moon: 'dark-mode', pencil: 'edit', 'plug-connected': 'connected', 'player-play': 'media-play', plus: 'add',
+  refresh: 'refresh', robot: 'ai', search: 'search', settings: 'action-settings', 'shield-check': 'shield', sitemap: 'process', sun: 'light-mode', tool: 'wrench',
+  transform: 'switch-views', trash: 'delete', upload: 'upload', user: 'employee', world: 'world',
+  'adjustments-horizontal': 'customize', 'arrows-exchange': 'synchronize', 'chart-histogram': 'business-objects-experience', 'coin-euro': 'money-bills', 'database-search': 'sys-find',
+  key: 'key', palette: 'palette', 'topology-star-3': 'overview-chart',
+  // What Cinque draws inside its elements.
+  calendar: 'appointment-2', check: 'accept', 'chevron-down': 'slim-arrow-down', 'chevron-left': 'slim-arrow-left', 'chevron-right': 'slim-arrow-right', 'chevron-up': 'slim-arrow-up',
+  copy: 'copy', external: 'action', eye: 'show', 'eye-off': 'hide', filter: 'filter', 'filter-2': 'filter', grip: 'vertical-grip', menu: 'menu2', minus: 'less', panel: 'menu2',
+  'search-glass': 'search', selector: 'slim-arrow-down', 'status-error': 'message-error', 'status-info': 'message-information', 'status-success': 'message-success',
+  'status-warning': 'message-warning', stop: 'stop', terminal: 'command-line-interfaces', x: 'decline'
+};
+
+export const sapIcons: Record<string, string> = Object.fromEntries(Object.entries(names).map(([name, sap]) => [name, `sap-icon://${sap}`]));

@@ -1,0 +1,1067 @@
+/*
+ * The look of the workspace, after the Jule example of Cinque. The colours,
+ * the font and the blue of the buttons come from the theme of UI5
+ * (followUi5Theme in Component.ts); this file adds the blue accent of the
+ * assistant, the frame of the page and the sizes of its parts. A rule here is
+ * in no cascade layer, so it goes before the tokens of the library.
+ */
+:root {
+	--viewport-height: 100dvh;
+	/* The accent is the blue of the UI5 theme (Horizon). */
+	--ws-violet: #0070f2;
+	--ws-violet-strong: #0064d9;
+	--ws-violet-soft: #e1efff;
+	--ws-blue: #0070f2;
+	--ws-ink: #1d2d3e;
+	--ws-quiet: #556b82;
+	--ws-line: #d5dae0;
+	--ws-ground: #f4f4f9;
+	--ws-pane: #fff;
+	--ws-raised: #fff;
+	--ws-tint: #e9ecf2;
+	--ws-bubble: #d6e2f0;
+	--ws-agent: #d1efff;
+	--ws-agent-ink: #0040b0;
+	--ws-negative: #aa0808;
+	--ws-negative-ground: #fdeef1;
+	--ws-negative-line: #f1b5c4;
+	--ws-shadow: 34 53 72;
+	--ws-glow-a: rgb(168 208 255 / 0.55);
+	--ws-glow-b: rgb(209 239 255 / 0.6);
+	--ws-row: rgb(255 255 255 / 0.45);
+	--ws-row-hover: rgb(255 255 255 / 0.8);
+	--ws-prompt-shadow: 0 0 0 3px rgb(0 112 242 / 0.08), 0 6px 20px rgb(0 112 242 / 0.14);
+	--ws-prompt-line: linear-gradient(100deg, #1b90ff, #0070f2 55%, #0040b0);
+	--ws-field: #c3cad3;
+	--ws-rail: 5.1875rem;
+	--ws-bar: 3.75rem;
+}
+:root[data-ws-mode="dark"] {
+	--ws-violet: #4db1ff;
+	--ws-violet-strong: #7bc5ff;
+	--ws-violet-soft: #12335a;
+	--ws-blue: #4db1ff;
+	--ws-ink: #eaecee;
+	--ws-quiet: #a9b4be;
+	--ws-line: #3a4654;
+	--ws-ground: #12171c;
+	--ws-pane: #1d232a;
+	--ws-raised: #252c35;
+	--ws-tint: #2b343f;
+	--ws-bubble: #2b3b4d;
+	--ws-agent: #0f3a5c;
+	--ws-agent-ink: #a6e0ff;
+	--ws-negative: #ff8a8a;
+	--ws-negative-ground: #3a1f25;
+	--ws-negative-line: #6e2f3a;
+	--ws-shadow: 0 0 0;
+	--ws-glow-a: rgb(0 112 242 / 0.2);
+	--ws-glow-b: rgb(27 144 255 / 0.12);
+	--ws-row: rgb(255 255 255 / 0.03);
+	--ws-row-hover: rgb(255 255 255 / 0.07);
+	--ws-prompt-shadow: 0 0 0 3px rgb(77 177 255 / 0.12), 0 6px 22px rgb(0 0 0 / 0.4);
+	--ws-prompt-line: linear-gradient(100deg, #7bc5ff, #4db1ff 55%, #1b90ff);
+	--ws-field: #4a5868;
+}
+html,
+body,
+#workspace,
+#workspace > div,
+.sapUiComponentContainer {
+	height: 100%;
+	margin: 0;
+}
+body {
+	overflow: hidden;
+	background: var(--ws-ground);
+}
+
+.wsApp {
+	--cq-color-ring: var(--ws-violet);
+	--cq-color-border: var(--ws-line);
+	/* The line around a field is a quiet one; the ring of the focus stays as it is. */
+	--cq-color-input: var(--ws-field);
+	--cq-field-border: var(--ws-field);
+	--cq-field-underline: var(--ws-field);
+	--cq-radius-container: 0.75rem;
+	--cq-card-shadow: none;
+	/* A line of text is one and a half times its size: 21px for the 14px of the page. */
+	--cq-line-height: 1.5;
+	/* In an answer a blank line stands between two sections, and a list directly under its heading. */
+	--cq-markdown-gap: 1.3125rem;
+	--cq-markdown-list-gap: 0rem;
+	--cq-markdown-item-gap: 0rem;
+	--cq-markdown-heading-gap: 0rem;
+
+	/* The field a message is written in: a line in the colours of the assistant, and its light. */
+	--cq-prompt-radius: 0.75rem;
+	--cq-prompt-border-width: 1.5px;
+	--cq-prompt-border-image: var(--ws-prompt-line);
+	--cq-prompt-shadow: var(--ws-prompt-shadow);
+	--cq-prompt-font-size: 1rem;
+	--cq-prompt-placeholder-style: italic;
+	/* A conversation: a column in the middle of the pane, a card and a text as wide as the column. */
+	--cq-conversation-width: 52rem;
+	--cq-conversation-gap: 1.625rem;
+	--cq-conversation-message-width: 100%;
+	--cq-conversation-message-gap: 1.5rem;
+	--cq-bubble-gap: 1.5rem;
+	/* A step of an answer: a plain check. */
+	--cq-plan-step-padding: 0.5rem;
+	--cq-plan-marker-size: 1rem;
+	--cq-plan-marker-border-color: transparent;
+	--cq-plan-done-background: transparent;
+	--cq-plan-done-color: var(--ws-ink);
+	--cq-badge-radius: 0.375rem;
+	--cq-badge-font-weight: 600;
+
+	height: var(--viewport-height, 100dvh);
+	width: 100%;
+	overflow: hidden;
+	position: relative;
+	color: var(--ws-ink);
+	background:
+		radial-gradient(60rem 22rem at 78% 108%, var(--ws-glow-a), transparent 70%),
+		radial-gradient(48rem 20rem at 18% 110%, var(--ws-glow-b), transparent 70%),
+		var(--ws-ground);
+}
+.wsApp,
+.wsApp * {
+	box-sizing: border-box;
+}
+.wsFull {
+	width: 100%;
+}
+
+/* ---------- The rail ---------- */
+
+.wsRail {
+	flex: none;
+	width: var(--ws-rail);
+	padding: 2.3125rem 0 1.125rem;
+}
+.wsMark {
+	display: grid;
+	place-items: center;
+}
+.wsMark svg {
+	display: block;
+	width: 2.125rem;
+	height: 2.125rem;
+	filter: drop-shadow(0 2px 4px rgb(0 112 242 / 0.28));
+}
+.wsMarkLarge svg {
+	width: 3.5rem;
+	height: 3.5rem;
+}
+.wsRailGroup {
+	gap: 1rem;
+	padding: 0.375rem;
+	border-radius: 0.75rem;
+	background: var(--ws-raised);
+	box-shadow:
+		0 0 2px rgb(var(--ws-shadow) / 0.16),
+		0 2px 6px rgb(var(--ws-shadow) / 0.06);
+}
+cq-button.wsNav {
+	--cq-icon-size: 1.375rem;
+	--cq-control-height: 2.625rem;
+	--cq-button-radius: 0.5rem;
+	--cq-color-foreground: var(--ws-ink);
+	--cq-color-secondary: var(--ws-violet-soft);
+	--cq-color-secondary-foreground: var(--ws-violet);
+}
+
+/* ---------- The list next to the rail ---------- */
+
+.wsList {
+	flex: none;
+	width: clamp(21.5rem, 21.35vw, 26.6875rem);
+	padding: 2.125rem 1.6875rem 1rem 1rem;
+	overflow-y: auto;
+	scrollbar-width: thin;
+	scrollbar-color: color-mix(in srgb, var(--ws-quiet) 45%, transparent) transparent;
+}
+.wsListHead {
+	flex: none;
+	min-height: 2.5rem;
+	margin-bottom: 1.4375rem;
+	padding-inline-start: 0.5rem;
+}
+.wsListHead .wsListTitle {
+	flex: 1;
+	font-size: 1rem;
+}
+.wsListClose {
+	display: none;
+}
+/* A button with a line in the blue of the theme: New, and what leads on. */
+cq-button.wsNew,
+cq-button.wsChoice {
+	--cq-control-height: 2.125rem;
+	--cq-control-font-size: 0.875rem;
+	--cq-button-font-weight: 600;
+	--cq-color-border: var(--ws-blue);
+	--cq-color-foreground: var(--ws-blue);
+	--cq-color-background: var(--ws-raised);
+}
+.wsListHead cq-button.wsNew {
+	margin-inline-start: 0.625rem;
+}
+cq-button.wsChoice {
+	align-self: flex-start;
+}
+.wsGroups {
+	flex: none;
+}
+cq-button.wsGroupHead {
+	display: block;
+}
+cq-button.wsGroupHead::part(base) {
+	width: 100%;
+	justify-content: space-between;
+	padding-inline: 0.75rem;
+	color: var(--ws-quiet);
+	font-weight: 400;
+}
+cq-item.wsChatRow {
+	--cq-item-padding: 0.375rem 0.75rem;
+	--cq-item-radius: 0.5rem;
+	--cq-item-background: var(--ws-row);
+	--cq-item-hover-background: var(--ws-row-hover);
+	--cq-item-selected-background: var(--ws-raised);
+	min-height: 2.5rem;
+}
+cq-item.wsChatRow[selected] {
+	--cq-item-border-color: var(--ws-blue);
+}
+cq-item.wsChatRow[selected] .wsChatTitle {
+	color: var(--ws-blue);
+	font-weight: 600;
+}
+/* The menu of a row is there for the row the pointer is on, and for the one that is open. */
+cq-item.wsChatRow .wsRowMore {
+	opacity: 0;
+}
+cq-item.wsChatRow:hover .wsRowMore,
+cq-item.wsChatRow:focus-within .wsRowMore,
+cq-item.wsChatRow[selected] .wsRowMore {
+	opacity: 1;
+}
+.wsListEmpty {
+	padding-inline: 0.75rem;
+}
+cq-button.wsLoadMore {
+	align-self: center;
+	flex: none;
+}
+
+/* ---------- The page: a pane, and what is at its side ---------- */
+
+.wsMain {
+	flex: 1;
+	min-width: 0;
+	height: 100%;
+	padding: 0.75rem 0.75rem 0.75rem 0;
+}
+.wsStage {
+	flex: 1;
+	min-height: 0;
+	height: 100%;
+}
+.wsPane {
+	position: relative;
+	flex: 1;
+	min-width: 0;
+	min-height: 0;
+	height: 100%;
+	border-radius: 1rem;
+	background: var(--ws-pane);
+	box-shadow:
+		0 0 2px rgb(var(--ws-shadow) / 0.18),
+		0 4px 16px rgb(var(--ws-shadow) / 0.06);
+	overflow: hidden;
+}
+/* The light at the lower edge of a pane. */
+.wsPane::after {
+	content: "";
+	position: absolute;
+	inset: auto 0 0 0;
+	height: 34%;
+	pointer-events: none;
+	/* The light has no upper edge. */
+	mask-image: linear-gradient(to bottom, transparent, #000 45%);
+	background:
+		radial-gradient(55% 90% at 62% 118%, var(--ws-glow-a), transparent 72%),
+		radial-gradient(45% 80% at 22% 122%, var(--ws-glow-b), transparent 72%);
+}
+.wsPane > * {
+	position: relative;
+	z-index: 1;
+}
+.wsHead {
+	flex: none;
+	min-height: 5.25rem;
+	padding: 0 1.5625rem;
+}
+.wsHead cq-button {
+	--cq-icon-size: 1.25rem;
+	--cq-font-size-sm: 0.875rem;
+	--cq-button-font-weight: 600;
+}
+.wsHead .wsTitle {
+	margin-inline-start: 0.625rem;
+}
+.wsTitle {
+	flex: 1;
+	min-width: 0;
+}
+.wsHeadIcon {
+	margin-inline: 0.625rem 0.25rem;
+	--cq-icon-size: 1.25rem;
+}
+.wsHeadSearch {
+	width: 14rem;
+	flex: 0 1 14rem;
+	min-width: 6rem;
+}
+.wsGrow {
+	flex: 1;
+}
+
+/* ---------- The greeting ---------- */
+
+.wsHero {
+	flex: none;
+	padding: 0 1.5rem 2.625rem;
+}
+.wsGreeting {
+	margin-top: 0.4375rem;
+	font-size: 2rem;
+	line-height: 1.25;
+	font-weight: 400;
+	letter-spacing: -0.01em;
+	text-wrap: balance;
+}
+.wsGreetingText {
+	font-size: 1.25rem;
+	text-wrap: balance;
+}
+.wsHeroSkeleton {
+	width: min(22rem, 70%);
+	height: 2.5rem;
+	margin-top: 0.4375rem;
+}
+cq-link.wsHeroLink {
+	margin-top: 2rem;
+	color: var(--ws-violet-strong);
+	font-weight: 600;
+}
+
+/* ---------- A conversation ---------- */
+
+.wsConversation {
+	flex: 1;
+	width: 100%;
+	min-height: 0;
+	/* The first line of a conversation stands close under the title. */
+	margin-top: -1.1875rem;
+}
+cq-message.wsMessage {
+	min-width: 0;
+	overflow-wrap: anywhere;
+}
+/* What the reader wrote: four fifths of the column, in a bubble with one corner that is not round. */
+cq-message.wsMessage[from="user"] {
+	--cq-conversation-message-width: 78%;
+	--cq-bubble-padding: 0.4375rem 1rem;
+	--cq-bubble-radius: 0.75rem 0.75rem 0.25rem 0.75rem;
+	--cq-bubble-font-size: 1rem;
+	--cq-bubble-line-height: 1.4375;
+	--cq-color-secondary: var(--ws-bubble);
+	--cq-color-secondary-foreground: var(--ws-ink);
+}
+.wsTime {
+	align-self: center;
+}
+.wsSpeaker {
+	color: var(--ws-agent-ink);
+	font-weight: 600;
+}
+.wsSteps cq-icon,
+.wsStepMark {
+	flex: none;
+	--cq-icon-size: 1rem;
+}
+.wsSteps cq-spinner {
+	color: var(--ws-violet);
+}
+.wsShimmer {
+	font-size: 0.875rem;
+}
+.wsMarkdown {
+	max-width: 100%;
+	font-size: 1rem;
+	--cq-font-size-md: 1rem;
+}
+.wsNoteText {
+	color: var(--ws-quiet);
+}
+cq-alert.wsAlert {
+	width: 100%;
+}
+cq-alert.wsAlert::part(base) {
+	border-color: var(--ws-negative-line);
+	background: var(--ws-negative-ground);
+	color: var(--ws-ink);
+	white-space: pre-wrap;
+}
+.wsUserFiles {
+	margin-bottom: 0.5rem;
+}
+.wsFiles {
+	margin-top: 0.25rem;
+}
+cq-item.wsFileCard {
+	flex: 0 1 19rem;
+	min-width: min(14rem, 100%);
+	--cq-item-radius: 0.75rem;
+	--cq-item-padding: 0.625rem 0.75rem;
+	--cq-item-border-color: var(--ws-line);
+	--cq-item-background: var(--ws-row);
+	--cq-item-hover-background: var(--ws-row-hover);
+	--cq-item-heading-weight: 600;
+}
+.wsFileIcon {
+	display: grid;
+	place-items: center;
+	width: 2.25rem;
+	height: 2.25rem;
+	border-radius: 0.5rem;
+	background: var(--ws-tint);
+	color: var(--ws-quiet);
+	--cq-icon-size: 1.125rem;
+}
+cq-link.wsDownload {
+	display: grid;
+	place-items: center;
+	width: 2rem;
+	height: 2rem;
+	color: var(--ws-quiet);
+	--cq-icon-size: 1.125rem;
+}
+.wsActions {
+	color: var(--ws-quiet);
+}
+.wsWorked {
+	margin-inline-start: 0.5rem;
+}
+
+/* ---------- The field a message is written in ---------- */
+
+.wsComposer {
+	flex: none;
+	width: 100%;
+	padding: 0.5rem 1.5rem 0;
+}
+.wsComposer > cq-alert,
+.wsStatus {
+	width: min(100%, 49.125rem);
+}
+.wsPrompt {
+	width: min(100%, 49.125rem);
+	/* The buttons in the field are small ones: 26px. */
+	--cq-size-sm: 1.625rem;
+	--cq-color-primary: var(--ws-violet);
+	--cq-color-primary-foreground: #fff;
+	--cq-field-background: var(--ws-pane);
+}
+:root[data-ws-mode="dark"] .wsPrompt {
+	--cq-color-primary: #1b90ff;
+}
+.wsPrompt cq-button {
+	--cq-color-foreground: var(--ws-violet-strong);
+}
+.wsPrompt::part(tools) {
+	flex-wrap: wrap;
+	min-width: 0;
+	row-gap: 0.375rem;
+}
+.wsPrompt::part(actions) {
+	align-self: flex-end;
+}
+.wsToolsGrow {
+	flex: 1;
+}
+cq-button.wsModelButton {
+	max-width: 13rem;
+	min-width: 0;
+	--cq-font-size-sm: 0.8125rem;
+	--cq-icon-size: 0.875rem;
+	--cq-color-foreground: var(--ws-quiet);
+}
+.wsAttachments {
+	padding: 0.625rem 0.75rem 0;
+}
+cq-chip.wsChip {
+	height: 1.625rem;
+	max-width: 14rem;
+	--cq-color-secondary: var(--ws-violet-soft);
+	--cq-color-secondary-foreground: var(--ws-violet-strong);
+}
+cq-chip.wsAgentChip {
+	--cq-color-secondary: var(--ws-agent);
+	--cq-color-secondary-foreground: var(--ws-agent-ink);
+}
+cq-chip.wsFileChip {
+	--cq-color-secondary: var(--ws-tint);
+	--cq-color-secondary-foreground: var(--ws-ink);
+}
+/* The share of the context that is used: a small ring next to the button that sends. */
+cq-context-meter.wsMeter {
+	--cq-color-primary: var(--ws-violet);
+	--cq-color-foreground: var(--ws-quiet);
+	display: block;
+	margin-block: -0.5625rem;
+}
+.wsNote {
+	flex: none;
+	padding: 1.25rem 0 0.9375rem;
+	color: var(--ws-ink);
+}
+
+/* ---------- At the side of a pane ---------- */
+
+/* The pane and the side are two panes of one cq-resizable. It reaches into the margin of the page, so the shadows of the panes are not cut. */
+cq-resizable.wsSplit {
+	flex: 1;
+	width: auto;
+	height: auto;
+	min-height: 0;
+	margin: -0.75rem -0.75rem -0.75rem -0.5rem;
+}
+cq-resizable-panel.wsPanePanel,
+cq-resizable-panel.wsSidePanel {
+	display: flex;
+	overflow: hidden;
+}
+cq-resizable-panel.wsPanePanel {
+	padding: 0.75rem 0 0.75rem 0.5rem;
+}
+/* Without a side the pane keeps the margin of the page. */
+cq-resizable-panel.wsPanePanel:not(:has(~ cq-resizable-panel)) {
+	padding-inline-end: 0.75rem;
+}
+cq-resizable-panel.wsSidePanel {
+	padding: 0.75rem 0.75rem 0.75rem 0;
+}
+/* The line between the two is the gap between them; a bar shows where to take it. */
+cq-resizable.wsSplit::part(handle) {
+	width: 0.75rem;
+	background: transparent;
+}
+cq-resizable.wsSplit::part(handle)::after {
+	inset: calc(50% - 1.25rem) 0.25rem;
+	border-radius: 1rem;
+	background: var(--ws-quiet);
+	opacity: 0;
+	transition: opacity 0.15s;
+}
+cq-resizable.wsSplit::part(handle):hover::after,
+cq-resizable.wsSplit::part(handle):focus-visible::after {
+	opacity: 0.55;
+}
+cq-resizable.wsSplit::part(handle):focus-visible {
+	outline: none;
+}
+cq-resizable.wsSplit::part(handle):focus-visible::after {
+	opacity: 1;
+	background: var(--ws-violet);
+}
+.wsSide {
+	flex: 1;
+	min-width: 0;
+	min-height: 0;
+	height: 100%;
+}
+.wsSideBody {
+	flex: 1;
+	min-height: 0;
+	padding: 0.0625rem 1rem 1rem;
+	overflow-y: auto;
+	overscroll-behavior: contain;
+	scrollbar-width: thin;
+}
+cq-artifact.wsArtifact {
+	flex: 1;
+	min-height: 0;
+	height: 100%;
+	--cq-radius-box: 1rem;
+	--cq-color-background: var(--ws-pane);
+	--cq-border-width: 0px;
+	border-radius: 1rem;
+	box-shadow:
+		0 0 2px rgb(var(--ws-shadow) / 0.18),
+		0 4px 16px rgb(var(--ws-shadow) / 0.06);
+	overflow: hidden;
+}
+cq-artifact.wsArtifact::part(header) {
+	min-height: 4rem;
+	padding-inline: 1.25rem 0.75rem;
+	border-bottom: 1px solid var(--ws-line);
+}
+cq-artifact.wsArtifact::part(body) {
+	display: flex;
+	min-height: 0;
+}
+.wsPreviewFrame {
+	flex: 1;
+	width: 100%;
+	min-height: 0;
+	border: 0;
+	background: #fff;
+}
+/* One control of two halves. */
+.wsDetailTabs {
+	align-self: center;
+	--cq-color-input: color-mix(in srgb, var(--ws-quiet) 60%, transparent);
+	--cq-color-primary: var(--ws-blue);
+	--cq-button-font-weight: 600;
+	--cq-control-padding: 0.875rem;
+	--cq-size-sm: 1.6875rem;
+}
+/* A step of an answer: a plain check, its label, and what it did folded under it. */
+cq-plan-step.wsStep {
+	--cq-icon-size: 1rem;
+}
+.wsStepBody {
+	padding-block: 0.5rem 0.25rem;
+	color: var(--ws-ink);
+	min-width: 0;
+}
+.wsCode {
+	max-width: 100%;
+	min-width: 0;
+	--cq-font-size-sm: 0.8125rem;
+}
+.wsCode::part(base) {
+	max-height: 16rem;
+}
+.wsFactBlock {
+	padding: 0.875rem 1rem;
+	border: 1px solid var(--ws-line);
+	border-radius: 0.75rem;
+	background: var(--ws-row);
+}
+.wsFactBlock cq-text[align="end"] {
+	min-width: 0;
+	overflow-wrap: anywhere;
+}
+
+/* ---------- The agents ---------- */
+
+.wsCanvas {
+	flex: 1;
+	min-height: 0;
+}
+.wsCanvasBody {
+	padding: 1.125rem 3.0625rem 3rem;
+}
+.wsPageHeading {
+	margin: 1.4375rem 0 0.9375rem;
+	font-size: 2.5rem;
+	line-height: 1.2;
+	font-weight: 500;
+	letter-spacing: -0.015em;
+}
+.wsTiles {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(min(22rem, 100%), 1fr));
+}
+cq-item.wsAgentCard {
+	--cq-item-align: flex-start;
+	--cq-item-padding: 1.25rem;
+	--cq-item-radius: 0.75rem;
+	--cq-item-border-color: var(--ws-line);
+	--cq-item-background: var(--ws-row);
+	--cq-item-hover-background: var(--ws-row-hover);
+	border-radius: 0.75rem;
+	transition: box-shadow 0.15s;
+}
+cq-item.wsAgentCard:hover {
+	--cq-item-border-color: color-mix(in srgb, var(--ws-quiet) 55%, var(--ws-line));
+	box-shadow: 0 2px 10px rgb(var(--ws-shadow) / 0.08);
+}
+.wsCardIcon {
+	flex: none;
+	display: grid;
+	place-items: center;
+	width: 2.75rem;
+	height: 2.75rem;
+	border-radius: 0.5rem;
+	background: var(--ws-tint);
+	color: var(--ws-ink);
+	--cq-icon-size: 1.375rem;
+}
+.wsCardTitle {
+	flex: 1;
+	min-width: 0;
+}
+.wsCardText {
+	min-height: 2.625rem;
+}
+.wsStudioList {
+	display: block;
+	max-width: 60rem;
+}
+.wsEmpty {
+	padding-block: 2.5rem;
+}
+
+/* ---------- One agent ---------- */
+
+.wsForm {
+	max-width: 52rem;
+}
+.wsFormCard {
+	--cq-card-padding: 1.5rem;
+	background: var(--ws-pane);
+}
+.wsEditorState {
+	flex: none;
+	margin-inline-end: 0.5rem;
+}
+cq-button.wsSave {
+	--cq-control-height: 2.125rem;
+	--cq-color-primary: var(--ws-violet);
+	--cq-color-primary-foreground: #fff;
+}
+.wsInstructions::part(input) {
+	min-height: 12rem;
+	line-height: 1.5;
+}
+.wsChoiceGrid {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(min(15rem, 100%), 1fr));
+	gap: 0.75rem 1.5rem;
+}
+.wsServerRow {
+	padding: 0.75rem;
+	border: 1px solid var(--ws-line);
+	border-radius: 0.75rem;
+	background: var(--ws-row);
+}
+.wsServerUrl {
+	flex: 1 1 16rem;
+	min-width: 0;
+}
+cq-badge.wsBadge {
+	height: 1.375rem;
+	padding: 0 0.5rem;
+}
+.wsSkillDialog {
+	--cq-dialog-width: 44rem;
+}
+
+/* ---------- The inbox ---------- */
+
+.wsInbox {
+	flex: 1;
+	min-height: 0;
+}
+.wsInboxList {
+	flex: none;
+	width: clamp(21.5rem, 21.35vw, 26.6875rem);
+	padding: 1.375rem 1.6875rem 1rem 1rem;
+	overflow-y: auto;
+	scrollbar-width: thin;
+}
+.wsInboxHead {
+	margin-bottom: 0;
+}
+.wsInboxRows {
+	flex: none;
+}
+cq-item.wsInboxRow {
+	--cq-item-align: flex-start;
+	--cq-item-padding: 0.75rem;
+	--cq-icon-size: 1.25rem;
+}
+/* An outlined row takes its line from the border colour, selected or not. */
+cq-item.wsInboxRow[selected] {
+	--cq-color-border: var(--ws-blue);
+}
+.wsInboxMeta {
+	margin-top: 0.25rem;
+	font-size: 0.8125rem;
+	color: var(--ws-quiet);
+}
+.wsInboxSkeleton {
+	flex: none;
+	height: 5rem;
+}
+.wsInboxNone {
+	margin: auto;
+}
+.wsInboxTitle,
+.wsPlain {
+	overflow-wrap: anywhere;
+}
+.wsPlain {
+	white-space: pre-wrap;
+}
+.wsInbox .wsCanvasBody {
+	padding-top: 2rem;
+}
+.wsInboxFooter {
+	flex: none;
+	padding: 0.875rem 3.0625rem;
+	border-top: 1px solid var(--ws-line);
+	background: var(--ws-pane);
+}
+.wsInboxActions {
+	max-width: 45.875rem;
+	width: 100%;
+}
+/* The number of waiting items on the button of the rail; the name of the button says it as well. */
+cq-badge.wsNavCount {
+	position: absolute;
+	inset: -0.125rem -0.25rem auto auto;
+	pointer-events: none;
+}
+
+/* ---------- Narrow windows ---------- */
+
+@media (max-width: 70rem) {
+	.wsList {
+		width: 18rem;
+		padding-inline: 0.5rem 1rem;
+	}
+	.wsCanvasBody {
+		padding-inline: 1.5rem;
+	}
+}
+@media (max-width: 52rem) {
+	.wsList,
+	cq-resizable-panel.wsSidePanel {
+		position: absolute;
+		inset-block: 0;
+		z-index: 5;
+		width: min(24rem, 88vw);
+		height: auto;
+		padding: 1rem;
+		background: var(--ws-ground);
+		box-shadow: 0 0 24px rgb(var(--ws-shadow) / 0.25);
+	}
+	.wsList {
+		inset-inline-start: var(--ws-rail);
+	}
+	cq-resizable-panel.wsSidePanel {
+		inset-inline-end: 0;
+	}
+	cq-resizable-panel.wsSidePanel:has(.wsFilesSide) {
+		width: min(34rem, 92vw);
+		padding: 0.75rem;
+	}
+	/* The side lies over the pane: there is no line to move. */
+	cq-resizable.wsSplit::part(handle) {
+		display: none;
+	}
+	cq-resizable-panel.wsPanePanel {
+		padding-inline-end: 0.75rem;
+	}
+	.wsCanvasBody,
+	.wsInboxFooter {
+		padding-inline: 1rem;
+	}
+	.wsInboxList {
+		flex: 1;
+		width: auto;
+		min-width: 0;
+		padding-inline: 1rem;
+	}
+	.wsInbox .wsCanvasBody {
+		padding-top: 0.5rem;
+	}
+	.wsInboxActions cq-button {
+		flex: 1;
+	}
+}
+
+/* ---------- A phone: the rail lies under the page ---------- */
+
+@media (max-width: 40rem) {
+	.wsApp {
+		flex-direction: column-reverse;
+	}
+	.wsRail {
+		flex-direction: row;
+		width: 100%;
+		height: calc(var(--ws-bar) + env(safe-area-inset-bottom));
+		padding: 0.375rem 1rem calc(0.375rem + env(safe-area-inset-bottom));
+		justify-content: space-between;
+		border-top: 1px solid var(--ws-line);
+		background: var(--ws-raised);
+	}
+	.wsRail > .wsMark,
+	.wsRailList {
+		display: none;
+	}
+	.wsRailGroup {
+		flex-direction: row;
+		gap: 0.75rem;
+		padding: 0;
+		background: none;
+		box-shadow: none;
+	}
+	cq-button.wsNav {
+		--cq-control-height: 2.75rem;
+	}
+	.wsMain {
+		width: 100%;
+		height: auto;
+		min-height: 0;
+		padding: 0;
+	}
+	.wsPane {
+		border-radius: 0;
+		box-shadow: none;
+	}
+	.wsPane::after {
+		height: 22%;
+	}
+	.wsHead {
+		min-height: 3.5rem;
+		padding: 0 0.5rem;
+		gap: 0.25rem;
+	}
+	.wsHead .wsTitle {
+		margin-inline-start: 0.25rem;
+	}
+	.wsHead cq-button {
+		--cq-control-height: 2.75rem;
+	}
+	.wsHeadSearch {
+		display: none;
+	}
+	cq-resizable.wsSplit {
+		margin: 0;
+	}
+	cq-resizable-panel.wsPanePanel,
+	cq-resizable-panel.wsPanePanel:not(:has(~ cq-resizable-panel)) {
+		padding: 0;
+	}
+	.wsList,
+	cq-resizable-panel.wsSidePanel,
+	cq-resizable-panel.wsSidePanel:has(.wsFilesSide) {
+		inset: 0 0 calc(var(--ws-bar) + env(safe-area-inset-bottom)) 0;
+		width: 100%;
+		padding: 0.75rem 1rem 1rem;
+		box-shadow: none;
+		z-index: 6;
+	}
+	cq-resizable-panel.wsSidePanel:has(.wsFilesSide) {
+		padding: 0;
+	}
+	cq-artifact.wsArtifact {
+		border-radius: 0;
+		--cq-radius-box: 0;
+	}
+	.wsListHead {
+		margin-bottom: 0.75rem;
+	}
+	.wsListClose {
+		display: inline-block;
+	}
+	cq-item.wsChatRow {
+		min-height: 2.75rem;
+	}
+	cq-item.wsChatRow .wsRowMore {
+		opacity: 1;
+	}
+	.wsHero {
+		padding: 0 1.25rem 1.5rem;
+		gap: 0.5rem;
+	}
+	.wsMarkLarge svg {
+		width: 2.75rem;
+		height: 2.75rem;
+	}
+	.wsGreeting {
+		font-size: 1.5rem;
+	}
+	.wsGreetingText {
+		font-size: 1rem;
+	}
+	cq-link.wsHeroLink {
+		margin-top: 1rem;
+	}
+	.wsConversation {
+		margin-top: -0.5rem;
+		--cq-conversation-padding: 0.75rem;
+	}
+	cq-message.wsMessage[from="user"] {
+		--cq-conversation-message-width: 88%;
+	}
+	.wsComposer {
+		padding: 0.25rem 0.75rem 0;
+	}
+	/* 16px keeps the browser from zooming in on a field that takes the focus. */
+	.wsPrompt::part(input),
+	.wsApp cq-input::part(input),
+	.wsApp cq-textarea::part(input) {
+		font-size: 1rem;
+	}
+	.wsPrompt {
+		--cq-size-sm: 2rem;
+	}
+	cq-button.wsModelButton {
+		max-width: 8.5rem;
+	}
+	cq-chip.wsChip {
+		height: 2rem;
+		max-width: 9.5rem;
+	}
+	cq-context-meter.wsMeter {
+		margin-block: -0.375rem;
+	}
+	.wsNote {
+		padding: 0.5rem 0 0.5rem;
+	}
+	.wsCanvasBody {
+		padding: 0.5rem 1rem 2rem;
+	}
+	.wsPageHeading {
+		margin-top: 0.5rem;
+		font-size: 1.875rem;
+	}
+	.wsEditorState {
+		display: none;
+	}
+	.wsFormCard {
+		--cq-card-padding: 1rem;
+	}
+}
+/* The keyboard of a phone is open: the greeting gives its room to the field. */
+@media (max-width: 40rem) and (max-height: 34rem) {
+	.wsHero .wsMark,
+	.wsGreetingText,
+	cq-link.wsHeroLink,
+	.wsNote {
+		display: none;
+	}
+	.wsHero {
+		padding-bottom: 0.75rem;
+	}
+	.wsGreeting {
+		font-size: 1.25rem;
+	}
+}
+@media (prefers-reduced-motion: reduce) {
+	*,
+	*::before,
+	*::after {
+		animation-duration: 0.01ms !important;
+		transition-duration: 0.01ms !important;
+	}
+}

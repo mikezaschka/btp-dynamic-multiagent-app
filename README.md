@@ -140,6 +140,24 @@ Open:
 - **Admin:** <http://127.0.0.1:7932/admin>
 - **Health check:** <http://127.0.0.1:7932/healthz>
 
+### Unified workspace (UI5 + Cinque)
+
+The new chat and agent-management frontend is available at `/workspace/`.
+Build it with `npm ci --prefix ui5-workspace` followed by
+`npm --prefix ui5-workspace run build`, then start the Python app normally.
+It combines real chat, My agents, and Shared agents with responsive layouts.
+Existing chat/admin APIs and XSUAA scopes remain separate. See
+[the workspace setup and scope](ui5-workspace/README.md).
+
+### Agent console (UI5 + Cinque)
+
+A second administration with the look of the workspace, at `/console/`, on the
+unchanged `/admin/api` (scope `admin`). Build it with
+`npm ci --prefix ui5-admin-cinque` followed by
+`npm --prefix ui5-admin-cinque run build`. The catalogue of OData services and
+analytical queries is still edited in the UI5 admin. See
+[what it covers](ui5-admin-cinque/README.md).
+
 ### UI5 admin (preview)
 
 A SAPUI5 rebuild of the admin UI is available at `/ui5admin`. It is **not** a

@@ -2,6 +2,22 @@
   "authenticationMethod": "route",
   "routes": [
     {
+      "source": "^/workspace(/.*)?$",
+      "target": "/workspace$1",
+      "destination": "pydantic-agent-backend",
+      "authenticationType": "xsuaa",
+      "scope": "$XSAPPNAME.user",
+      "csrfProtection": false
+    },
+    {
+      "source": "^/console(/.*)?$",
+      "target": "/console$1",
+      "destination": "pydantic-agent-backend",
+      "authenticationType": "xsuaa",
+      "scope": "$XSAPPNAME.admin",
+      "csrfProtection": false
+    },
+    {
       "source": "^/admin(/.*)?$",
       "target": "/admin$1",
       "destination": "pydantic-agent-backend",

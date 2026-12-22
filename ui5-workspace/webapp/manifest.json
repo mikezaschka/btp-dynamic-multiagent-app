@@ -1,0 +1,76 @@
+{
+  "_version": "2.0.0",
+  "sap.app": {
+    "id": "agent.workspace",
+    "type": "application",
+    "title": "Agent workspace",
+    "applicationVersion": {
+      "version": "0.1.0"
+    }
+  },
+  "sap.ui": {
+    "technology": "UI5",
+    "deviceTypes": {
+      "desktop": true,
+      "tablet": true,
+      "phone": true
+    }
+  },
+  "sap.ui5": {
+    "rootView": {
+      "viewName": "agent.workspace.view.App",
+      "type": "XML",
+      "id": "root"
+    },
+    "dependencies": {
+      "minUI5Version": "1.154.0",
+      "libs": {
+        "sap.ui.core": {},
+        "sap.html": {}
+      }
+    },
+    "models": {
+      "i18n": {
+        "type": "sap.ui.model.resource.ResourceModel",
+        "settings": {
+          "bundleName": "agent.workspace.i18n.i18n",
+          "supportedLocales": [
+            ""
+          ],
+          "fallbackLocale": ""
+        }
+      }
+    },
+    "routing": {
+      "config": {
+        "routerClass": "sap.ui.core.routing.Router"
+      },
+      "routes": [
+        {
+          "name": "home",
+          "pattern": ""
+        },
+        {
+          "name": "chat",
+          "pattern": "chat/{id}"
+        },
+        {
+          "name": "agents",
+          "pattern": "agents/{scope}"
+        },
+        {
+          "name": "agent",
+          "pattern": "agents/{scope}/{id}"
+        },
+        {
+          "name": "inbox",
+          "pattern": "inbox"
+        },
+        {
+          "name": "inboxItem",
+          "pattern": "inbox/{id}"
+        }
+      ]
+    }
+  }
+}

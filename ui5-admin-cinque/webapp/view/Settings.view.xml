@@ -1,0 +1,147 @@
+<mvc:View controllerName="agent.console.controller.Settings" xmlns:mvc="sap.ui.core.mvc" xmlns:cq="@cinque/ui/dist" displayBlock="true" height="100%">
+	<cq:Stack direction="row" gap="0" alignItems="stretch" class="csSet">
+		<cq:Sidebar id="sections" embedded="true" value="{/tab}" accessibleName="Sections of the settings" class="csSetNav">
+			<cq:header><cq:Search id="find" value="{/find}" placeholder="Search" accessibleName="Search settings" input=".onFind" class="csFull" /></cq:header>
+			<cq:SidebarGroup visible="{= !!${/shown/general} || !!${/shown/appearance} }">
+				<cq:SidebarItem value="general" label="General" icon="adjustments-horizontal" visible="{= !!${/shown/general} }" />
+				<cq:SidebarItem value="appearance" label="Appearance" icon="palette" visible="{= !!${/shown/appearance} }" />
+			</cq:SidebarGroup>
+			<cq:SidebarGroup visible="{= !!${/shown/models} || !!${/shown/cost} || !!${/shown/search} }">
+				<cq:SidebarItem value="models" label="Model providers" icon="key" visible="{= !!${/shown/models} }" />
+				<cq:SidebarItem value="cost" label="Prices and cost" icon="coin-euro" visible="{= !!${/shown/cost} }" />
+				<cq:SidebarItem value="search" label="Source search" icon="database-search" visible="{= !!${/shown/search} }" />
+			</cq:SidebarGroup>
+			<cq:SidebarGroup visible="{= !!${/shown/config} }">
+				<cq:SidebarItem value="config" label="Import and export" icon="arrows-exchange" visible="{= !!${/shown/config} }" />
+			</cq:SidebarGroup>
+			<cq:Text variant="muted" text="No setting matches." visible="{/shown/none}" class="csSetNone" />
+			<cq:footer>
+				<cq:Button id="editor" variant="ghost" size="sm" text="SAPUI5 administration" click=".onEditor" class="csFull"><cq:end><cq:Icon name="external-link" /></cq:end></cq:Button>
+			</cq:footer>
+		</cq:Sidebar>
+		<cq:Stack gap="0" class="csSetMain">
+		<cq:Alert id="error" variant="destructive" icon="alert-circle" text="{/error}" dismissible="true" visible="{= !!${/error} }" close=".onDismissError" class="csPre csSetError" />
+		<cq:Stack gap="0" id="pane" class="csSetPane">
+			<!-- On a phone in place of the list. -->
+			<cq:Select id="section" value="{/tab}" accessibleName="Section" class="csSetPick" content="{path: '/sections', templateShareable: false}"><cq:SelectOption value="{key}" text="{text}" /></cq:Select>
+			<cq:Skeleton class="csSkeleton" visible="{/loading}" />
+			<cq:Stack id="generalSection" gap="0" visible="{= !${/loading} &amp;&amp; ${/tab} === 'general' }">
+				<cq:Stack gap="1" class="csSetHead"><cq:Heading level="3" size="4" text="Model" /></cq:Stack>
+					<cq:Stack direction="row" gap="4" alignItems="center" class="csRow">
+						<cq:Stack gap="0" class="csGrow"><cq:Text text="Default model" /><cq:Text variant="muted" text="The orchestrator and every agent without a model of its own use it." /></cq:Stack>
+						<cq:Select id="model" value="{/model/name}" accessibleName="Default model" change=".onModel" class="csControl" content="{path: '/model/options', templateShareable: false}"><cq:SelectOption value="{key}" text="{text}" /></cq:Select>
+					</cq:Stack>
+				<cq:Stack gap="1" class="csSetHead"><cq:Heading level="3" size="4" text="Orchestrator" /><cq:Text variant="muted" text="What the orchestrator is told in every conversation." /></cq:Stack>
+				<cq:Textarea id="orchestrator" value="{/orchestrator/text}" rows="8" accessibleName="Instructions" input=".onEdit" change=".onOrchestrator" class="csFull csCode" />
+				<cq:Stack gap="1" class="csSetHead"><cq:Heading level="3" size="4" text="Running agents" /></cq:Stack>
+					<cq:Stack direction="row" gap="4" alignItems="center" class="csRow">
+						<cq:Stack gap="0" class="csGrow"><cq:Text text="Reload the agents" /><cq:Text variant="muted" text="A save is active at once. Reload after a change outside this console, or when a save could not be activated." /></cq:Stack>
+						<cq:Button id="reload" variant="secondary" text="{= ${/reloading} ? 'Reloading…' : 'Reload' }" enabled="{= !${/reloading} }" click=".onReload" />
+					</cq:Stack>
+					<cq:Stack direction="row" gap="4" alignItems="center" class="csRow">
+						<cq:Stack gap="0" class="csGrow"><cq:Text text="Restart the application" /><cq:Text variant="muted" text="Runs and answers in progress stop." /></cq:Stack>
+						<cq:Button id="restart" variant="secondary" text="Restart" accessibleName="Restart the application" click=".onRestart" />
+					</cq:Stack>
+			</cq:Stack>
+			<cq:Stack id="appearanceSection" gap="0" visible="{= !${/loading} &amp;&amp; ${/tab} === 'appearance' }">
+				<cq:Stack gap="1" class="csSetHead"><cq:Heading level="3" size="4" text="Appearance" /></cq:Stack>
+					<cq:Stack direction="row" gap="4" alignItems="center" class="csRow">
+						<cq:Stack gap="0" class="csGrow"><cq:Text text="Theme" /></cq:Stack>
+						<cq:Select id="look" value="{app>/look}" accessibleName="Theme" change=".onLook" class="csControl"><cq:SelectOption value="evergreen" text="Evergreen" /><cq:SelectOption value="fiori" text="SAP Fiori" /><cq:SelectOption value="cinque" text="Cinque" /></cq:Select>
+					</cq:Stack>
+					<cq:Stack direction="row" gap="4" alignItems="center" class="csRow">
+						<cq:Stack gap="0" class="csGrow"><cq:Text text="Light or dark" /><cq:Text variant="muted" text="System follows the setting of your device. The agent workspace has the same." /></cq:Stack>
+						<cq:Select id="mode" value="{app>/mode}" accessibleName="Light or dark" change=".onMode" class="csControl"><cq:SelectOption value="light" text="Light" /><cq:SelectOption value="dark" text="Dark" /><cq:SelectOption value="system" text="System" /></cq:Select>
+					</cq:Stack>
+			</cq:Stack>
+			<cq:Stack id="modelsSection" gap="0" visible="{= !${/loading} &amp;&amp; ${/tab} === 'models' }">
+				<cq:Text variant="muted" text="{/providerInfo}" class="csPre csSetInfo" visible="{= !!${/providerInfo} }" />
+				<cq:Accordion id="providers" multiple="true" indicatorPosition="start" class="csProviders" content="{path: '/providers', templateShareable: false}">
+					<cq:AccordionItem heading="{title}" description="{summary}" open="{open}">
+						<cq:actions><cq:Switch accessibleName="Offer the models of {title}" checked="{form/enabled}" change=".onOffer" /></cq:actions>
+						<cq:Stack direction="row" gap="4" alignItems="center" class="csRow">
+							<cq:Stack gap="0" class="csGrow"><cq:Text text="API key" /><cq:Text variant="muted" text="{keyHint}" /></cq:Stack>
+							<cq:PasswordInput value="{form/apiKey}" accessibleName="API key of {title}" autocomplete="new-password" valueState="{= ${errors/apiKey} ? 'Error' : 'None' }" valueStateText="{errors/apiKey}" input=".onEdit" change=".onProvider" class="csControl" />
+						</cq:Stack>
+						<cq:Stack direction="row" gap="4" alignItems="center" class="csRow">
+							<cq:Stack gap="0" class="csGrow"><cq:Text text="Address" /><cq:Text variant="muted" text="Empty means the address of the provider." /></cq:Stack>
+							<cq:Input value="{form/baseUrl}" accessibleName="Address of {title}" placeholder="https://…" valueState="{= ${errors/baseUrl} ? 'Error' : 'None' }" valueStateText="{errors/baseUrl}" input=".onEdit" change=".onProvider" class="csControl" />
+						</cq:Stack>
+						<cq:Stack direction="row" gap="4" alignItems="center" class="csRow">
+							<cq:Stack gap="0" class="csGrow"><cq:Text text="Models" /><cq:Text variant="muted" text="{offered}" /></cq:Stack>
+							<cq:Textarea value="{form/models}" accessibleName="Models of {title}" rows="2" valueState="{= ${errors/models} ? 'Error' : 'None' }" valueStateText="{errors/models}" input=".onEdit" change=".onProvider" class="csControl" />
+						</cq:Stack>
+						<cq:Stack direction="row" gap="4" alignItems="center" class="csRow">
+							<cq:Stack gap="0" class="csGrow"><cq:Text text="Connection" /><cq:Text variant="muted" text="{= ${test} || 'Asks the provider for its models. It costs nothing.' }" /></cq:Stack>
+							<cq:Button variant="ghost" text="Remove key" accessibleName="Remove the stored key of {title}" visible="{stored}" click=".onRemoveKey" />
+							<cq:Button variant="secondary" text="Test" accessibleName="Test {title}" enabled="{= !${changed} }" click=".onTestProvider" />
+						</cq:Stack>
+					</cq:AccordionItem>
+				</cq:Accordion>
+			</cq:Stack>
+			<cq:Stack id="costSection" gap="0" visible="{= !${/loading} &amp;&amp; ${/tab} === 'cost' }">
+				<cq:Stack gap="1" class="csSetHead"><cq:Heading level="3" size="4" text="Prices" /><cq:Text variant="muted" text="Capacity units per 1,000 tokens, and what one unit costs. The estimates everywhere in this console come from here, for past runs too." /></cq:Stack>
+					<cq:Stack direction="row" gap="4" alignItems="center" class="csRow">
+						<cq:Stack gap="0" class="csGrow"><cq:Text text="Price of one capacity unit (€)" /></cq:Stack>
+						<cq:Input id="cuPrice" value="{/prices/cuPrice}" accessibleName="Price of one capacity unit (€)" valueState="{= ${/priceErrors/cuPrice} ? 'Error' : 'None' }" valueStateText="{/priceErrors/cuPrice}" input=".onEdit" change=".onPrice" class="csShort" />
+					</cq:Stack>
+							<cq:Stack id="priceRows" gap="3" visible="{= ${/prices/rows}.length > 0 }" class="csSetRows" content="{path: '/prices/rows', templateShareable: false}">
+								<cq:Stack direction="row" gap="3" wrap="true" alignItems="start" class="csPrice">
+									<cq:Field label="Model" error="{errors/model}" class="csGrow"><cq:Input value="{model}" enabled="{= !${unpriced} }" input=".onEdit" change=".onPrice" class="csFull" /></cq:Field>
+									<cq:Field label="Input" error="{errors/input}"><cq:Input value="{input}" input=".onEdit" change=".onPrice" class="csShort" /></cq:Field>
+									<cq:Field label="Cached input" error="{errors/cached}"><cq:Input value="{cached}" placeholder="As input" input=".onEdit" change=".onPrice" class="csShort" /></cq:Field>
+									<cq:Field label="Output" error="{errors/output}"><cq:Input value="{output}" input=".onEdit" change=".onPrice" class="csShort" /></cq:Field>
+									<cq:Button variant="ghost" size="icon" accessibleName="Remove {model}" click=".onRemovePrice" class="csPriceEnd"><cq:Icon name="trash" /></cq:Button>
+								</cq:Stack>
+							</cq:Stack>
+							<cq:Stack direction="row" gap="2" class="csSetSave">
+								<cq:Button id="addPrice" variant="ghost" text="Add model" click=".onAddPrice"><cq:start><cq:Icon name="plus" /></cq:start></cq:Button>
+								<cq:Button id="undoPrice" variant="ghost" text="{/removed/text}" visible="{= !!${/removed} }" click=".onUndoPrice" />
+							</cq:Stack>
+				<cq:Stack gap="1" class="csSetHead"><cq:Heading level="3" size="4" text="Cost by month" /></cq:Stack>
+							<cq:Text variant="muted" text="{/costLine}" visible="{= !!${/costLine} }" class="csSetLine" />
+							<cq:Table visible="{= ${/months}.length > 0 }">
+								<cq:TableHeader><cq:TableRow><cq:TableHead text="Month" /><cq:TableHead text="Estimated" justify="end" /><cq:TableHead text="Billed" justify="end" /><cq:TableHead text="Difference" justify="end" class="csWide" /></cq:TableRow></cq:TableHeader>
+								<cq:TableBody id="months" content="{path: '/months', key: 'key', templateShareable: false}">
+									<cq:TableRow>
+										<cq:TableCell wrap="true"><cq:Text text="{month}" /><cq:Text variant="muted" text="{note}" visible="{= !!${note} }" /></cq:TableCell>
+										<cq:TableCell justify="end" text="{estimated}" /><cq:TableCell justify="end" text="{billed}" /><cq:TableCell justify="end" class="csWide" text="{difference}" />
+									</cq:TableRow>
+								</cq:TableBody>
+							</cq:Table>
+			</cq:Stack>
+			<cq:Stack id="searchSection" gap="0" visible="{= !${/loading} &amp;&amp; ${/tab} === 'search' }">
+				<cq:Stack gap="1" class="csSetHead"><cq:Heading level="3" size="4" text="How agents find a data source" /><cq:Text variant="muted" text="With an embedding model sources are ranked by meaning, without one by words." /></cq:Stack>
+						<cq:DetailList columns="2" class="csSetRows" content="{path: '/embeddings/facts', templateShareable: false}"><cq:Detail label="{label}" value="{value}" /></cq:DetailList>
+						<cq:Alert variant="default" icon="info-circle" text="{/embeddings/notice}" visible="{= !!${/embeddings/notice} }" />
+					<cq:Stack direction="row" gap="4" alignItems="center" class="csRow">
+						<cq:Stack gap="0" class="csGrow"><cq:Text text="Rank by meaning" /></cq:Stack>
+						<cq:Switch id="embeddingsOn" accessibleName="Rank by meaning" checked="{/embeddings/enabled}" change=".onEmbeddings" />
+					</cq:Stack>
+					<cq:Stack direction="row" gap="4" alignItems="center" class="csRow">
+						<cq:Stack gap="0" class="csGrow"><cq:Text text="Embedding model" /></cq:Stack>
+						<cq:Select id="embeddingModel" value="{/embeddings/model}" accessibleName="Embedding model" enabled="{= !!${/embeddings/enabled} }" change=".onEmbeddings" class="csControl" content="{path: '/embeddings/options', templateShareable: false}"><cq:SelectOption value="{key}" text="{text}" /></cq:Select>
+					</cq:Stack>
+						<cq:Stack direction="row" gap="2" wrap="true" class="csSetSave">
+							<cq:Button id="runEmbeddings" variant="ghost" text="{= ${/embeddings/running} ? 'Computing…' : 'Compute vectors now' }" enabled="{= !${/embeddings/running} &amp;&amp; !!${/embeddings/effective} &amp;&amp; !${/embeddings/changed} }" click=".onRunEmbeddings" />
+						</cq:Stack>
+			</cq:Stack>
+			<cq:Stack id="configSection" gap="0" visible="{= !${/loading} &amp;&amp; ${/tab} === 'config' }">
+				<cq:Stack gap="1" class="csSetHead"><cq:Heading level="3" size="4" text="Export" /></cq:Stack>
+					<cq:Stack direction="row" gap="4" alignItems="center" class="csRow">
+						<cq:Stack gap="0" class="csGrow"><cq:Text text="Configuration" /><cq:Text variant="muted" text="Agents, skills, workflows, data sources and the orchestrator's instructions in one file. Client secrets and keys are not in it." /></cq:Stack>
+						<cq:Button id="export" variant="secondary" text="Download" accessibleName="Download the configuration" click=".onExport" />
+					</cq:Stack>
+				<cq:Stack gap="1" class="csSetHead"><cq:Heading level="3" size="4" text="Import" /></cq:Stack>
+				<cq:Stack gap="4">
+							<cq:FileUpload id="file" label="Choose a configuration file" accept=".json" value="{/import/file}" change=".onFile" text="A JSON file exported from here" />
+							<cq:Checkbox id="replace" text="Delete what is not in the file" checked="{/import/replace}" />
+							<cq:Text text="{/import/summary}" class="csPre" visible="{= !!${/import/summary} }" />
+							<cq:Button id="import" variant="outline" text="{= ${/import/busy} ? 'Importing…' : 'Import' }" enabled="{= !!${/import/ready} &amp;&amp; !${/import/busy} }" click=".onImport" class="csStart"><cq:start><cq:Icon name="upload" /></cq:start></cq:Button>
+							<cq:Text text="{/import/result}" class="csPre" visible="{= !!${/import/result} }" />
+				</cq:Stack>
+			</cq:Stack>
+		</cq:Stack>
+	</cq:Stack>
+	</cq:Stack>
+</mvc:View>

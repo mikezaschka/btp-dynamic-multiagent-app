@@ -1,0 +1,1 @@
+{"compilerOptions":{"target":"es2023","module":"es2022","moduleResolution":"bundler","skipLibCheck":true,"strict":true,"strictPropertyInitialization":false,"noEmit":true,"types":["@openui5/types"],"paths":{"agent/workspace/*":["./webapp/*"]}},"include":["webapp/**/*",".ui5-tooling-modules/types/*.d.ts"]}

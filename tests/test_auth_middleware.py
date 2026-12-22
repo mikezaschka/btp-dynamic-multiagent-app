@@ -546,3 +546,49 @@ async def test_refresh_locks_are_released_when_idle():
     assert order == ["a-in", "a-out", "b-in", "b-out"]
     assert "u|s" not in oauth2._refresh_locks
     assert oauth2._refresh_locks == {}
+
+
+@pytest.mark.asyncio
+async def test_workspace_is_user_scoped_without_relaxing_admin(cf, tmp_path, monkeypatch):
+    """One UI shell does not imply one API permission level."""
+    from fastapi.staticfiles import StaticFiles
+    (tmp_path / "index.html").write_text("<html>workspace</html>")
+    monkeypatch.setattr(app_module, "_WORKSPACE_DIST", tmp_path)
+    monkeypatch.setattr(app_module, "_workspace_files", StaticFiles(directory=str(tmp_path), html=True))
+    async with _client() as client:
+        assert (await client.get("/workspace/")).status_code == 401
+        assert (await client.get("/workspace/", headers=_bearer("invalid"))).status_code == 401
+        assert (await client.get("/workspace/", headers=_bearer("user-tok"))).status_code == 200
+        assert (await client.get("/admin/api/whoami", headers=_bearer("user-tok"))).status_code == 403
+        assert (await client.get("/admin/api/whoami", headers=_bearer("admin-tok"))).status_code == 200
+
+
+def test_workspace_approuter_keeps_distinct_scopes():
+    import json
+    routes = json.loads((ROOT / "approuter" / "xs-app.json").read_text())["routes"]
+    workspace = next(r for r in routes if r["source"] == "^/workspace(/.*)?$")
+    admin = next(r for r in routes if r["source"] == "^/admin(/.*)?$")
+    assert workspace["scope"] == "$XSAPPNAME.user"
+    assert admin["scope"] == "$XSAPPNAME.admin"
+    assert workspace["authenticationType"] == admin["authenticationType"] == "xsuaa"
+
+
+@pytest.mark.asyncio
+async def test_console_files_are_for_admins(cf, tmp_path, monkeypatch):
+    from fastapi.staticfiles import StaticFiles
+    (tmp_path / "index.html").write_text("<html>console</html>")
+    monkeypatch.setattr(app_module, "_CONSOLE_DIST", tmp_path)
+    monkeypatch.setattr(app_module, "_console_files", StaticFiles(directory=str(tmp_path), html=True))
+    async with _client() as client:
+        for path in ("/console", "/console/", "/console/index.html"):
+            assert (await client.get(path)).status_code == 401
+            assert (await client.get(path, headers=_bearer("user-tok"))).status_code == 403
+        assert (await client.get("/console/", headers=_bearer("admin-tok"))).status_code == 200
+        assert (await client.get("/console", headers=_bearer("admin-tok"))).headers["location"] == "/console/"
+
+
+def test_console_approuter_needs_the_admin_scope():
+    import json
+    routes = json.loads((ROOT / "approuter" / "xs-app.json").read_text())["routes"]
+    console = next(r for r in routes if r["source"] == "^/console(/.*)?$")
+    assert (console["scope"], console["authenticationType"]) == ("$XSAPPNAME.admin", "xsuaa")

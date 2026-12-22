@@ -1,0 +1,147 @@
+<core:FragmentDefinition xmlns:core="sap.ui.core" xmlns:cq="cinque/dist" xmlns:html="sap.html" xmlns:ws="agent.workspace.control">
+	<!-- The pane and what is at its side: the reader moves the line between them. -->
+	<cq:Resizable id="stage" class="wsStage wsSplit" visible="{= ${/nav} === 'chat' }" resize=".onSideResize">
+		<cq:ResizablePanel id="panePanel" size="{/paneSize}" minSize="35" class="wsPanePanel">
+		<cq:Stack id="pane" gap="0" class="wsPane">
+			<cq:Stack id="head" direction="row" gap="2" alignItems="center" class="wsHead">
+				<cq:Tooltip id="headListTip" text="{= ${/listOpen} ? 'Hide the conversations' : 'Show the conversations' }" placement="bottom">
+					<cq:Button id="headList" variant="{= ${/listOpen} ? 'default' : 'ghost' }" size="icon" accessibleName="Conversations list" click=".onToggleList">
+						<cq:Icon id="headListIcon" name="layout-sidebar" />
+					</cq:Button>
+				</cq:Tooltip>
+				<cq:Text id="title" variant="subheading" text="{= ${/chat/id} ? ${/chat/title} : 'New conversation' }" lines="1" class="wsTitle" />
+				<cq:Menu id="chatMenu" accessibleName="Conversation actions" placement="bottom-end" select=".onChatMenu">
+					<cq:trigger>
+						<cq:Button id="chatMore" variant="ghost" size="icon" accessibleName="Conversation actions">
+							<cq:Icon id="chatMoreIcon" name="dots" />
+						</cq:Button>
+					</cq:trigger>
+					<cq:MenuItem id="chatNew" value="new" icon="plus" text="New conversation" />
+					<cq:MenuItem id="chatRename" value="rename" icon="pencil" text="Rename" enabled="{= !!${/chat/id} }" />
+					<cq:MenuItem id="chatContext" value="context" icon="adjustments-horizontal" text="Context" enabled="{= !!${/chat/id} }" />
+					<cq:MenuItem id="chatFiles" value="files" icon="source-code" text="Files and code" enabled="{= !!${/chat/id} }" />
+					<cq:MenuSeparator id="chatLine" />
+					<cq:MenuItem id="chatDelete" value="delete" icon="trash" variant="destructive" text="Delete this conversation" enabled="{= !!${/chat/id} &amp;&amp; !${/sending} }" />
+				</cq:Menu>
+			</cq:Stack>
+
+			<!-- Before the first question: a greeting, with the field in the middle of the page. -->
+			<html:div id="top" class="wsGrow" visible="{= ${/messages}.length === 0 }" />
+			<cq:Stack id="hero" gap="4" alignItems="center" class="wsHero" visible="{= ${/messages}.length === 0 }">
+				<ws:Mark id="heroMark" large="true" />
+				<cq:Skeleton id="heroLoading" class="wsHeroSkeleton" visible="{/loading}" />
+				<cq:Heading id="greeting" level="1" size="2" align="center" text="{/greeting/heading}" class="wsGreeting" visible="{= !${/loading} }" />
+				<cq:Text id="greetingText" variant="muted" align="center" text="{/greeting/text}" class="wsGreetingText" visible="{= !${/loading} }" />
+			</cq:Stack>
+
+			<cq:Conversation id="conversation" accessibleName="Conversation" visible="{= ${/messages}.length > 0 }" class="wsConversation" content="{path: '/messages', templateShareable: false}">
+				<core:Fragment fragmentName="agent.workspace.view.Message" type="XML" />
+			</cq:Conversation>
+
+			<cq:Stack id="composer" gap="3" alignItems="center" class="wsComposer">
+				<cq:Alert id="error" variant="destructive" icon="alert-circle" text="{/error}" dismissible="true" visible="{= !!${/error} }" class="wsAlert" close=".onDismissError">
+					<cq:action>
+						<cq:Button id="signin" text="Sign in again" size="sm" variant="outline" visible="{/sessionExpired}" click=".onReload" />
+					</cq:action>
+				</cq:Alert>
+				<cq:Text id="elsewhere" variant="caption" text="Reconnecting to the running conversation…" visible="{/runningElsewhere}" class="wsStatus" />
+				<html:input id="attachmentPicker" type="file" multiple="true" hidden="true" />
+				<cq:PromptInput id="prompt" enabled="{= !${/loading} }" value="{/prompt}" status="{/promptStatus}" placeholder="Message your agents…" accessibleName="Message" size="sm" class="wsPrompt" submit=".onSend" stop=".onStop">
+					<cq:header>
+						<cq:Stack id="attachments" direction="row" gap="2" wrap="true" class="wsAttachments" visible="{= ${/attachments}.length > 0 }" content="{path: '/attachments', templateShareable: false}">
+							<cq:Chip removable="true" removeLabel="Remove {name}" enabled="{= !${/sending} }" class="wsChip wsFileChip" remove=".onRemoveFile">
+								<cq:start>
+									<cq:Icon name="paperclip" />
+								</cq:start>
+								<cq:Text variant="inherit" lines="1" text="{label}" />
+							</cq:Chip>
+						</cq:Stack>
+					</cq:header>
+					<cq:tools>
+						<cq:Menu id="addMenu" accessibleName="Add" placement="top-start" select=".onAdd">
+							<cq:trigger>
+								<cq:Button id="addButton" variant="ghost" size="icon-sm" accessibleName="Add" enabled="{= !${/sending} &amp;&amp; !${/loading} }">
+									<cq:Icon id="addIcon" name="plus" />
+								</cq:Button>
+							</cq:trigger>
+							<cq:MenuItem id="addFile" value="file" icon="paperclip" text="Attach files" />
+							<cq:MenuItem id="addContext" value="context" icon="adjustments-horizontal" text="Show the context" enabled="{= !!${/chat/id} }" />
+							<cq:MenuSeparator id="addLine" visible="{/developer}" />
+							<cq:MenuItem id="addAdvanced" value="advanced" icon="tool" type="checkbox" checked="{/chat/advanced}" text="Advanced tools" visible="{/developer}" />
+						</cq:Menu>
+						<cq:Menu id="agentMenu" accessibleName="Agents" placement="top-start" select=".onAgentPick">
+							<cq:trigger>
+								<cq:Button id="agentButton" variant="ghost" size="icon-sm" accessibleName="Choose an agent" enabled="{= !${/sending} &amp;&amp; !${/loading} }">
+									<cq:Icon id="agentIcon" name="at" />
+								</cq:Button>
+							</cq:trigger>
+							<cq:MenuItem id="agentDefault" value="ref:" icon="{= ${/chat/agent_ref} ? 'sparkles' : 'check' }" text="Orchestrator" />
+							<cq:MenuGroup id="agentMine" label="My agents" visible="{= ${/agentMenu/mine}.length > 0 }" content="{path: '/agentMenu/mine', templateShareable: false}">
+								<cq:MenuItem value="ref:{ref}" icon="{= ${ref} === ${/chat/agent_ref} ? 'check' : 'user-circle' }" text="{name}" />
+							</cq:MenuGroup>
+							<cq:MenuGroup id="agentShared" label="Shared agents" visible="{= ${/agentMenu/shared}.length > 0 }" content="{path: '/agentMenu/shared', templateShareable: false}">
+								<cq:MenuItem value="ref:{ref}" icon="{= ${ref} === ${/chat/agent_ref} ? 'check' : 'robot' }" text="{name}" />
+							</cq:MenuGroup>
+						</cq:Menu>
+						<cq:Chip id="agentChip" removable="true" removeLabel="Back to the orchestrator" enabled="{= !${/sending} }" class="wsChip wsAgentChip" visible="{= !!${/chat/agent_ref} }" remove=".onAgentRemove">
+							<cq:start>
+								<cq:Icon id="agentChipIcon" name="at" />
+							</cq:start>
+							<cq:Text id="agentChipText" variant="inherit" lines="1" text="{/chat/agent_name}" />
+						</cq:Chip>
+						<cq:Chip id="advancedChip" removable="true" removeLabel="Switch off advanced tools" enabled="{= !${/sending} }" class="wsChip wsAdvancedChip" visible="{= ${/chat/advanced} &amp;&amp; ${/developer} }" remove=".onAdvancedRemove">
+							<cq:start>
+								<cq:Icon id="advancedChipIcon" name="tool" />
+							</cq:start>
+							<cq:Text id="advancedChipText" variant="inherit" text="Advanced" />
+						</cq:Chip>
+						<html:span id="toolsGrow" class="wsToolsGrow" />
+						<cq:Menu id="modelMenu" accessibleName="Models" placement="top-end" select=".onModelPick" content="{path: '/modelMenu', templateShareable: false}">
+							<cq:trigger>
+								<cq:Button id="modelButton" variant="ghost" size="sm" accessibleName="Model: {/chat/modelLabel}" enabled="{= !${/sending} &amp;&amp; !${/loading} }" class="wsModelButton">
+									<cq:Text id="modelText" variant="inherit" lines="1" text="{/chat/modelLabel}" />
+									<cq:end>
+										<cq:Icon id="modelChevron" name="chevron-down" />
+									</cq:end>
+								</cq:Button>
+							</cq:trigger>
+							<cq:MenuItem value="model:{name}" icon="{= ${name} === ${/chat/model} ? 'check' : 'cpu' }" text="{label}" />
+						</cq:Menu>
+					</cq:tools>
+					<cq:actions>
+						<cq:Tooltip id="meterTip" text="{/context/windowText}" visible="{/context/known}">
+							<cq:ContextMeter id="meter" used="{/context/used}" max="{/context/max}" accessibleName="Estimated conversation context" valuePlacement="inside" interactive="true" class="wsMeter" press=".onContext" />
+						</cq:Tooltip>
+					</cq:actions>
+				</cq:PromptInput>
+				<cq:Link id="agentsLink" variant="subtle" text="Browse your agents" visible="{= ${/messages}.length === 0 }" class="wsHeroLink" click=".onAgents" />
+			</cq:Stack>
+			<html:div id="bottom" class="wsGrow" visible="{= ${/messages}.length === 0 }" />
+			<cq:Text id="note" variant="caption" align="center" text="Agents use AI. Verify results." class="wsNote" />
+		</cq:Stack>
+
+		</cq:ResizablePanel>
+
+		<cq:ResizablePanel id="sidePanel" size="{/sideSize}" minSize="{/sideMin}" class="wsSidePanel" visible="{= !!${/side} }">
+		<!-- At the side: how an answer came about, and what the next turn is given. -->
+		<cq:Stack id="side" gap="0" class="wsSide" visible="{= ${/side} === 'details' }">
+			<cq:Stack id="sideHead" direction="row" gap="2" alignItems="center" justifyContent="between" class="wsHead">
+				<cq:Text id="sideTitle" variant="subheading" text="{= ${/detailTab} === 'context' ? 'Conversation context' : 'Response details' }" />
+				<cq:Button id="sideClose" variant="ghost" size="icon" accessibleName="Close the details" click=".onCloseSide">
+					<cq:Icon id="sideCloseIcon" name="x" />
+				</cq:Button>
+			</cq:Stack>
+			<cq:Stack id="sideBody" class="wsSideBody">
+				<core:Fragment fragmentName="agent.workspace.view.Details" type="XML" />
+			</cq:Stack>
+		</cq:Stack>
+
+		<!-- The files and the code of the conversation, drawn by the existing renderer. -->
+		<cq:Stack id="files" gap="0" class="wsSide wsFilesSide" visible="{= ${/side} === 'files' }">
+			<cq:Artifact id="artifact" label="{/preview/label}" description="Conversation artifacts" flush="true" closable="true" class="wsArtifact" close=".onCloseSide">
+				<ws:PreviewFrame id="previewFrame" src="{/preview/url}" />
+			</cq:Artifact>
+		</cq:Stack>
+		</cq:ResizablePanel>
+	</cq:Resizable>
+</core:FragmentDefinition>

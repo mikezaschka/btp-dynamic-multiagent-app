@@ -1,0 +1,6 @@
+<mvc:View xmlns:mvc="sap.ui.core.mvc" xmlns:cq="@cinque/ui/dist" displayBlock="true">
+	<cq:Stack gap="5" class="csPage">
+		<cq:Stack direction="row" alignItems="center" class="csHead"><cq:Heading level="1" size="3" text="Analytical queries" /></cq:Stack>
+		<cq:Empty icon="chart-histogram" heading="Nothing here yet" text="Analytical queries will be managed here." />
+	</cq:Stack>
+</mvc:View>

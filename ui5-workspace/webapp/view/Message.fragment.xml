@@ -1,0 +1,72 @@
+<core:FragmentDefinition xmlns:core="sap.ui.core" xmlns:cq="cinque/dist">
+	<!-- One message of a conversation, of the reader or of an agent. -->
+	<cq:Message from="{role}" text="{= ${role} === 'user' ? ${content} : '' }" class="wsMessage">
+		<cq:header>
+			<cq:Text visible="{= !!${time} }" variant="caption" align="center" text="{time}" class="wsTime" />
+		</cq:header>
+		<cq:before>
+			<cq:Text visible="{= ${role} === 'assistant' &amp;&amp; !!${speaker} }" variant="caption" text="{speaker}" class="wsSpeaker" />
+			<!-- While the answer is on its way: what the agents do, step by step. -->
+			<cq:Stack gap="1" visible="{= ${working} &amp;&amp; ${live}.length > 0 }" class="wsSteps" content="{path: 'live', templateShareable: false}">
+				<cq:Stack direction="row" gap="2" alignItems="center">
+					<cq:Icon name="check" visible="{= ${state} === 'done' }" />
+					<cq:Icon name="alert-circle" visible="{= ${state} === 'failed' }" />
+					<cq:Spinner size="sm" visible="{= ${state} === 'running' }" />
+					<cq:Text text="{label}" variant="small" lines="1" />
+				</cq:Stack>
+			</cq:Stack>
+			<cq:Shimmer text="{/working}" visible="{= ${working} &amp;&amp; !!${/working} }" class="wsShimmer" />
+		</cq:before>
+		<cq:Stack direction="row" gap="2" wrap="true" justifyContent="end" visible="{= ${role} === 'user' &amp;&amp; ${files}.length > 0 }" class="wsUserFiles" content="{path: 'files', templateShareable: false}">
+			<cq:Chip interactive="true" class="wsChip wsFileChip" click=".onPreviewFile">
+				<cq:start>
+					<cq:Icon name="paperclip" />
+				</cq:start>
+				<cq:Text variant="inherit" lines="1" text="{name}" />
+			</cq:Chip>
+		</cq:Stack>
+		<cq:Markdown visible="{= ${role} === 'assistant' &amp;&amp; !!${content} }" text="{content}" class="wsMarkdown" />
+		<cq:Stack gap="2" visible="{= ${notes}.length > 0 }" content="{path: 'notes', templateShareable: false}">
+			<cq:Markdown text="{text}" class="wsMarkdown wsNoteText" />
+		</cq:Stack>
+		<cq:Alert visible="{= !!${error} }" variant="destructive" icon="alert-circle" text="{error}" class="wsAlert" />
+		<cq:Text visible="{= ${status} === 'canceled' }" variant="muted" text="Stopped before the answer was complete." />
+		<cq:Button text="Sign in to connector" variant="outline" class="wsChoice" visible="{= !!${authUrl} }" click=".onConnectorSignin">
+			<cq:start>
+				<cq:Icon name="plug-connected" />
+			</cq:start>
+		</cq:Button>
+		<cq:Stack direction="row" gap="3" wrap="true" visible="{= ${role} === 'assistant' &amp;&amp; ${files}.length > 0 }" class="wsFiles" content="{path: 'files', templateShareable: false}">
+			<cq:Item interactive="true" size="sm" variant="outline" heading="{name}" description="{kindLabel}" class="wsFileCard" click=".onPreviewFile">
+				<cq:media>
+					<cq:Icon name="{icon}" class="wsFileIcon" />
+				</cq:media>
+				<cq:actions>
+					<cq:Tooltip text="Download">
+						<cq:Link href="{url}" download="{name}" accessibleName="Download {name}" class="wsDownload">
+							<cq:Icon name="download" />
+						</cq:Link>
+					</cq:Tooltip>
+				</cq:actions>
+			</cq:Item>
+		</cq:Stack>
+		<cq:actions>
+			<cq:Stack direction="row" gap="2" alignItems="center" wrap="true" visible="{= ${role} === 'assistant' &amp;&amp; !${working} }" class="wsActions">
+				<cq:Tooltip text="Copy" visible="{= !!${content} }">
+					<cq:CopyButton value="{content}" accessibleName="Copy response" copied=".onResponseCopied" copyError=".onCopyError" />
+				</cq:Tooltip>
+				<cq:Tooltip text="Steps of this answer">
+					<cq:Button variant="ghost" size="icon-sm" accessibleName="Steps of this answer" click=".onDetails">
+						<cq:Icon name="list-details" />
+					</cq:Button>
+				</cq:Tooltip>
+				<cq:Tooltip text="Files and code" visible="{hasArtifacts}">
+					<cq:Button variant="ghost" size="icon-sm" accessibleName="Open code and files" click=".onOpenArtifacts">
+						<cq:Icon name="source-code" />
+					</cq:Button>
+				</cq:Tooltip>
+				<cq:Text variant="caption" visible="{= !!${worked} }" text="{worked}" class="wsWorked" />
+			</cq:Stack>
+		</cq:actions>
+	</cq:Message>
+</core:FragmentDefinition>

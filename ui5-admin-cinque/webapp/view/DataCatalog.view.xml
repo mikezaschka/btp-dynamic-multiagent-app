@@ -1,0 +1,6 @@
+<mvc:View xmlns:mvc="sap.ui.core.mvc" xmlns:cq="@cinque/ui/dist" displayBlock="true">
+	<cq:Stack gap="5" class="csPage">
+		<cq:Stack direction="row" alignItems="center" class="csHead"><cq:Heading level="1" size="3" text="Data catalogue" /></cq:Stack>
+		<cq:Empty icon="topology-star-3" heading="Nothing here yet" text="The catalogue of all data sources will be shown here." />
+	</cq:Stack>
+</mvc:View>

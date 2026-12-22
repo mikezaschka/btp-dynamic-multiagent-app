@@ -1,0 +1,39 @@
+<mvc:View controllerName="agent.console.controller.Runs" xmlns:mvc="sap.ui.core.mvc" xmlns:cq="@cinque/ui/dist" displayBlock="true">
+	<cq:Stack gap="5" class="csPage">
+		<cq:Stack direction="row" gap="3" alignItems="center" class="csHead">
+			<cq:Heading level="1" size="3" text="Runs" class="csGrow" />
+			<cq:Button variant="ghost" size="icon" accessibleName="Refresh" click=".onRefresh"><cq:Icon name="refresh" /></cq:Button>
+		</cq:Stack>
+		<cq:Tabs id="tabs" value="{/kind}" variant="line" accessibleName="Runs of" tabChange=".onKind">
+			<cq:Tab value="runs" label="Agents" />
+			<cq:Tab value="workflowRuns" label="Workflows" />
+		</cq:Tabs>
+		<cq:Alert variant="destructive" icon="alert-circle" text="{/error}" dismissible="true" visible="{= !!${/error} }" close=".onDismissError" />
+		<cq:Stack direction="row" gap="3" wrap="true" class="csTools">
+			<cq:Select id="who" value="{/who}" accessibleName="{= ${/kind} === 'runs' ? 'Agent' : 'Workflow' }" change=".onFilter" class="csSearch" content="{path: '/names', templateShareable: false}"><cq:SelectOption value="{key}" text="{text}" /></cq:Select>
+			<cq:Select id="status" value="{/status}" accessibleName="Status" change=".onFilter" content="{path: '/statuses', templateShareable: false}"><cq:SelectOption value="{key}" text="{text}" /></cq:Select>
+		</cq:Stack>
+		<cq:Skeleton class="csSkeleton" visible="{/loading}" />
+		<cq:Table visible="{= !${/loading} &amp;&amp; ${/rows}.length > 0 }">
+			<cq:TableHeader>
+				<cq:TableRow>
+					<cq:TableHead text="Started" /><cq:TableHead text="Status" /><cq:TableHead text="Result" class="csWide" /><cq:TableHead text="Took" class="csWidest" /><cq:TableHead text="Tokens and cost" class="csWidest" />
+				</cq:TableRow>
+			</cq:TableHeader>
+			<cq:TableBody id="rows" content="{path: '/rows', key: 'id', templateShareable: false}">
+				<cq:TableRow>
+					<cq:TableCell wrap="true" class="csNameCell">
+						<cq:Link href="{href}" text="{name}" class="csName" />
+						<cq:Text variant="muted" text="{started}" />
+					</cq:TableCell>
+					<cq:TableCell><cq:Status variant="{variant}" text="{statusText}" /></cq:TableCell>
+					<cq:TableCell wrap="true" class="csWide"><cq:Text lines="2" text="{result}" /></cq:TableCell>
+					<cq:TableCell class="csWidest" text="{took}" />
+					<cq:TableCell class="csWidest"><cq:Text text="{tokens}" /><cq:Text variant="muted" text="{cost}" visible="{= !!${cost} }" /></cq:TableCell>
+				</cq:TableRow>
+			</cq:TableBody>
+		</cq:Table>
+		<cq:Empty icon="history" heading="{= ${/total} ? 'No run matches' : 'Nothing has run yet' }" visible="{= !${/loading} &amp;&amp; !${/error} &amp;&amp; ${/rows}.length === 0 }" />
+		<cq:Text variant="caption" text="The newest 200 runs." visible="{= ${/total} >= 200 }" />
+	</cq:Stack>
+</mvc:View>

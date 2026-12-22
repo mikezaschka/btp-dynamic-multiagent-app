@@ -47,6 +47,10 @@ BASELINE = {
         # redirects to /ui5inbox/: csrf off like /chat.
         "^/inbox/api/(.*)$": False,
         "^/inbox/?(\\?.*)?$": False,
+        # The Cinque apps the backend serves itself; csrf off like /admin and
+        # /chat (the app's Origin check covers the APIs they call).
+        "^/workspace(/.*)?$": False,
+        "^/console(/.*)?$": False,
         "^(.*)$": False,
     },
     "ui5-ide/xs-app.json": {

@@ -1,0 +1,40 @@
+<mvc:View controllerName="agent.console.controller.Run" xmlns:mvc="sap.ui.core.mvc" xmlns:cq="@cinque/ui/dist" displayBlock="true">
+	<cq:Stack gap="5" class="csPage">
+		<cq:Stack direction="row" gap="3" alignItems="center" class="csHead csSticky">
+			<cq:Button variant="ghost" size="icon" accessibleName="Back to runs" click=".onBack"><cq:Icon name="arrow-left" /></cq:Button>
+			<cq:Heading level="1" size="3" lines="1" text="{/title}" class="csGrow" />
+			<cq:Button variant="outline" text="Agent" visible="{= !!${/agentId} }" click=".onAgent"><cq:start><cq:Icon name="robot" /></cq:start></cq:Button>
+		</cq:Stack>
+		<cq:Alert variant="destructive" icon="alert-circle" text="{/error}" dismissible="true" visible="{= !!${/error} }" close=".onDismissError" />
+		<cq:Skeleton class="csSkeleton" visible="{/loading}" />
+		<cq:Stack gap="6" visible="{= !${/loading} &amp;&amp; !!${/title} }">
+			<cq:Stack gap="3">
+				<cq:Status id="status" variant="{= ${/variant} || 'neutral' }" text="{/statusText}" />
+				<cq:DetailList columns="{= ${app>/narrow} ? 1 : 3 }" content="{path: '/facts', templateShareable: false}"><cq:Detail label="{label}" value="{value}" /></cq:DetailList>
+			</cq:Stack>
+			<cq:Alert variant="destructive" icon="alert-circle" heading="It failed" text="{/failure}" visible="{= !!${/failure} }" />
+			<cq:Card heading="Plan" headingLevel="2" visible="{= ${/plan}.length > 0 }">
+				<cq:Stack gap="2" content="{path: '/plan', templateShareable: false}">
+					<cq:Stack direction="row" gap="2" alignItems="center"><cq:Icon name="{icon}" /><cq:Text text="{content}" /><cq:Text variant="muted" text="{state}" /></cq:Stack>
+				</cq:Stack>
+			</cq:Card>
+			<cq:Card heading="Report" headingLevel="2" visible="{= !!${/report} }">
+				<cq:Stack gap="4">
+					<cq:Markdown text="{/report}" />
+					<cq:Link href="{/download}" download="report.md" text="Download the report" />
+				</cq:Stack>
+			</cq:Card>
+			<cq:Card heading="What it did" headingLevel="2" visible="{= ${/events}.length > 0 }">
+				<cq:Stack gap="3">
+					<cq:Text variant="muted" text="{/dropped}" visible="{= !!${/dropped} }" />
+					<cq:Timeline id="events" content="{path: '/events', templateShareable: false}">
+						<cq:TimelineItem heading="{heading}" time="{time}" icon="{icon}" variant="{variant}">
+							<cq:Text variant="muted" text="{detail}" class="csPlain" visible="{= !!${detail} }" />
+							<cq:Text text="{output}" class="csPlain" visible="{= !!${output} }" />
+						</cq:TimelineItem>
+					</cq:Timeline>
+				</cq:Stack>
+			</cq:Card>
+		</cq:Stack>
+	</cq:Stack>
+</mvc:View>

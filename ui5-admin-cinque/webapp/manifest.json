@@ -1,0 +1,195 @@
+{
+  "_version": "2.0.0",
+  "sap.app": {
+    "id": "agent.console",
+    "type": "application",
+    "title": "Agent console",
+    "applicationVersion": {
+      "version": "0.1.0"
+    }
+  },
+  "sap.ui": {
+    "technology": "UI5",
+    "deviceTypes": {
+      "desktop": true,
+      "tablet": true,
+      "phone": true
+    }
+  },
+  "sap.ui5": {
+    "rootView": {
+      "viewName": "agent.console.view.App",
+      "type": "XML",
+      "id": "root"
+    },
+    "dependencies": {
+      "minUI5Version": "1.154.0",
+      "libs": {
+        "sap.ui.core": {},
+        "sap.html": {}
+      }
+    },
+    "models": {
+      "i18n": {
+        "type": "sap.ui.model.resource.ResourceModel",
+        "settings": {
+          "bundleName": "agent.console.shared.i18n.i18n",
+          "supportedLocales": [
+            ""
+          ],
+          "fallbackLocale": ""
+        }
+      }
+    },
+    "routing": {
+      "config": {
+        "routerClass": "agent.console.Router",
+        "type": "View",
+        "viewType": "XML",
+        "path": "agent.console.view",
+        "controlId": "pages",
+        "controlAggregation": "content",
+        "clearControlAggregation": true
+      },
+      "routes": [
+        {
+          "name": "agents",
+          "pattern": "",
+          "target": "agents"
+        },
+        {
+          "name": "agent",
+          "pattern": "agents/{id}:?query:",
+          "target": "agent"
+        },
+        {
+          "name": "skills",
+          "pattern": "skills",
+          "target": "skills"
+        },
+        {
+          "name": "skill",
+          "pattern": "skills/{id}",
+          "target": "skill"
+        },
+        {
+          "name": "workflows",
+          "pattern": "workflows",
+          "target": "workflows"
+        },
+        {
+          "name": "workflow",
+          "pattern": "workflows/{id}",
+          "target": "workflow"
+        },
+        {
+          "name": "runs",
+          "pattern": "runs",
+          "target": "runs"
+        },
+        {
+          "name": "workflowRuns",
+          "pattern": "workflow-runs",
+          "target": "runs"
+        },
+        {
+          "name": "run",
+          "pattern": "runs/{id}",
+          "target": "run"
+        },
+        {
+          "name": "workflowRun",
+          "pattern": "workflow-runs/{id}",
+          "target": "workflowRun"
+        },
+        {
+          "name": "sources",
+          "pattern": "sources",
+          "target": "sources"
+        },
+        {
+          "name": "odataServices",
+          "pattern": "odata-services",
+          "target": "odataServices"
+        },
+        {
+          "name": "inaQueries",
+          "pattern": "ina-queries",
+          "target": "inaQueries"
+        },
+        {
+          "name": "dataCatalog",
+          "pattern": "data-catalog",
+          "target": "dataCatalog"
+        }
+      ],
+      "targets": {
+        "agents": {
+          "type": "View",
+          "id": "agents",
+          "name": "Agents"
+        },
+        "agent": {
+          "type": "View",
+          "id": "agent",
+          "name": "Agent"
+        },
+        "skills": {
+          "type": "View",
+          "id": "skills",
+          "name": "Skills"
+        },
+        "skill": {
+          "type": "View",
+          "id": "skill",
+          "name": "Skill"
+        },
+        "workflows": {
+          "type": "View",
+          "id": "workflows",
+          "name": "Workflows"
+        },
+        "workflow": {
+          "type": "View",
+          "id": "workflow",
+          "name": "Workflow"
+        },
+        "runs": {
+          "type": "View",
+          "id": "runs",
+          "name": "Runs"
+        },
+        "run": {
+          "type": "View",
+          "id": "run",
+          "name": "Run"
+        },
+        "workflowRun": {
+          "type": "View",
+          "id": "workflowRun",
+          "name": "WorkflowRun"
+        },
+        "sources": {
+          "type": "View",
+          "id": "sources",
+          "name": "Sources"
+        },
+        "odataServices": {
+          "type": "View",
+          "id": "odataServices",
+          "name": "ODataServices"
+        },
+        "inaQueries": {
+          "type": "View",
+          "id": "inaQueries",
+          "name": "InaQueries"
+        },
+        "dataCatalog": {
+          "type": "View",
+          "id": "dataCatalog",
+          "name": "DataCatalog"
+        }
+      }
+    }
+  }
+}

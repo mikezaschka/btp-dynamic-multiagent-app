@@ -1,0 +1,96 @@
+<mvc:View controllerName="agent.console.controller.App" xmlns:mvc="sap.ui.core.mvc" xmlns:cq="@cinque/ui/dist" displayBlock="true" height="100%">
+	<cq:AppShell id="shell" narrowBelow="833" narrow="{app>/narrow}" sidebarOpen="{app>/navOpen}" class="csApp">
+		<cq:sidebar>
+			<cq:Sidebar id="side" value="{app>/nav}" accessibleName="Console" collapsible="true" collapsed="{app>/folded}" select=".onPlace">
+				<cq:header>
+					<cq:Text id="brand" variant="subheading" text="Agent console" class="csBrand" />
+				</cq:header>
+				<cq:SidebarGroup id="buildGroup" label="Build">
+					<cq:SidebarItem id="navAgents" value="agents" label="Agents" icon="robot" />
+					<cq:SidebarItem id="navSkills" value="skills" label="Skills" icon="book-2" />
+					<cq:SidebarItem id="navWorkflows" value="workflows" label="Workflows" icon="sitemap" />
+				</cq:SidebarGroup>
+				<cq:SidebarGroup id="dataGroup" label="Data sources">
+					<cq:SidebarItem id="navSources" value="sources" label="Overview" icon="database" />
+					<cq:SidebarItem id="navODataServices" value="odataServices" label="OData services" icon="plug-connected" />
+					<cq:SidebarItem id="navInaQueries" value="inaQueries" label="Analytical queries" icon="chart-histogram" />
+					<cq:SidebarItem id="navDataCatalog" value="dataCatalog" label="Data catalogue" icon="topology-star-3" />
+				</cq:SidebarGroup>
+				<cq:SidebarGroup id="operateGroup" label="Operate">
+					<cq:SidebarItem id="navRuns" value="runs" label="Runs" icon="history" />
+				</cq:SidebarGroup>
+				<cq:footer>
+					<cq:Stack id="foot" direction="{= ${app>/folded} &amp;&amp; !${app>/narrow} ? 'column' : 'row' }" gap="1" alignItems="center">
+						<cq:Menu id="userMenu" class="csUser" accessibleName="Account" placement="top-start" select=".onMenu">
+							<cq:trigger>
+								<cq:SidebarItem id="userButton" label="{app>/principal}">
+									<cq:start>
+										<cq:Avatar id="userAvatar" name="{app>/principal}" size="sm" />
+									</cq:start>
+								</cq:SidebarItem>
+							</cq:trigger>
+							<cq:MenuLabel id="userName" text="{app>/principal}" />
+							<cq:MenuItem id="toSettings" value="settings" icon="settings" text="Settings" />
+							<cq:MenuSeparator id="settingsLine" />
+							<cq:MenuGroup id="lookGroup" label="Theme">
+								<cq:MenuItem id="lookEvergreen" value="look:evergreen" type="radio" name="look" checked="{= ${app>/look} === 'evergreen' }" text="Evergreen" />
+								<cq:MenuItem id="lookFiori" value="look:fiori" type="radio" name="look" checked="{= ${app>/look} === 'fiori' }" text="SAP Fiori" />
+								<cq:MenuItem id="lookCinque" value="look:cinque" type="radio" name="look" checked="{= ${app>/look} === 'cinque' }" text="Cinque" />
+							</cq:MenuGroup>
+							<cq:MenuGroup id="modeGroup" label="Appearance">
+								<cq:MenuItem id="modeLight" value="mode:light" icon="sun" type="radio" name="mode" checked="{= ${app>/mode} === 'light' }" text="Light" />
+								<cq:MenuItem id="modeDark" value="mode:dark" icon="moon" type="radio" name="mode" checked="{= ${app>/mode} === 'dark' }" text="Dark" />
+								<cq:MenuItem id="modeSystem" value="mode:system" icon="device-desktop" type="radio" name="mode" checked="{= ${app>/mode} === 'system' }" text="System" />
+							</cq:MenuGroup>
+							<cq:MenuSeparator id="userLine" />
+							<cq:MenuItem id="toWorkspace" value="open:/workspace/" icon="message-circle" text="Agent workspace" />
+							<cq:MenuItem id="toClassic" value="open:/admin" icon="external-link" text="Classic administration" />
+						</cq:Menu>
+						<cq:Popover id="bell" placement="top-start" heading="Finished runs" open="{app>/bell/open}" toggle=".onBell">
+							<cq:trigger>
+								<cq:Button id="bellButton" variant="ghost" size="icon" accessibleName="Finished runs" badge="{= ${app>/bell/unread} > 99 ? '99+' : ${app>/bell/unread} ? '' + ${app>/bell/unread} : '' }">
+									<cq:Icon id="bellIcon" name="bell" />
+								</cq:Button>
+							</cq:trigger>
+							<cq:ScrollArea id="bellScroll" accessibleName="Finished runs of the last seven days" class="csBellList">
+								<cq:ItemGroup id="bellItems" compact="true" accessibleName="Finished runs" content="{path: 'app>/bell/items', templateShareable: false}">
+									<cq:Item interactive="true" size="sm" heading="{app>name}" selected="{app>unread}" click=".onBellItem">
+										<cq:Stack direction="row" gap="2" alignItems="center">
+											<cq:Status variant="{app>variant}" text="{app>statusText}" />
+											<cq:RelativeTime datetime="{app>finished_at}" format="short" />
+										</cq:Stack>
+									</cq:Item>
+								</cq:ItemGroup>
+								<cq:Text id="bellNone" variant="muted" text="No run finished in the last seven days." visible="{= ${app>/bell/items}.length === 0 }" />
+							</cq:ScrollArea>
+						</cq:Popover>
+					</cq:Stack>
+				</cq:footer>
+			</cq:Sidebar>
+		</cq:sidebar>
+		<cq:header>
+			<cq:AppHeader id="bar" heading="Agent console" visible="{app>/narrow}" />
+		</cq:header>
+		<cq:Stack id="column" gap="0" class="csColumn">
+			<cq:Alert id="expired" variant="destructive" icon="lock" heading="Your session has ended" text="Sign in again to go on. What is typed on this page is lost then." visible="{app>/expired}" class="csNotice">
+				<cq:action>
+					<cq:Button id="signIn" size="sm" variant="outline" text="Sign in again" click=".onReload" />
+				</cq:action>
+			</cq:Alert>
+			<cq:Alert id="denied" variant="destructive" icon="lock" heading="No access" text="Administration needs the role Agent Admin." visible="{app>/denied}" class="csNotice" />
+			<cq:Stack id="pages" gap="0" class="csPages" />
+		</cq:Stack>
+	</cq:AppShell>
+		<!-- Its content is the view Settings, made when it is opened first. -->
+		<cq:Dialog id="settings" heading="Settings" width="66rem" height="48rem" whenNarrow="fill" open="{app>/settings/open}" close=".onSettingsClosed" class="csSettings">
+			<cq:actions><cq:SaveStatus id="saveStatus" state="{app>/settings/save/state}" time="{app>/settings/save/time}" /></cq:actions>
+		</cq:Dialog>
+		<cq:Toaster id="toaster" placement="{= ${app>/narrow} ? 'bottom-center' : 'top-center' }" />
+		<cq:AlertDialog id="question" heading="{app>/ask/title}" open="{app>/ask/open}" close=".onNo">
+			<cq:Text id="questionText" text="{app>/ask/message}" class="csPre" />
+			<cq:footer>
+				<cq:Button id="no" variant="outline" text="Cancel" click=".onNo" />
+				<cq:Button id="yes" variant="{= ${app>/ask/destructive} ? 'destructive' : 'default' }" text="{app>/ask/action}" click=".onYes" />
+			</cq:footer>
+		</cq:AlertDialog>
+</mvc:View>

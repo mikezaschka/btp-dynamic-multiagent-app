@@ -1,0 +1,76 @@
+<core:FragmentDefinition xmlns:core="sap.ui.core" xmlns:cq="cinque/dist" xmlns:html="sap.html">
+	<!-- The agents a question can be addressed to: the reader's own, the shared ones, and the skills they read. -->
+	<cq:Stack id="agentsStage" direction="row" gap="0" class="wsStage" visible="{= ${/nav} === 'agents' &amp;&amp; !${/editor} }">
+		<cq:Stack id="agentsPane" gap="0" class="wsPane">
+			<cq:Stack id="agentsHead" direction="row" gap="2" alignItems="center" class="wsHead">
+				<cq:Icon id="agentsHeadIcon" name="robot" class="wsHeadIcon" />
+				<cq:Text id="agentsTitle" variant="subheading" text="Agents" class="wsTitle" />
+				<cq:Search id="agentSearch" value="{/agentQuery}" placeholder="Search" accessibleName="Search agents" size="sm" class="wsHeadSearch" input=".onAgentSearch" />
+				<cq:Button id="newAgent" variant="outline" text="New agent" class="wsNew" visible="{= ${/scope} === 'mine' || (${/scope} === 'shared' &amp;&amp; ${/admin}) }" click=".onCreateAgent">
+					<cq:start>
+						<cq:Icon id="newAgentIcon" name="plus" />
+					</cq:start>
+				</cq:Button>
+			</cq:Stack>
+			<cq:ScrollArea id="agentsScroll" accessibleName="Agents" class="wsCanvas">
+				<cq:Stack id="agentsBody" gap="6" class="wsCanvasBody">
+					<cq:Stack id="agentsIntro" gap="2">
+						<cq:Heading id="agentsHeading" level="1" size="1" text="Agents" class="wsPageHeading" />
+						<cq:Text id="agentsIntroText" variant="muted" text="The agents a question can be addressed to, and the skills they read." />
+					</cq:Stack>
+					<cq:Alert id="agentsError" variant="destructive" icon="alert-circle" text="{/error}" dismissible="true" visible="{= !!${/error} }" class="wsAlert" close=".onDismissError" />
+					<cq:Tabs id="agentTabs" value="{/scope}" variant="line" accessibleName="Agents" tabChange=".onScope">
+						<cq:Tab id="mineTab" value="mine" label="My agents" count="{/counts/mine}" />
+						<cq:Tab id="sharedTab" value="shared" label="Shared agents" count="{/counts/shared}" />
+						<cq:Tab id="skillsTab" value="skills" label="Skills" count="{/counts/skills}" />
+					</cq:Tabs>
+					<cq:Stack id="agentTiles" gap="6" class="wsTiles" visible="{= ${/scope} !== 'skills' }" content="{path: '/agentCards', templateShareable: false}">
+						<cq:Item interactive="true" variant="outline" class="wsAgentCard" click=".onOpenAgent">
+							<cq:Stack gap="4">
+								<cq:Stack direction="row" gap="3" alignItems="center">
+									<html:span class="wsCardIcon">
+										<cq:Icon name="{icon}" />
+									</html:span>
+									<cq:Stack gap="0" class="wsCardTitle">
+										<cq:Text variant="subheading" lines="1" text="{name}" />
+										<cq:Text variant="caption" lines="1" text="{meta}" />
+									</cq:Stack>
+								</cq:Stack>
+								<cq:Text lines="2" text="{= ${description} || 'No description yet.' }" class="wsCardText" />
+								<cq:Status variant="{statusVariant}" text="{statusText}" />
+							</cq:Stack>
+							<cq:actions>
+								<cq:Menu accessibleName="More for {name}" placement="bottom-end" select=".onAgentCardMenu">
+									<cq:trigger>
+										<cq:Button variant="ghost" size="icon-sm" accessibleName="More for {name}">
+											<cq:Icon name="dots" />
+										</cq:Button>
+									</cq:trigger>
+									<cq:MenuItem value="open" icon="{= ${editable} ? 'pencil' : 'eye' }" text="{= ${editable} ? 'Edit' : 'View' }" />
+									<cq:MenuItem value="chat" icon="message-plus" text="Start chat" enabled="{chatUsable}" />
+									<cq:MenuItem value="delete" icon="trash" variant="destructive" text="Delete" visible="{editable}" />
+								</cq:Menu>
+							</cq:actions>
+						</cq:Item>
+					</cq:Stack>
+					<cq:Empty id="agentsEmpty" icon="robot" heading="{= ${/agentQuery} ? 'No matching agents' : ${/scope} === 'mine' ? 'No agents of your own yet' : 'No shared agents' }" text="{= ${/scope} === 'mine' ? 'Give an agent a purpose, skills and the right tools.' : 'Shared agents are set up by your administrator.' }" visible="{= ${/scope} !== 'skills' &amp;&amp; ${/agentCards}.length === 0 &amp;&amp; !${/loading} }" class="wsEmpty">
+						<cq:actions>
+							<cq:Button id="emptyNew" text="New agent" visible="{= ${/scope} === 'mine' &amp;&amp; !${/agentQuery} }" click=".onCreateAgent" />
+						</cq:actions>
+					</cq:Empty>
+					<cq:ItemGroup id="skillList" accessibleName="Skills" class="wsStudioList" visible="{= ${/scope} === 'skills' }" content="{path: '/skillRows', templateShareable: false}">
+						<cq:Item variant="outline" interactive="true" heading="{name}" description="{= ${description} || 'No description.' }" click=".onSkill">
+							<cq:media>
+								<cq:Icon name="book-2" />
+							</cq:media>
+							<cq:actions>
+								<cq:Badge variant="secondary" text="{scopeLabel}" />
+							</cq:actions>
+						</cq:Item>
+					</cq:ItemGroup>
+					<cq:Empty id="skillsEmpty" icon="book-2" heading="No skills yet" text="Skills are reusable instructions an agent reads on demand." visible="{= ${/scope} === 'skills' &amp;&amp; ${/skillRows}.length === 0 &amp;&amp; !${/loading} }" class="wsEmpty" />
+				</cq:Stack>
+			</cq:ScrollArea>
+		</cq:Stack>
+	</cq:Stack>
+</core:FragmentDefinition>

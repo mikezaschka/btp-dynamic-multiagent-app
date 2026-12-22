@@ -1,0 +1,110 @@
+/*
+ * What a look has beside its tokens. Colours are in evergreen.css, which is
+ * written from evergreen.theme.json (npm run theme), or come from UI5 or from
+ * Cinque. Cinque itself needs no rule: it is the library as it is.
+ */
+@font-face {
+	font-family: "Geist";
+	font-weight: 300 700;
+	font-display: swap;
+	src: url("fonts/geist.woff2") format("woff2");
+}
+
+/* ---------- Evergreen ---------- */
+
+:root[data-look="evergreen"] {
+	--look-lime: #c6f24e;
+	--look-on-lime: #12200a;
+}
+/* Evergreen has the sizes of the library. Fiori has SAP's: 40px entries here, and controls of 36px with text of 14px and icons of 16px from alignUi5Density(). */
+@media (pointer: fine) {
+	:root[data-look="fiori"] {
+		--cq-sidebar-item-height: 2.5rem;
+		--cq-sidebar-icon-size: 1.125rem;
+	}
+}
+[data-look="evergreen"] cq-app-shell cq-sidebar {
+	margin: 0.75rem 0 0.75rem 0.75rem;
+	height: calc(100dvh - 1.5rem);
+	border: 0;
+	border-radius: 1.25rem;
+	background:
+		radial-gradient(90% 45% at 0% 100%, #1f6a4b 0%, transparent 75%),
+		var(--cq-color-sidebar);
+	overflow: hidden;
+}
+[data-look="evergreen"] cq-app-shell cq-sidebar-group {
+	--cq-color-muted-foreground: #8fb3a0;
+}
+[data-look="evergreen"] cq-app-shell cq-sidebar cq-avatar {
+	--cq-color-muted: var(--look-lime);
+	--cq-color-muted-foreground: var(--look-on-lime);
+	--cq-color-foreground: var(--look-on-lime);
+}
+/* The two buttons without a ground of their own, on the dark panel. */
+[data-look="evergreen"] cq-app-shell cq-sidebar::part(trigger),
+[data-look="evergreen"] cq-app-shell cq-sidebar cq-popover > cq-button[slot="trigger"] {
+	--cq-color-foreground: var(--cq-color-sidebar-foreground);
+	--cq-color-accent: var(--cq-color-sidebar-accent);
+	--cq-color-accent-foreground: var(--cq-color-sidebar-accent-foreground);
+	--cq-color-primary: var(--look-lime);
+	--cq-color-primary-foreground: var(--look-on-lime);
+	color: var(--cq-color-sidebar-foreground);
+}
+/* A list of names is no list of actions: lime is left to what is pressed. */
+[data-look="evergreen"] cq-link {
+	--cq-color-primary: light-dark(#14503a, #d9ecc0);
+}
+[data-look="evergreen"] cq-heading {
+	letter-spacing: -0.02em;
+}
+
+/* ---------- Fiori ---------- */
+
+/* The side navigation of sap.tnt in Horizon, cozy: 40px entries 4px apart, bold, on a panel of its own. */
+:root[data-look="fiori"] {
+	--cq-color-sidebar: var(--sapGroup_ContentBackground);
+	--cq-color-sidebar-foreground: var(--sapTextColor);
+	--cq-color-sidebar-accent: var(--sapList_Hover_Background);
+	--cq-color-sidebar-accent-foreground: var(--sapTextColor);
+}
+[data-look="fiori"] cq-app-shell cq-sidebar {
+	margin: 0.5rem 0 0.5rem 0.5rem;
+	height: calc(100dvh - 1rem);
+	border: 0;
+	border-radius: 0.5rem;
+	box-shadow: var(--sapContent_Shadow0);
+}
+[data-look="fiori"] cq-app-shell cq-sidebar-item {
+	margin-block: 0.125rem;
+}
+[data-look="fiori"] cq-app-shell cq-sidebar-item::part(base) {
+	font-weight: 700;
+}
+
+/* ---------- The place you are at ---------- */
+
+/* The application writes data-here on the active entry: the entry itself says it only inside its shadow root. */
+[data-look="evergreen"] cq-app-shell cq-sidebar-item[data-here]::part(base) {
+	background: var(--look-lime);
+	color: var(--look-on-lime);
+	font-weight: 600;
+}
+[data-look="fiori"] cq-app-shell cq-sidebar-item[data-here]::part(base) {
+	background: var(--sapList_SelectionBackgroundColor);
+}
+[data-look="fiori"] cq-app-shell cq-sidebar:not([collapsed]) cq-sidebar-item[data-here]::part(base)::after {
+	content: "";
+	flex: none;
+	width: 0.5rem;
+	height: 0.5rem;
+	border-radius: 50%;
+	background: var(--sapSelectedColor);
+}
+
+/* In a narrow window the sidebar is a layer at the edge. */
+[data-look] cq-app-shell cq-sidebar[data-layer] {
+	margin: 0;
+	height: 100dvh;
+	border-radius: 0;
+}

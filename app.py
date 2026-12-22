@@ -36,7 +36,8 @@ for _noisy in ("httpx", "httpcore"):
 logger = logging.getLogger("app")
 
 # Import after load_dotenv so SAP AI Core & XSUAA env vars are available.
-from fastapi import FastAPI  # noqa: E402
+from fastapi import Depends, FastAPI, HTTPException, Request  # noqa: E402
+from fastapi.responses import RedirectResponse  # noqa: E402
 from fastapi.staticfiles import StaticFiles  # noqa: E402
 from sqlalchemy import literal_column, select  # noqa: E402
 
@@ -61,6 +62,8 @@ from agents.auth import (  # noqa: E402
     get_validator,
     public_base_url,
     token_header,
+    require_admin,
+    require_user,
 )
 from agents.chat_app import dynamic_chat_app  # noqa: E402
 from agents.data_catalog import embedding_run  # noqa: E402
@@ -799,6 +802,46 @@ if _STATIC_DIR.is_dir():
 # paths for its API (e.g. /api/configure), so it must be served from the
 # root. Admin routes are registered above with prefix /admin and take
 # precedence over the chat mount.
+# The unified UI is a user surface. Its APIs retain their original scopes:
+# /chat/api requires user, /admin/api requires admin. No new API aliases.
+_WORKSPACE_DIST = Path(__file__).resolve().parent / "workspace-static"
+if not _WORKSPACE_DIST.is_dir():
+    _WORKSPACE_DIST = Path(__file__).resolve().parent / "ui5-workspace" / "dist"
+_workspace_files = StaticFiles(directory=str(_WORKSPACE_DIST), html=True, check_dir=False)
+
+
+@app.get("/workspace", dependencies=[Depends(require_user)], include_in_schema=False)
+async def workspace_redirect():
+    return RedirectResponse("/workspace/", status_code=307)
+
+
+@app.get("/workspace/{asset:path}", dependencies=[Depends(require_user)], include_in_schema=False)
+async def workspace_asset(asset: str, request: Request):
+    if not _WORKSPACE_DIST.is_dir():
+        raise HTTPException(503, "Build the workspace with npm --prefix ui5-workspace run build")
+    return await _workspace_files.get_response(asset or "index.html", request.scope)
+
+
+# The agent console: the administration as Cinque components on the unchanged
+# /admin/api. Its files are for admins only, as /admin is.
+_CONSOLE_DIST = Path(__file__).resolve().parent / "console-static"
+if not _CONSOLE_DIST.is_dir():
+    _CONSOLE_DIST = Path(__file__).resolve().parent / "ui5-admin-cinque" / "dist"
+_console_files = StaticFiles(directory=str(_CONSOLE_DIST), html=True, check_dir=False)
+
+
+@app.get("/console", dependencies=[Depends(require_admin)], include_in_schema=False)
+async def console_redirect():
+    return RedirectResponse("/console/", status_code=307)
+
+
+@app.get("/console/{asset:path}", dependencies=[Depends(require_admin)], include_in_schema=False)
+async def console_asset(asset: str, request: Request):
+    if not _CONSOLE_DIST.is_dir():
+        raise HTTPException(503, "Build the console with npm --prefix ui5-admin-cinque run build")
+    return await _console_files.get_response(asset or "index.html", request.scope)
+
+
 app.mount("/", dynamic_chat_app)
 
 

@@ -1,0 +1,139 @@
+<mvc:View controllerName="agent.workspace.controller.App" xmlns:mvc="sap.ui.core.mvc" xmlns:core="sap.ui.core" xmlns:cq="cinque/dist" xmlns:html="sap.html" xmlns:ws="agent.workspace.control" displayBlock="true" height="100%">
+	<cq:Stack id="shell" direction="row" gap="0" class="wsApp">
+		<!-- The rail: the mark, the places of the workspace, and what belongs to the reader. -->
+		<cq:Stack id="rail" gap="0" alignItems="center" justifyContent="between" class="wsRail">
+			<ws:Mark id="mark" label="Agent workspace" />
+			<cq:Stack id="places" gap="1" alignItems="center" class="wsRailGroup wsPlaces">
+				<cq:Tooltip id="chatTip" text="Conversations" placement="right">
+					<cq:Button id="navChat" variant="{= ${/nav} === 'chat' ? 'secondary' : 'ghost' }" size="icon" accessibleName="Conversations" class="wsNav" click=".onChat">
+						<cq:Icon id="navChatIcon" name="{= ${/nav} === 'chat' ? 'messages-filled' : 'messages' }" />
+					</cq:Button>
+				</cq:Tooltip>
+				<cq:Tooltip id="agentsTip" text="Agents" placement="right">
+					<cq:Button id="navAgents" variant="{= ${/nav} === 'agents' ? 'secondary' : 'ghost' }" size="icon" accessibleName="Agents" class="wsNav" click=".onAgents">
+						<cq:Icon id="navAgentsIcon" name="robot" />
+					</cq:Button>
+				</cq:Tooltip>
+				<!-- Only for a reader who may decide; the server checks the role on every call. -->
+				<cq:Tooltip id="inboxTip" text="Inbox" placement="right" visible="{/approver}">
+					<cq:Button id="navInbox" variant="{= ${/nav} === 'inbox' ? 'secondary' : 'ghost' }" size="icon" accessibleName="{= ${/inbox/waiting} ? 'Inbox, ' + ${/inbox/waiting} + ' waiting' : 'Inbox' }" class="wsNav" click=".onInbox">
+						<cq:Icon id="navInboxIcon" name="inbox" />
+						<cq:Badge id="navInboxCount" size="sm" text="{= ${/inbox/waiting} > 99 ? '99+' : '' + ${/inbox/waiting} }" visible="{= ${/inbox/waiting} > 0 }" class="wsNavCount" />
+					</cq:Button>
+				</cq:Tooltip>
+			</cq:Stack>
+			<cq:Stack id="own" gap="1" alignItems="center" class="wsRailGroup wsOwn">
+				<cq:Menu id="userMenu" accessibleName="Account" placement="right-end" select=".onUserMenu">
+					<cq:trigger>
+						<cq:Button id="userButton" variant="ghost" size="icon" accessibleName="Account of {/principal}" class="wsNav">
+							<cq:Avatar id="userAvatar" name="{/principal}" size="sm" />
+						</cq:Button>
+					</cq:trigger>
+					<cq:MenuLabel id="userName" text="{/principal}" />
+					<cq:MenuGroup id="modeGroup" label="Appearance">
+						<cq:MenuItem id="modeLight" value="mode:light" icon="sun" type="radio" name="mode" checked="{= ${/mode} === 'light' }" text="Light" />
+						<cq:MenuItem id="modeDark" value="mode:dark" icon="moon" type="radio" name="mode" checked="{= ${/mode} === 'dark' }" text="Dark" />
+						<cq:MenuItem id="modeSystem" value="mode:system" icon="device-desktop" type="radio" name="mode" checked="{= ${/mode} === 'system' }" text="System" />
+					</cq:MenuGroup>
+					<cq:MenuSeparator id="userLine" />
+					<cq:MenuItem id="userAdmin" value="admin" icon="settings" text="Administration" visible="{/admin}" />
+					<cq:MenuItem id="userClassic" value="classic" icon="external-link" text="Classic chat" />
+				</cq:Menu>
+				<cq:Tooltip id="listTip" text="{= ${/listOpen} ? 'Hide the list' : 'Show the list' }" placement="right">
+					<cq:Button id="listToggle" variant="ghost" size="icon" accessibleName="{= ${/listOpen} ? 'Hide the list' : 'Show the list' }" visible="{= ${/nav} !== 'inbox' }" class="wsNav wsRailList" click=".onToggleList">
+						<cq:Icon id="listToggleIcon" name="layout-sidebar" />
+					</cq:Button>
+				</cq:Tooltip>
+			</cq:Stack>
+		</cq:Stack>
+
+		<!-- The list next to the rail: the conversations, by when they were last used. -->
+		<cq:Stack id="list" gap="4" class="wsList" visible="{= ${/listOpen} &amp;&amp; ${/nav} === 'chat' }">
+			<cq:Stack id="listHead" direction="row" gap="2" alignItems="center" class="wsListHead">
+				<cq:Heading id="listTitle" level="2" size="5" text="Conversations" class="wsListTitle" />
+				<cq:Popover id="searchPop" placement="bottom-end" accessibleName="Search conversations">
+					<cq:trigger>
+						<cq:Button id="searchButton" variant="{= ${/query} ? 'secondary' : 'ghost' }" size="icon" accessibleName="Search conversations">
+							<cq:Icon id="searchIcon" name="search" />
+						</cq:Button>
+					</cq:trigger>
+					<cq:Search id="search" value="{/query}" placeholder="Search" accessibleName="Search conversations" width="14rem" input=".onSearch" />
+				</cq:Popover>
+				<cq:Button id="newButton" variant="outline" text="New" accessibleName="New conversation" class="wsNew" click=".onNewChat">
+					<cq:start>
+						<cq:Icon id="newIcon" name="plus" />
+					</cq:start>
+				</cq:Button>
+				<cq:Button id="listClose" variant="ghost" size="icon" accessibleName="Close the list" class="wsListClose" click=".onToggleList">
+					<cq:Icon id="listCloseIcon" name="x" />
+				</cq:Button>
+			</cq:Stack>
+			<cq:Stack id="groups" gap="4" class="wsGroups" content="{path: '/groups', templateShareable: false}">
+				<cq:Stack gap="1">
+					<cq:Button variant="ghost" size="sm" text="{label}" accessibleName="{label}, {= ${open} ? 'open' : 'closed' }" class="wsGroupHead" click=".onGroup">
+						<cq:end>
+							<cq:Icon name="{= ${open} ? 'chevron-down' : 'chevron-right' }" />
+						</cq:end>
+					</cq:Button>
+					<cq:Stack gap="1" visible="{open}" content="{path: 'items', templateShareable: false}">
+						<cq:Item interactive="true" size="sm" variant="outline" selected="{= ${id} === ${/chat/id} }" class="wsChatRow" click=".onOpenConversation">
+							<cq:Text lines="1" text="{title}" class="wsChatTitle" />
+							<cq:actions>
+								<cq:Spinner size="sm" accessibleName="Answering" visible="{= ${status} === 'running' }" />
+								<cq:Menu accessibleName="More for {title}" placement="bottom-end" select=".onChatRowMenu">
+									<cq:trigger>
+										<cq:Button variant="ghost" size="icon-sm" accessibleName="More for {title}" class="wsRowMore">
+											<cq:Icon name="dots" />
+										</cq:Button>
+									</cq:trigger>
+									<cq:MenuItem value="rename" icon="pencil" text="Rename" />
+									<cq:MenuItem value="delete" icon="trash" variant="destructive" text="Delete" />
+								</cq:Menu>
+							</cq:actions>
+						</cq:Item>
+					</cq:Stack>
+				</cq:Stack>
+			</cq:Stack>
+			<cq:Text id="noChats" variant="muted" class="wsListEmpty" visible="{= ${/groups}.length === 0 &amp;&amp; !${/searchLoading} }" text="{= ${/query} ? 'No matching conversations.' : 'No conversations yet.' }" />
+			<cq:Button id="loadMore" variant="ghost" size="sm" text="Load older conversations" visible="{/canLoadMore}" enabled="{= !${/searchLoading} }" class="wsLoadMore" click=".onLoadMore" />
+		</cq:Stack>
+
+		<cq:Stack id="main" gap="0" class="wsMain">
+			<core:Fragment fragmentName="agent.workspace.view.Chat" type="XML" />
+			<core:Fragment fragmentName="agent.workspace.view.Agents" type="XML" />
+			<core:Fragment fragmentName="agent.workspace.view.Editor" type="XML" />
+			<mvc:XMLView id="inbox" viewName="agent.workspace.view.Inbox" class="wsInbox" visible="{= ${/nav} === 'inbox' &amp;&amp; ${/approver} }" />
+			<cq:Stack id="inboxDenied" gap="0" class="wsPane" visible="{= ${/nav} === 'inbox' &amp;&amp; !${/approver} &amp;&amp; !${/loading} }">
+				<cq:Empty id="inboxDeniedText" icon="lock" heading="The inbox is for approvers" text="Ask your administrator for the role Agent Approver." class="wsInboxNone" />
+			</cq:Stack>
+		</cq:Stack>
+
+		<!-- In the inbox the decision buttons are at the bottom right: a message there would lie on those of the next item. -->
+		<cq:Toaster id="toaster" placement="{= ${/nav} === 'inbox' ? 'top-center' : 'bottom-right' }" />
+
+		<cq:Dialog id="renameDialog" open="{/rename/open}" heading="Rename conversation" close=".onCloseRename">
+			<cq:Field id="renameField" label="Title">
+				<cq:Input id="renameInput" value="{/rename/title}" class="wsFull" />
+			</cq:Field>
+			<cq:footer>
+				<cq:Button id="renameCancel" text="Cancel" variant="outline" click=".onCloseRename" />
+				<cq:Button id="renameSave" text="Save title" click=".onSaveTitle" />
+			</cq:footer>
+		</cq:Dialog>
+
+		<cq:Dialog id="skillDialog" heading="{/skill/name}" description="{/skill/description}" open="{/skill/open}" class="wsSkillDialog">
+			<cq:Markdown id="skillText" text="{/skill/content}" visible="{= !!${/skill/content} }" />
+			<cq:Text id="skillHidden" variant="muted" visible="{= !${/skill/content} }" text="The text of a shared skill is managed by your administrator." />
+			<cq:footer>
+				<cq:Button id="skillClose" text="Close" click=".onSkillClose" />
+			</cq:footer>
+		</cq:Dialog>
+
+		<cq:AlertDialog id="confirmDialog" open="{/confirm/open}" heading="{/confirm/title}" description="{/confirm/message}" close=".onCancelConfirm">
+			<cq:footer>
+				<cq:Button id="confirmCancel" text="Cancel" variant="outline" click=".onCancelConfirm" />
+				<cq:Button id="confirmOk" text="{/confirm/action}" variant="{= ${/confirm/destructive} ? 'destructive' : 'default' }" click=".onConfirm" />
+			</cq:footer>
+		</cq:AlertDialog>
+	</cq:Stack>
+</mvc:View>

@@ -1,0 +1,137 @@
+<core:FragmentDefinition xmlns:core="sap.ui.core" xmlns:cq="cinque/dist" xmlns:html="sap.html">
+	<!-- One agent: what it is for, what it reads and whom it may ask. -->
+	<cq:Stack id="editorStage" direction="row" gap="0" class="wsStage" visible="{= ${/nav} === 'agents' &amp;&amp; !!${/editor} }">
+		<cq:Stack id="editorPane" gap="0" class="wsPane">
+			<cq:Stack id="editorHead" direction="row" gap="2" alignItems="center" class="wsHead">
+				<cq:Tooltip id="backTip" text="All agents" placement="bottom">
+					<cq:Button id="back" variant="ghost" size="icon" accessibleName="Back to all agents" click=".onBackToAgents">
+						<cq:Icon id="backIcon" name="arrow-left" />
+					</cq:Button>
+				</cq:Tooltip>
+				<cq:Text id="editorTitle" variant="subheading" lines="1" text="{= ${/editor/name} || 'New agent' }" class="wsTitle" />
+				<cq:Text id="editorState" variant="caption" class="wsEditorState" text="{= ${/dirty} ? 'Unsaved changes' : ${/editable} ? '' : 'Read only' }" />
+				<cq:Button id="useAgent" variant="outline" text="Start chat" class="wsNew" visible="{/editor/chatUsable}" click=".onUseAgent">
+					<cq:start>
+						<cq:Icon id="useAgentIcon" name="message-plus" />
+					</cq:start>
+				</cq:Button>
+				<cq:Button id="saveAgent" text="{= ${/saving} ? 'Saving…' : 'Save agent' }" class="wsSave" visible="{/editable}" enabled="{= !${/saving} }" click=".onSaveAgent" />
+				<cq:Menu id="editorMenu" accessibleName="More" placement="bottom-end" select=".onEditorMenu" visible="{/editable}">
+					<cq:trigger>
+						<cq:Button id="editorMore" variant="ghost" size="icon" accessibleName="More">
+							<cq:Icon id="editorMoreIcon" name="dots" />
+						</cq:Button>
+					</cq:trigger>
+					<cq:MenuItem id="editorDiscard" value="discard" icon="refresh" text="Discard changes" enabled="{/dirty}" />
+					<cq:MenuItem id="editorDelete" value="delete" icon="trash" variant="destructive" text="Delete agent" enabled="{= !!${/editor/id} &amp;&amp; !${/saving} }" />
+				</cq:Menu>
+			</cq:Stack>
+			<cq:ScrollArea id="editorScroll" accessibleName="Agent" class="wsCanvas">
+				<cq:Stack id="editorBody" gap="6" class="wsCanvasBody wsForm">
+					<cq:Stack id="editorIntro" gap="2">
+						<cq:Stack id="editorBadges" direction="row" gap="2" alignItems="center">
+							<cq:Badge id="scopeBadge" variant="secondary" text="{= ${/scope} === 'mine' ? 'Personal agent' : 'Shared agent' }" class="wsBadge" />
+							<cq:Badge id="tierBadge" variant="outline" text="Advanced" visible="{= ${/editor/tier} === 'advanced' }" class="wsBadge" />
+						</cq:Stack>
+						<cq:Heading id="editorHeading" level="1" size="1" text="{= ${/editor/name} || 'Create an agent' }" class="wsPageHeading" />
+						<cq:Text id="editorIntroText" variant="muted" text="{= ${/scope} === 'mine' ? 'A little direction goes a long way. Give your agent a purpose and the right tools.' : ${/admin} ? 'An agent available across the workspace.' : 'This agent is managed by your administrator. Its instructions and connections stay private.' }" />
+					</cq:Stack>
+					<cq:Alert id="editorError" variant="destructive" icon="alert-circle" text="{/error}" dismissible="true" visible="{= !!${/error} }" class="wsAlert" close=".onDismissError" />
+
+					<cq:Card id="readOnlyCard" class="wsFormCard" visible="{= !${/editable} }">
+						<cq:Text id="readOnlyText" text="{= ${/editor/description} || 'No description.' }" />
+					</cq:Card>
+
+					<cq:Card id="overviewCard" heading="Overview" headingLevel="2" class="wsFormCard" visible="{/editable}">
+						<cq:Stack id="overview" gap="4">
+							<cq:Field id="nameField" label="Name" required="true">
+								<cq:Input id="agentName" value="{/editor/name}" required="true" input=".onDirty" class="wsFull" />
+							</cq:Field>
+							<cq:Field id="descriptionField" label="Description" description="Shown where the agent is offered.">
+								<cq:Textarea id="agentDescription" value="{/editor/description}" rows="2" input=".onDirty" class="wsFull" />
+							</cq:Field>
+							<cq:Field id="modelField" label="Model">
+								<cq:Select id="agentModelSelect" value="{/editor/model}" change=".onDirty" class="wsFull" content="{path: '/models', templateShareable: false}">
+									<cq:SelectOption value="{name}" text="{label}" />
+								</cq:Select>
+							</cq:Field>
+						</cq:Stack>
+					</cq:Card>
+
+					<cq:Card id="instructionsCard" heading="Instructions" headingLevel="2" class="wsFormCard" visible="{/editable}">
+						<cq:Field id="instructionsField" label="Instructions" description="Its purpose, how it should answer, and what it should avoid." required="true">
+							<cq:Textarea id="agentInstructions" value="{/editor/instructions}" rows="10" required="true" input=".onDirty" class="wsFull wsInstructions" />
+						</cq:Field>
+					</cq:Card>
+
+					<cq:Card id="skillsCard" heading="Skills" headingLevel="2" class="wsFormCard" visible="{/editable}">
+						<cq:Stack id="skills" gap="3">
+							<cq:Text id="skillsNote" variant="muted" text="Reusable instructions the agent reads on demand." />
+							<cq:Stack id="skillGrid" class="wsChoiceGrid" content="{path: '/skillChoices', templateShareable: false}">
+								<cq:Checkbox text="{label}" checked="{selected}" change=".onDirty" />
+							</cq:Stack>
+							<cq:Text id="noSkills" variant="caption" text="No skills available yet." visible="{= ${/skillChoices}.length === 0 }" />
+						</cq:Stack>
+					</cq:Card>
+
+					<cq:Card id="consultsCard" heading="Agents to consult" headingLevel="2" class="wsFormCard" visible="{/editable}">
+						<cq:Stack id="consults" gap="3">
+							<cq:Text id="consultsNote" variant="muted" text="Other agents this one may hand a question to." />
+							<cq:Stack id="consultGrid" class="wsChoiceGrid" content="{path: '/consultChoices', templateShareable: false}">
+								<cq:Checkbox text="{name}" checked="{selected}" change=".onDirty" />
+							</cq:Stack>
+							<cq:Text id="noConsults" variant="caption" text="No other agents are available." visible="{= ${/consultChoices}.length === 0 }" />
+						</cq:Stack>
+					</cq:Card>
+
+					<cq:Card id="toolsCard" heading="Shared tools" headingLevel="2" class="wsFormCard" visible="{= ${/editable} &amp;&amp; ${/scope} === 'mine' }">
+						<cq:Stack id="tools" gap="3">
+							<cq:Text id="toolsNote" variant="muted" text="Tools your administrator shares with personal agents." />
+							<cq:Stack id="toolGrid" class="wsChoiceGrid" content="{path: '/toolChoices', templateShareable: false}">
+								<cq:Checkbox text="{name}" checked="{selected}" change=".onDirty" />
+							</cq:Stack>
+							<cq:Text id="noTools" variant="caption" text="No shared tool sources are available." visible="{= ${/toolChoices}.length === 0 }" />
+							<cq:Checkbox id="deep" text="Enable advanced planning tools" checked="{/editor/deep}" change=".onDirty" visible="{/developer}" />
+						</cq:Stack>
+					</cq:Card>
+
+					<cq:Card id="connectionsCard" heading="Connections" headingLevel="2" class="wsFormCard" visible="{= ${/editable} &amp;&amp; ${/scope} === 'shared' }">
+						<cq:Stack id="connections" gap="3">
+							<cq:Text id="connectionsNote" variant="muted" text="Existing authentication settings are kept when saving. Credentials and destinations are set in the full administration." />
+							<cq:Stack id="servers" gap="3" content="{path: '/editor/servers', templateShareable: false}">
+								<cq:Stack direction="row" gap="2" wrap="true" alignItems="center" class="wsServerRow">
+									<cq:Input value="{url}" accessibleName="MCP or built-in URL" placeholder="https://…/mcp or builtin:…" input=".onDirty" class="wsServerUrl" />
+									<cq:Select value="{auth_mode}" accessibleName="Connection authentication" change=".onDirty">
+										<cq:SelectOption value="none" text="None" />
+										<cq:SelectOption value="jwt" text="Forward user token" />
+										<cq:SelectOption value="oauth2" text="OAuth 2" />
+										<cq:SelectOption value="destination" text="BTP destination" />
+									</cq:Select>
+									<cq:Button variant="ghost" size="icon" accessibleName="Remove connection" click=".onRemoveServer">
+										<cq:Icon name="trash" />
+									</cq:Button>
+								</cq:Stack>
+							</cq:Stack>
+							<cq:Stack id="connectionActions" direction="row" gap="3" alignItems="center" wrap="true">
+								<cq:Button id="addServer" text="Add connection" variant="outline" click=".onAddServer">
+									<cq:start>
+										<cq:Icon id="addServerIcon" name="plus" />
+									</cq:start>
+								</cq:Button>
+								<cq:Link id="adminLink" href="/admin" target="_blank" text="Open full administration" />
+							</cq:Stack>
+						</cq:Stack>
+					</cq:Card>
+
+					<cq:Card id="availabilityCard" heading="Availability" headingLevel="2" class="wsFormCard" visible="{= ${/editable} &amp;&amp; ${/scope} === 'shared' }">
+						<cq:Stack id="availability" gap="3">
+							<cq:Checkbox id="enabled" text="Enabled" checked="{/editor/enabled}" change=".onDirty" />
+							<cq:Checkbox id="exposeChat" text="Available in chat" checked="{/editor/expose_chat}" change=".onDirty" />
+							<cq:Checkbox id="shareTools" text="Share tools with personal agents" checked="{/editor/share_tools}" change=".onDirty" />
+						</cq:Stack>
+					</cq:Card>
+				</cq:Stack>
+			</cq:ScrollArea>
+		</cq:Stack>
+	</cq:Stack>
+</core:FragmentDefinition>

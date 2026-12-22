@@ -1,0 +1,32 @@
+<mvc:View controllerName="agent.console.controller.Skills" xmlns:mvc="sap.ui.core.mvc" xmlns:cq="@cinque/ui/dist" displayBlock="true">
+	<cq:Stack gap="5" class="csPage">
+		<cq:Stack direction="row" gap="3" alignItems="center" wrap="true" class="csHead">
+			<cq:Heading level="1" size="3" text="Skills" class="csGrow" />
+			<cq:Button id="create" text="New skill" click=".onCreate">
+				<cq:start><cq:Icon name="plus" /></cq:start>
+			</cq:Button>
+		</cq:Stack>
+		<cq:Text variant="muted" text="Instructions several agents can share. An agent sees the name and the description, and loads the text when it needs it." />
+		<cq:Alert variant="destructive" icon="alert-circle" text="{/error}" dismissible="true" visible="{= !!${/error} }" close=".onDismissError" />
+		<cq:Search id="search" value="{/query}" placeholder="Search skills" accessibleName="Search skills" input=".onFilter" class="csSearch" />
+		<cq:Skeleton class="csSkeleton" visible="{/loading}" />
+		<cq:Table visible="{= !${/loading} &amp;&amp; ${/rows}.length > 0 }">
+			<cq:TableHeader>
+				<cq:TableRow><cq:TableHead text="Skill" /><cq:TableHead text="Used by" class="csWide" /><cq:TableHead text="" /></cq:TableRow>
+			</cq:TableHeader>
+			<cq:TableBody id="rows" content="{path: '/rows', key: 'id', templateShareable: false}">
+				<cq:TableRow>
+					<cq:TableCell wrap="true" class="csNameCell">
+						<cq:Link href="#/skills/{id}" text="{name}" class="csName" />
+						<cq:Text variant="muted" lines="2" text="{description}" />
+					</cq:TableCell>
+					<cq:TableCell wrap="true" class="csWide" text="{= ${users} || 'No agent' }" />
+					<cq:TableCell class="csRowEnd">
+						<cq:Button variant="ghost" size="icon-sm" accessibleName="Delete {name}" click=".onDelete"><cq:Icon name="trash" /></cq:Button>
+					</cq:TableCell>
+				</cq:TableRow>
+			</cq:TableBody>
+		</cq:Table>
+		<cq:Empty icon="book-2" heading="{= ${/total} ? 'No skill matches' : 'No skills yet' }" visible="{= !${/loading} &amp;&amp; !${/error} &amp;&amp; ${/rows}.length === 0 }" />
+	</cq:Stack>
+</mvc:View>

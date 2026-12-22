@@ -1,0 +1,64 @@
+<mvc:View controllerName="agent.console.controller.Agents" xmlns:mvc="sap.ui.core.mvc" xmlns:cq="@cinque/ui/dist" displayBlock="true">
+	<cq:Stack gap="5" class="csPage">
+		<cq:Stack direction="row" gap="3" alignItems="center" wrap="true" class="csHead">
+			<cq:Heading level="1" size="3" text="Agents" class="csGrow" />
+			<cq:Button id="create" text="New agent" click=".onCreate">
+				<cq:start><cq:Icon name="plus" /></cq:start>
+			</cq:Button>
+		</cq:Stack>
+		<cq:Alert variant="destructive" icon="alert-circle" text="{/error}" dismissible="true" visible="{= !!${/error} }" close=".onDismissError" />
+		<cq:Stack direction="row" gap="3" wrap="true" alignItems="center" class="csTools">
+			<cq:Search id="search" value="{/query}" placeholder="Search name, description or tool" accessibleName="Search agents" input=".onFilter" class="csSearch" />
+			<cq:Select id="filter" value="{/filter}" accessibleName="Show" change=".onFilter">
+				<cq:SelectOption value="all" text="All agents" />
+				<cq:SelectOption value="on" text="Enabled" />
+				<cq:SelectOption value="off" text="Disabled" />
+				<cq:SelectOption value="chat" text="Available in chat" />
+				<cq:SelectOption value="api" text="With a run endpoint" />
+			</cq:Select>
+		</cq:Stack>
+		<cq:Skeleton class="csSkeleton" visible="{/loading}" />
+		<cq:Table id="table" visible="{= !${/loading} &amp;&amp; ${/rows}.length > 0 }">
+			<cq:TableHeader>
+				<cq:TableRow>
+					<cq:TableHead text="Agent" />
+					<cq:TableHead text="Tools" class="csWide" />
+					<cq:TableHead text="Reached by" class="csWide" />
+					<cq:TableHead text="Model" class="csWidest" />
+					<cq:TableHead text="Status" />
+					<cq:TableHead text="" />
+				</cq:TableRow>
+			</cq:TableHeader>
+			<cq:TableBody id="rows" content="{path: '/rows', key: 'id', templateShareable: false}">
+				<cq:TableRow>
+					<cq:TableCell wrap="true" class="csNameCell">
+						<cq:Link href="#/agents/{id}" text="{name}" class="csName" />
+						<cq:Text variant="muted" lines="2" text="{description}" />
+					</cq:TableCell>
+					<cq:TableCell wrap="true" class="csWide" text="{tools}" />
+					<cq:TableCell wrap="true" class="csWide">
+						<cq:Stack direction="row" gap="1" wrap="true" content="{path: 'reach', templateShareable: false}">
+							<cq:Badge variant="{variant}" text="{text}" />
+						</cq:Stack>
+					</cq:TableCell>
+					<cq:TableCell class="csWidest" text="{model}" />
+					<cq:TableCell>
+						<cq:Status variant="{= ${enabled} ? 'positive' : 'neutral' }" text="{= ${enabled} ? 'Enabled' : 'Disabled' }" />
+					</cq:TableCell>
+					<cq:TableCell class="csRowEnd">
+						<cq:Menu accessibleName="Actions for {name}" placement="bottom-end" select=".onRowMenu">
+							<cq:trigger>
+								<cq:Button variant="ghost" size="icon-sm" accessibleName="Actions for {name}"><cq:Icon name="dots" /></cq:Button>
+							</cq:trigger>
+							<cq:MenuItem value="run" icon="player-play" text="Run now" visible="{canRun}" />
+							<cq:MenuItem value="copy" icon="copy-plus" text="Duplicate" />
+							<cq:MenuSeparator />
+							<cq:MenuItem value="delete" icon="trash" variant="destructive" text="Delete" />
+						</cq:Menu>
+					</cq:TableCell>
+				</cq:TableRow>
+			</cq:TableBody>
+		</cq:Table>
+		<cq:Empty icon="robot" heading="{= ${/total} ? 'No agent matches' : 'No agents yet' }" text="{= ${/total} ? 'Change the search or the filter.' : 'Create the first one, or import a configuration in Settings.' }" visible="{= !${/loading} &amp;&amp; !${/error} &amp;&amp; ${/rows}.length === 0 }" />
+	</cq:Stack>
+</mvc:View>
