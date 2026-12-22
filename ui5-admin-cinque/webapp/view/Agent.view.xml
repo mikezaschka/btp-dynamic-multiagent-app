@@ -1,151 +1,286 @@
-<mvc:View controllerName="agent.console.controller.Agent" xmlns:mvc="sap.ui.core.mvc" xmlns:cq="@cinque/ui/dist" displayBlock="true">
-	<cq:Stack gap="5" class="csPage">
-		<cq:Stack direction="row" gap="3" alignItems="center" class="csHead csSticky">
-			<cq:Button variant="ghost" size="icon" accessibleName="Back to agents" click=".onBack"><cq:Icon name="arrow-left" /></cq:Button>
-			<cq:Heading level="1" size="3" lines="1" text="{= ${/id} ? ${/title} : 'New agent' }" class="csGrow" />
-			<cq:Button id="run" variant="outline" text="Run now" visible="{= !!${/id} &amp;&amp; ${/stored/enabled} &amp;&amp; ${/stored/expose_api} }" enabled="{= !${app>/dirty} }" click=".onRun">
+<mvc:View controllerName="agent.console.controller.Agent" xmlns:mvc="sap.ui.core.mvc" xmlns:cq="@cinque/ui/dist" xmlns:app="http://schemas.sap.com/sapui5/extension/sap.ui.core.CustomData/1" displayBlock="true">
+	<cq:Page id="page" embedded="true" stickyHeader="true" class="csAgent">
+		<cq:media><cq:Button id="back" variant="ghost" size="icon" accessibleName="Back to agents" visible="{= !${app>/desk/wide} }" click=".onBack"><cq:Icon name="arrow-left" /></cq:Button></cq:media>
+		<cq:title>
+			<cq:Stack direction="row" gap="3" alignItems="center">
+				<cq:Heading level="2" size="3" lines="1" text="{= ${/fresh} ? 'New agent' : ${/title} }" class="csTitle" />
+				<cq:Status variant="{= ${/stored/enabled} ? 'positive' : 'neutral' }" text="{= ${/stored/enabled} ? 'Enabled' : 'Disabled' }" visible="{= !!${/id} &amp;&amp; ${app>/desk/wide} }" />
+			</cq:Stack>
+		</cq:title>
+		<cq:actions>
+			<cq:Button id="run" variant="outline" text="Run now" visible="{= !!${/id} &amp;&amp; ${/stored/enabled} &amp;&amp; ${/stored/expose_api} &amp;&amp; ${app>/desk/wide} }" enabled="{= !${app>/dirty} }" click=".onRun">
 				<cq:start><cq:Icon name="player-play" /></cq:start>
 			</cq:Button>
-			<cq:Button id="save" text="{= ${/saving} ? 'Saving…' : 'Save' }" enabled="{= !${/loading} &amp;&amp; !${/saving} }" click=".onSave" />
-		</cq:Stack>
-		<cq:Alert id="error" variant="destructive" icon="alert-circle" text="{/error}" dismissible="true" visible="{= !!${/error} }" close=".onDismissError" class="csPre" />
-		<cq:Alert variant="default" icon="info-circle" text="{/notice}" visible="{= !!${/notice} }" />
-		<cq:Skeleton class="csSkeleton" visible="{/loading}" />
-		<cq:Tabs id="tabs" value="{/tab}" variant="line" accessibleName="Agent" visible="{= !${/loading} }" tabChange=".onTab">
-			<cq:Tab value="general" label="General">
-				<cq:Stack gap="4" class="csForm">
-					<cq:Switch text="Enabled" checked="{/agent/enabled}" change=".onEdit" />
-					<cq:Field label="Name" required="true" error="{/errors/name}"><cq:Input id="name" value="{/agent/name}" required="true" input=".onEdit" class="csFull" /></cq:Field>
-					<cq:Field label="Description" required="true" error="{/errors/description}" description="What the orchestrator and other agents read to decide when to call this agent."><cq:Textarea id="description" required="true" value="{/agent/description}" rows="3" input=".onEdit" class="csFull" /></cq:Field>
-					<cq:Field label="Instructions" required="true" error="{/errors/instructions}"><cq:Textarea id="instructions" required="true" value="{/agent/instructions}" rows="16" input=".onEdit" class="csFull csCode" /></cq:Field>
-					<cq:Field label="Model" description="The default is the model chosen in Settings."><cq:Select id="model" value="{/agent/model_name}" change=".onEdit" class="csFull" content="{path: '/models', templateShareable: false}"><cq:SelectOption value="{key}" text="{text}" /></cq:Select></cq:Field>
-				</cq:Stack>
-			</cq:Tab>
-			<cq:Tab value="tools" label="Tools" count="{= '' + ${/agent/mcp_servers}.length }">
-				<cq:Stack gap="4">
-					<cq:Stack direction="row" gap="3" alignItems="center" wrap="true">
-						<cq:Text variant="muted" text="MCP servers and built-in tools this agent can use." class="csGrow" />
-						<cq:Button id="addTool" variant="outline" text="Add tool" click=".onAddServer"><cq:start><cq:Icon name="plus" /></cq:start></cq:Button>
+			<cq:Menu id="more" accessibleName="Actions for {/title}" placement="bottom-end" select=".onMore" visible="{= !!${/id} }">
+				<cq:trigger><cq:Button variant="ghost" size="icon" accessibleName="Actions for {/title}"><cq:Icon name="dots" /></cq:Button></cq:trigger>
+				<cq:MenuItem value="run" icon="player-play" text="Run now" enabled="{= !${app>/dirty} }" visible="{= ${/stored/enabled} &amp;&amp; ${/stored/expose_api} &amp;&amp; !${app>/desk/wide} }" />
+				<cq:MenuItem value="copy" icon="copy-plus" text="Duplicate" />
+				<cq:MenuSeparator />
+				<cq:MenuItem value="delete" icon="trash" variant="destructive" text="Delete" />
+			</cq:Menu>
+			<cq:Button id="full" variant="ghost" size="icon" accessibleName="{= ${app>/desk/full} ? 'Show the list' : 'Use the full width' }" visible="{app>/desk/wide}" click=".onFull"><cq:Icon name="{= ${app>/desk/full} ? 'arrows-minimize' : 'arrows-maximize' }" /></cq:Button>
+			<cq:Button id="close" variant="ghost" size="icon" accessibleName="Close" visible="{app>/desk/wide}" click=".onBack"><cq:Icon name="x" /></cq:Button>
+		</cq:actions>
+		<cq:Alert id="loadError" variant="destructive" icon="alert-circle" dismissible="true" visible="{= !!${/error} &amp;&amp; !(${/fresh} || ${app>/dirty}) }" close=".onDismissError" class="csAgentNote"><cq:Text text="{/error}" class="csPre" /></cq:Alert>
+		<cq:Alert variant="default" icon="info-circle" text="{/notice}" visible="{= !!${/notice} }" class="csAgentNote" />
+		<cq:Skeleton class="csSkeleton csAgentNote" visible="{/loading}" />
+		<cq:Tabs id="tabs" value="{/tab}" accessibleName="Agent" visible="{= !${/loading} &amp;&amp; !!${/stored} }" tabChange=".onTab" class="csAgentTabs">
+			<cq:Tab value="overview" label="Overview" visible="{= !!${/id} }">
+				<cq:Stack gap="0" class="csForm">
+					<cq:Text text="{/agent/description}" class="csPre csLead" />
+					<cq:Stack direction="row" gap="4" class="csFact">
+						<cq:Text variant="muted" text="Tools" class="csFactName" />
+						<cq:Stack gap="2" class="csGrow">
+							<cq:ItemGroup compact="true" accessibleName="Tools this agent uses" visible="{= ${/overview/tools}.length > 0 }" content="{path: '/overview/tools', templateShareable: false}">
+								<cq:Item size="sm" heading="{title}" description="{detail}" class="csFactItem"><cq:media><cq:Icon name="{icon}" /></cq:media></cq:Item>
+							</cq:ItemGroup>
+							<cq:Text variant="muted" text="None" visible="{= ${/overview/tools}.length === 0 }" />
+						</cq:Stack>
+						<cq:Button variant="ghost" size="icon-sm" accessibleName="Change tools" tooltip="Change tools" click=".onPart" class="csPart" app:at="tools"><cq:Icon name="pencil" /></cq:Button>
 					</cq:Stack>
-					<cq:ItemGroup id="servers" accessibleName="Tools" content="{path: '/servers', templateShareable: false}">
-						<cq:Item variant="outline" heading="{title}" description="{detail}">
-							<cq:media><cq:Icon name="{icon}" /></cq:media>
-							<cq:Stack direction="row" gap="2" wrap="true" alignItems="center">
-								<cq:Badge variant="outline" text="{mode}" />
-								<cq:Badge variant="secondary" text="{= 'May: ' + ${may} }" visible="{= !!${may} }" />
-								<cq:Text variant="muted" text="{error}" class="csNegative" visible="{= !!${error} }" />
-							</cq:Stack>
-							<cq:actions>
-								<cq:Button variant="ghost" size="icon-sm" accessibleName="Edit {title}" click=".onEditServer"><cq:Icon name="pencil" /></cq:Button>
-								<cq:Button variant="ghost" size="icon-sm" accessibleName="Remove {title}" click=".onRemoveServer"><cq:Icon name="trash" /></cq:Button>
-							</cq:actions>
-						</cq:Item>
-					</cq:ItemGroup>
-					<cq:Empty icon="tool" heading="No tools yet" text="An agent needs at least one MCP server or built-in tool." visible="{= ${/servers}.length === 0 }" />
-				</cq:Stack>
-			</cq:Tab>
-			<cq:Tab value="skills" label="Skills and peers">
-				<cq:Stack gap="6">
-					<cq:Card heading="Skills" headingLevel="2">
-						<cq:Text variant="muted" text="No skill exists yet." visible="{= ${/skills}.length === 0 }" />
-						<cq:Stack gap="3" class="csChecks" content="{path: '/skills', templateShareable: false}">
-							<cq:Stack gap="0">
-								<cq:Checkbox text="{name}" checked="{on}" change=".onEdit" />
-								<cq:Text variant="muted" lines="2" text="{description}" class="csCheckHint" />
-							</cq:Stack>
+					<cq:Stack direction="row" gap="4" class="csFact">
+						<cq:Text variant="muted" text="Skills" class="csFactName" />
+						<cq:Stack gap="2" class="csGrow">
+							<cq:ItemGroup compact="true" accessibleName="Skills this agent has" visible="{= ${/overview/skills}.length > 0 }" content="{path: '/overview/skills', templateShareable: false}">
+								<cq:Item size="sm" heading="{title}" description="{detail}" class="csFactItem" />
+							</cq:ItemGroup>
+							<cq:Text variant="muted" text="None" visible="{= ${/overview/skills}.length === 0 }" />
 						</cq:Stack>
-					</cq:Card>
-					<cq:Card heading="Peers" headingLevel="2">
-						<cq:Stack gap="3">
-							<cq:Text variant="muted" text="Agents this one may hand a task to." />
-							<cq:Stack gap="3" class="csChecks" content="{path: '/peers', templateShareable: false}">
-								<cq:Stack gap="0">
-									<cq:Checkbox text="{name}" checked="{on}" change=".onEdit" />
-									<cq:Text variant="muted" lines="2" text="{description}" class="csCheckHint" />
-								</cq:Stack>
-							</cq:Stack>
-						</cq:Stack>
-					</cq:Card>
-				</cq:Stack>
-			</cq:Tab>
-			<cq:Tab value="access" label="Access">
-				<cq:Stack gap="5" class="csForm">
-					<cq:Field label="Tier" description="Advanced agents are offered only to people with the developer or admin role."><cq:Select id="tier" value="{/agent/tier}" change=".onEdit" class="csFull"><cq:SelectOption value="basic" text="Basic" /><cq:SelectOption value="advanced" text="Advanced" /></cq:Select></cq:Field>
-					<cq:Stack gap="1"><cq:Switch id="chat" text="Available in chat" checked="{/agent/expose_chat}" change=".onEdit" /><cq:Text variant="caption" text="The orchestrator can call it, and people can choose it for a conversation." class="csSwitchHint" /></cq:Stack>
-					<cq:Stack gap="1"><cq:Switch id="share" text="Share its tools" checked="{/agent/share_tools}" change=".onEdit" /><cq:Text variant="caption" text="People can use the tools of this agent in their own agents." class="csSwitchHint" /></cq:Stack>
-					<cq:Stack gap="1"><cq:Switch id="channel" text="Safe for channels" checked="{/agent/channel_safe}" change=".onEdit" /><cq:Text variant="caption" text="Answers in team channels without asking first, even when it acts as the person who mentioned it. Covers the agents it hands tasks to." class="csSwitchHint" /></cq:Stack>
-					<cq:Stack gap="1"><cq:Switch id="joule" text="Available to Joule" checked="{/agent/expose_joule}" enabled="{= !!${/agent/api_slug} || !!${/agent/expose_joule} }" change=".onEdit" /><cq:Text variant="caption" text="{= ${/agent/api_slug} ? 'People ask it from SAP Joule Work. Its answers leave this application to SAP Joule.' : 'Needs an API slug, set under Automation.' }" class="csSwitchHint" /></cq:Stack>
-				</cq:Stack>
-			</cq:Tab>
-			<cq:Tab value="automation" label="Automation">
-				<cq:Stack gap="6" class="csForm">
-					<cq:Card heading="Scheduled runs" headingLevel="2">
-						<cq:Stack gap="4">
-							<cq:Stack gap="1"><cq:Switch id="api" text="Run endpoint" checked="{/agent/expose_api}" change=".onEdit" /><cq:Text variant="caption" text="A scheduler or Run now can start it with the prompt below." class="csSwitchHint" /></cq:Stack>
-							<cq:Field label="API slug" description="Part of the address: /api/agents/slug/run" error="{/errors/api_slug}"><cq:Input id="slug" value="{/agent/api_slug}" input=".onEdit" class="csFull" /></cq:Field>
-							<cq:Field label="Runs as" description="The user whose sign-ins a scheduled run uses."><cq:Input id="runAs" value="{/agent/run_as_principal}" input=".onEdit" class="csFull" /></cq:Field>
-							<cq:Button variant="outline" size="sm" text="Use my user" click=".onMe" class="csStart" />
-							<cq:Field label="Prompt"><cq:Textarea id="prompt" value="{/agent/run_prompt}" rows="5" input=".onEdit" class="csFull" /></cq:Field>
-							<cq:Field label="Time limit in seconds"><cq:NumberInput id="timeout" value="{/agent/run_timeout_seconds}" min="1" input=".onEdit" /></cq:Field>
-						</cq:Stack>
-					</cq:Card>
-					<cq:Card heading="Invoke API" headingLevel="2">
-						<cq:Stack gap="4">
-							<cq:Stack gap="1"><cq:Switch id="invoke" text="Other applications may call it" checked="{/agent/expose_invoke}" enabled="{= !!${/agent/api_slug} || !!${/agent/expose_invoke} }" change=".onEdit" /><cq:Text variant="caption" text="{= ${/agent/api_slug} ? 'As their signed-in user, with files. An application without a user also needs the run endpoint and a user to run as.' : 'Needs an API slug.' }" class="csSwitchHint" /></cq:Stack>
-							<cq:Field label="Result schema (JSON)" description="The structured answer the caller gets. Empty: text only." error="{/errors/result_schema}"><cq:Textarea id="schema" value="{/invoke/schemaText}" rows="7" input=".onEdit" class="csFull csCode" /></cq:Field>
-							<cq:Field label="File types" description="Empty means all three." error="{/errors/media_types}"><cq:MultiSelect id="media" value="{/invoke/media}" placeholder="All" change=".onEdit" class="csFull"><cq:SelectOption value="image/png" text="PNG" /><cq:SelectOption value="image/jpeg" text="JPEG" /><cq:SelectOption value="application/pdf" text="PDF" /></cq:MultiSelect></cq:Field>
-							<cq:Stack direction="row" gap="4" wrap="true">
-								<cq:Field label="Largest file (MB)" error="{/errors/max_file_mb}"><cq:Input id="maxMb" value="{/invoke/maxFileMb}" placeholder="10" input=".onEdit" class="csShort" /></cq:Field>
-								<cq:Field label="Files per call" error="{/errors/max_files}"><cq:Input id="maxFiles" value="{/invoke/maxFiles}" placeholder="5" input=".onEdit" class="csShort" /></cq:Field>
-								<cq:Field label="PDF pages" error="{/errors/max_pdf_pages}"><cq:Input id="maxPages" value="{/invoke/maxPdfPages}" placeholder="20" input=".onEdit" class="csShort" /></cq:Field>
-							</cq:Stack>
-						</cq:Stack>
-					</cq:Card>
-				</cq:Stack>
-			</cq:Tab>
-			<cq:Tab value="deep" label="Deep work">
-				<cq:Stack gap="5" class="csForm">
-					<cq:Stack gap="1"><cq:Switch id="deep" text="Deep agent" checked="{/agent/deep/enabled}" change=".onEdit" /><cq:Text variant="caption" text="Gives it a plan, a scratchpad and sub-agents for long tasks." class="csSwitchHint" /></cq:Stack>
-					<cq:Stack gap="4" visible="{= !!${/agent/deep/enabled} }">
-						<cq:Switch text="Planning" checked="{/agent/deep/planning}" change=".onEdit" />
-						<cq:Switch text="Scratchpad" checked="{/agent/deep/scratchpad}" change=".onEdit" />
-						<cq:Switch text="Sub-agents" checked="{/agent/deep/subagents}" change=".onEdit" />
-						<cq:Stack direction="row" gap="4" wrap="true" visible="{= !!${/agent/deep/subagents} }">
-							<cq:Field label="At the same time" error="{/errors/max_subagents}"><cq:NumberInput id="deepCount" value="{/agent/deep/max_subagents}" min="1" max="20" input=".onEdit" /></cq:Field>
-							<cq:Field label="Levels" error="{/errors/subagent_max_depth}"><cq:NumberInput id="deepLevels" value="{/agent/deep/subagent_max_depth}" min="1" max="3" input=".onEdit" /></cq:Field>
-						</cq:Stack>
-						<cq:Field label="Instructions for sub-agents" visible="{= !!${/agent/deep/subagents} }"><cq:Textarea id="deepText" value="{/agent/deep/subagent_instructions}" rows="5" input=".onEdit" class="csFull" /></cq:Field>
+						<cq:Button variant="ghost" size="icon-sm" accessibleName="Change skills" tooltip="Change skills" click=".onPart" class="csPart" app:at="skills"><cq:Icon name="pencil" /></cq:Button>
 					</cq:Stack>
-				</cq:Stack>
-			</cq:Tab>
-			<cq:Tab value="activity" label="Activity" visible="{= !!${/id} }">
-				<cq:Stack gap="6">
-					<cq:Card heading="Recent runs" headingLevel="2">
-						<cq:ItemGroup compact="true" accessibleName="Recent runs" content="{path: '/activity/runs', templateShareable: false}">
-							<cq:Item size="sm" href="#/runs/{id}" heading="{when}" description="{summary}">
+					<cq:Stack direction="row" gap="4" class="csFact">
+						<cq:Text variant="muted" text="Hands tasks to" class="csFactName" />
+						<cq:Stack gap="2" class="csGrow">
+							<cq:ItemGroup compact="true" accessibleName="Agents it hands tasks to" visible="{= ${/overview/peers}.length > 0 }" content="{path: '/overview/peers', templateShareable: false}">
+								<cq:Item size="sm" heading="{title}" description="{detail}" class="csFactItem" />
+							</cq:ItemGroup>
+							<cq:Text variant="muted" text="None" visible="{= ${/overview/peers}.length === 0 }" />
+						</cq:Stack>
+						<cq:Button variant="ghost" size="icon-sm" accessibleName="Change peers" tooltip="Change peers" click=".onPart" class="csPart" app:at="skills"><cq:Icon name="pencil" /></cq:Button>
+					</cq:Stack>
+					<cq:Stack direction="row" gap="4" class="csFact">
+						<cq:Text variant="muted" text="Used by" class="csFactName" />
+						<cq:Stack gap="2" class="csGrow">
+							<cq:Text text="{/activity/used}" class="csPre" />
+						</cq:Stack>
+					</cq:Stack>
+					<cq:Stack direction="row" gap="4" class="csFact">
+						<cq:Text variant="muted" text="Access" class="csFactName" />
+						<cq:Stack gap="2" class="csGrow">
+							<cq:Stack direction="row" gap="1" wrap="true" visible="{= ${/overview/reach}.length > 0 }" content="{path: '/overview/reach', templateShareable: false}"><cq:Badge variant="{variant}" text="{text}" /></cq:Stack>
+							<cq:Text variant="muted" text="Not offered to anybody" visible="{= ${/overview/reach}.length === 0 }" />
+						</cq:Stack>
+						<cq:Button variant="ghost" size="icon-sm" accessibleName="Change access" tooltip="Change access" click=".onPart" class="csPart" app:at="access"><cq:Icon name="pencil" /></cq:Button>
+					</cq:Stack>
+					<cq:Stack direction="row" gap="4" class="csFact">
+						<cq:Text variant="muted" text="Model" class="csFactName" />
+						<cq:Stack gap="2" class="csGrow">
+							<cq:Text text="{/overview/model}" />
+						</cq:Stack>
+						<cq:Button variant="ghost" size="icon-sm" accessibleName="Change model" tooltip="Change model" click=".onPart" class="csPart" app:at="general"><cq:Icon name="pencil" /></cq:Button>
+					</cq:Stack>
+					<cq:Stack direction="row" gap="4" class="csFact">
+						<cq:Text variant="muted" text="Recent runs" class="csFactName" />
+						<cq:Stack gap="2" class="csGrow">
+							<cq:ItemGroup compact="true" visible="{= ${/activity/runs}.length > 0 }" accessibleName="Recent runs" content="{path: '/activity/runs', templateShareable: false}">
+							<cq:Item size="sm" class="csFactItem" href="#/runs/{id}" heading="{when}" description="{summary}">
 								<cq:actions><cq:Status variant="{variant}" text="{statusText}" /></cq:actions>
 							</cq:Item>
-						</cq:ItemGroup>
-						<cq:Text variant="muted" text="It has not run on its own yet." visible="{= ${/activity/runs}.length === 0 }" />
-					</cq:Card>
-					<cq:Card heading="Where it is used" headingLevel="2">
-						<cq:Text text="{/activity/used}" class="csPre" />
-					</cq:Card>
-					<cq:Card heading="Sign-ins of the user it runs as" headingLevel="2">
-						<cq:ItemGroup compact="true" accessibleName="Sign-ins" content="{path: '/activity/signins', templateShareable: false}">
-							<cq:Item size="sm" heading="{title}" description="{detail}">
+							</cq:ItemGroup>
+							<cq:Text variant="muted" text="It has not run on its own yet." visible="{= ${/activity/runs}.length === 0 }" />
+						</cq:Stack>
+					</cq:Stack>
+					<cq:Stack direction="row" gap="4" class="csFact">
+						<cq:Text variant="muted" text="Sign-ins" class="csFactName" />
+						<cq:Stack gap="2" class="csGrow">
+							<cq:ItemGroup compact="true" visible="{= ${/activity/signins}.length > 0 }" accessibleName="Sign-ins" content="{path: '/activity/signins', templateShareable: false}">
+							<cq:Item size="sm" class="csFactItem" heading="{title}" description="{detail}">
 								<cq:actions>
 									<cq:Status variant="{variant}" text="{state}" />
 									<cq:Button size="sm" variant="outline" text="Sign in" visible="{= !!${login} }" click=".onSignIn" />
 								</cq:actions>
 							</cq:Item>
+							</cq:ItemGroup>
+							<cq:Text variant="muted" text="No tool of this agent needs a personal sign-in." visible="{= ${/activity/signins}.length === 0 }" />
+						</cq:Stack>
+					</cq:Stack>
+				</cq:Stack>
+			</cq:Tab>
+			<cq:Tab value="config" label="Configuration">
+				<cq:AnchorNav id="sections" accessibleName="Sections of the configuration" content="{path: '/sections', templateShareable: false}" class="csSections">
+					<cq:Anchor target="{target}" label="{label}" />
+				</cq:AnchorNav>
+				<cq:Stack gap="5" class="csCards">
+					<cq:Card id="part-general">
+						<cq:header>
+							<cq:Stack direction="row" gap="3" alignItems="center" class="csFull">
+								<cq:Stack gap="0" class="csGrow">
+									<cq:Heading level="3" size="5" text="Basics" />
+								</cq:Stack>
+							</cq:Stack>
+						</cq:header>
+						<cq:Stack gap="4">
+							<cq:Switch text="Enabled" checked="{/agent/enabled}" change=".onEdit" />
+							<cq:Field label="Name" required="true" error="{/errors/name}"><cq:Input id="name" value="{/agent/name}" required="true" input=".onEdit" class="csFull" /></cq:Field>
+							<cq:Field label="Description" required="true" error="{/errors/description}" description="What the orchestrator and other agents read to decide when to call this agent."><cq:Textarea id="description" required="true" value="{/agent/description}" rows="3" input=".onEdit" class="csFull" /></cq:Field>
+							<cq:Field label="Model" description="The default is the model chosen in Settings."><cq:Select id="model" value="{/agent/model_name}" change=".onEdit" class="csFull" content="{path: '/models', templateShareable: false}"><cq:SelectOption value="{key}" text="{text}" /></cq:Select></cq:Field>
+						</cq:Stack>
+					</cq:Card>
+					<cq:Card id="part-instructions">
+						<cq:header>
+							<cq:Stack direction="row" gap="3" alignItems="center" class="csFull">
+								<cq:Stack gap="0" class="csGrow">
+									<cq:Heading level="3" size="5" text="Instructions" />
+									<cq:Text variant="muted" text="What the agent is told to do and how." />
+								</cq:Stack>
+								<cq:Button id="enlarge" variant="ghost" size="icon-sm" accessibleName="Open the instructions large" click=".onLarge"><cq:Icon name="arrows-maximize" /></cq:Button>
+							</cq:Stack>
+						</cq:header>
+						<cq:Field label="Instructions" required="true" class="csFull" error="{/errors/instructions}"><cq:Textarea id="instructions" required="true" value="{/agent/instructions}"  input=".onEdit" class="csFull csCode csInstructions" /></cq:Field>
+					</cq:Card>
+					<cq:Card id="part-tools">
+						<cq:header>
+							<cq:Stack direction="row" gap="3" alignItems="center" class="csFull">
+								<cq:Stack gap="0" class="csGrow">
+									<cq:Heading level="3" size="5" text="Tools" />
+									<cq:Text variant="muted" text="MCP servers and built-in tools this agent can use. It needs at least one." />
+								</cq:Stack>
+								<cq:Button id="addTool" variant="outline" text="Add tool" click=".onAddServer"><cq:start><cq:Icon name="plus" /></cq:start></cq:Button>
+							</cq:Stack>
+						</cq:header>
+						<cq:ItemGroup id="servers" accessibleName="Tools" content="{path: '/servers', templateShareable: false}">
+							<cq:Item variant="outline" heading="{title}" description="{detail}" class="csServer">
+								<cq:media><cq:Icon name="{icon}" /></cq:media>
+								<cq:Stack direction="row" gap="2" wrap="true" alignItems="center">
+									<cq:Badge variant="outline" text="{mode}" />
+									<cq:Badge variant="secondary" text="{= 'May: ' + ${may} }" visible="{= !!${may} }" />
+									<cq:Text variant="muted" text="{error}" class="csNegative" visible="{= !!${error} }" />
+								</cq:Stack>
+								<cq:actions>
+									<cq:Button variant="ghost" size="icon-sm" accessibleName="Edit {title}" click=".onEditServer"><cq:Icon name="pencil" /></cq:Button>
+									<cq:Button variant="ghost" size="icon-sm" accessibleName="Remove {title}" click=".onRemoveServer"><cq:Icon name="trash" /></cq:Button>
+								</cq:actions>
+							</cq:Item>
 						</cq:ItemGroup>
-						<cq:Text variant="muted" text="No tool of this agent needs a personal sign-in." visible="{= ${/activity/signins}.length === 0 }" />
+						<cq:Empty icon="tool" heading="No tools yet" text="An agent needs at least one MCP server or built-in tool." visible="{= ${/servers}.length === 0 }" />
+					</cq:Card>
+					<cq:Card id="part-skills">
+						<cq:header>
+							<cq:Stack direction="row" gap="3" alignItems="center" class="csFull">
+								<cq:Stack gap="0" class="csGrow">
+									<cq:Heading level="3" size="5" text="Skills and peers" />
+								</cq:Stack>
+							</cq:Stack>
+						</cq:header>
+						<cq:Stack gap="6">
+							<cq:FormGroup heading="Skills" headingLevel="4">
+								<cq:Text variant="muted" text="No skill exists yet." visible="{= ${/skills}.length === 0 }" />
+										<cq:Stack gap="3" class="csChecks" content="{path: '/skills', templateShareable: false}">
+											<cq:Stack gap="0">
+												<cq:Checkbox text="{name}" checked="{on}" change=".onEdit" />
+												<cq:Text variant="muted" lines="2" text="{description}" class="csCheckHint" />
+											</cq:Stack>
+										</cq:Stack>
+							</cq:FormGroup>
+							<cq:FormGroup heading="Peers" headingLevel="4">
+								<cq:Text variant="muted" text="Agents this one may hand a task to." />
+											<cq:Stack gap="3" class="csChecks" content="{path: '/peers', templateShareable: false}">
+												<cq:Stack gap="0">
+													<cq:Checkbox text="{name}" checked="{on}" change=".onEdit" />
+													<cq:Text variant="muted" lines="2" text="{description}" class="csCheckHint" />
+												</cq:Stack>
+											</cq:Stack>
+							</cq:FormGroup>
+						</cq:Stack>
+					</cq:Card>
+					<cq:Card id="part-access">
+						<cq:header>
+							<cq:Stack direction="row" gap="3" alignItems="center" class="csFull">
+								<cq:Stack gap="0" class="csGrow">
+									<cq:Heading level="3" size="5" text="Access" />
+									<cq:Text variant="muted" text="Who can reach it, and with what rights." />
+								</cq:Stack>
+							</cq:Stack>
+						</cq:header>
+						<cq:Stack gap="5">
+							<cq:Field label="Tier" description="Advanced agents are offered only to people with the developer or admin role."><cq:Select id="tier" value="{/agent/tier}" change=".onEdit" class="csFull"><cq:SelectOption value="basic" text="Basic" /><cq:SelectOption value="advanced" text="Advanced" /></cq:Select></cq:Field>
+							<cq:Stack gap="1"><cq:Switch id="chat" text="Available in chat" checked="{/agent/expose_chat}" change=".onEdit" /><cq:Text variant="caption" text="The orchestrator can call it, and people can choose it for a conversation." class="csSwitchHint" /></cq:Stack>
+							<cq:Stack gap="1"><cq:Switch id="share" text="Share its tools" checked="{/agent/share_tools}" change=".onEdit" /><cq:Text variant="caption" text="People can use the tools of this agent in their own agents." class="csSwitchHint" /></cq:Stack>
+							<cq:Stack gap="1"><cq:Switch id="channel" text="Safe for channels" checked="{/agent/channel_safe}" change=".onEdit" /><cq:Text variant="caption" text="Answers in team channels without asking first, even when it acts as the person who mentioned it. Covers the agents it hands tasks to." class="csSwitchHint" /></cq:Stack>
+							<cq:Stack gap="1"><cq:Switch id="joule" text="Available to Joule" checked="{/agent/expose_joule}" enabled="{= !!${/agent/api_slug} || !!${/agent/expose_joule} }" change=".onEdit" /><cq:Text variant="caption" text="{= ${/agent/api_slug} ? 'People ask it from SAP Joule Work. Its answers leave this application to SAP Joule.' : 'Needs an API slug, set under Automation.' }" class="csSwitchHint" /></cq:Stack>
+						</cq:Stack>
+					</cq:Card>
+					<cq:Card id="part-automation">
+						<cq:header>
+							<cq:Stack direction="row" gap="3" alignItems="center" class="csFull">
+								<cq:Stack gap="0" class="csGrow">
+									<cq:Heading level="3" size="5" text="Automation" />
+									<cq:Text variant="muted" text="Runs that nobody starts in a chat." />
+								</cq:Stack>
+							</cq:Stack>
+						</cq:header>
+						<cq:Stack gap="6">
+							<cq:Field label="API slug" description="Its name in an address. The run endpoint, the invoke API and Joule need one." error="{/errors/api_slug}"><cq:Input id="slug" value="{/agent/api_slug}" input=".onEdit" class="csFull" /></cq:Field>
+							<cq:FormGroup heading="Scheduled runs" headingLevel="4">
+								<cq:Stack gap="1"><cq:Switch id="api" text="Run endpoint" checked="{/agent/expose_api}" change=".onEdit" /><cq:Text variant="caption" text="A scheduler or Run now can start it with a prompt of its own." class="csSwitchHint" /></cq:Stack>
+								<cq:Stack gap="4" visible="{= !!${/agent/expose_api} || !!${/reveal/run} }" class="csDepends">
+									<cq:Field label="Runs as" description="The user whose sign-ins a scheduled run uses."><cq:Input id="runAs" value="{/agent/run_as_principal}" input=".onEdit" class="csFull" /></cq:Field>
+									<cq:Button variant="outline" size="sm" text="Use my user" click=".onMe" class="csStart" />
+									<cq:Field label="Prompt"><cq:Textarea id="prompt" value="{/agent/run_prompt}" rows="5" input=".onEdit" class="csFull" /></cq:Field>
+									<cq:Field label="Time limit in seconds"><cq:NumberInput id="timeout" value="{/agent/run_timeout_seconds}" min="1" input=".onEdit" /></cq:Field>
+								</cq:Stack>
+							</cq:FormGroup>
+							<cq:FormGroup heading="Invoke API" headingLevel="4">
+								<cq:Stack gap="1"><cq:Switch id="invoke" text="Other applications may call it" checked="{/agent/expose_invoke}" enabled="{= !!${/agent/api_slug} || !!${/agent/expose_invoke} }" change=".onEdit" /><cq:Text variant="caption" text="{= ${/agent/api_slug} ? 'As their signed-in user, with files. An application without a user also needs the run endpoint and a user to run as.' : 'Needs an API slug.' }" class="csSwitchHint" /></cq:Stack>
+								<cq:Stack gap="4" visible="{= !!${/agent/expose_invoke} || !!${/reveal/invoke} }" class="csDepends">
+									<cq:Field label="Result schema (JSON)" description="The structured answer the caller gets. Empty: text only." error="{/errors/result_schema}"><cq:Textarea id="schema" value="{/invoke/schemaText}" rows="7" input=".onEdit" class="csFull csCode" /></cq:Field>
+									<cq:Field label="File types" description="Empty means all three." error="{/errors/media_types}"><cq:MultiSelect id="media" value="{/invoke/media}" placeholder="All" change=".onEdit" class="csFull"><cq:SelectOption value="image/png" text="PNG" /><cq:SelectOption value="image/jpeg" text="JPEG" /><cq:SelectOption value="application/pdf" text="PDF" /></cq:MultiSelect></cq:Field>
+									<cq:Stack direction="row" gap="4" wrap="true">
+									<cq:Field label="Largest file (MB)" error="{/errors/max_file_mb}"><cq:Input id="maxMb" value="{/invoke/maxFileMb}" placeholder="10" input=".onEdit" class="csShort" /></cq:Field>
+									<cq:Field label="Files per call" error="{/errors/max_files}"><cq:Input id="maxFiles" value="{/invoke/maxFiles}" placeholder="5" input=".onEdit" class="csShort" /></cq:Field>
+									<cq:Field label="PDF pages" error="{/errors/max_pdf_pages}"><cq:Input id="maxPages" value="{/invoke/maxPdfPages}" placeholder="20" input=".onEdit" class="csShort" /></cq:Field>
+									</cq:Stack>
+								</cq:Stack>
+							</cq:FormGroup>
+						</cq:Stack>
+					</cq:Card>
+					<cq:Card id="part-deep">
+						<cq:header>
+							<cq:Stack direction="row" gap="3" alignItems="center" class="csFull">
+								<cq:Stack gap="0" class="csGrow">
+									<cq:Heading level="3" size="5" text="Deep work" />
+								</cq:Stack>
+							</cq:Stack>
+						</cq:header>
+						<cq:Stack gap="4">
+							<cq:Stack gap="1"><cq:Switch id="deep" text="Deep agent" checked="{/agent/deep/enabled}" change=".onEdit" /><cq:Text variant="caption" text="Gives it a plan, a scratchpad and sub-agents for long tasks." class="csSwitchHint" /></cq:Stack>
+							<cq:Stack gap="4" visible="{= !!${/agent/deep/enabled} }" class="csDepends">
+								<cq:Switch text="Planning" checked="{/agent/deep/planning}" change=".onEdit" />
+								<cq:Switch text="Scratchpad" checked="{/agent/deep/scratchpad}" change=".onEdit" />
+								<cq:Switch text="Sub-agents" checked="{/agent/deep/subagents}" change=".onEdit" />
+								<cq:Stack direction="row" gap="4" wrap="true" visible="{= !!${/agent/deep/subagents} }">
+									<cq:Field label="At the same time" error="{/errors/max_subagents}"><cq:NumberInput id="deepCount" value="{/agent/deep/max_subagents}" min="1" max="20" input=".onEdit" /></cq:Field>
+									<cq:Field label="Levels" error="{/errors/subagent_max_depth}"><cq:NumberInput id="deepLevels" value="{/agent/deep/subagent_max_depth}" min="1" max="3" input=".onEdit" /></cq:Field>
+								</cq:Stack>
+								<cq:Field label="Instructions for sub-agents" visible="{= !!${/agent/deep/subagents} }"><cq:Textarea id="deepText" value="{/agent/deep/subagent_instructions}" rows="5" input=".onEdit" class="csFull" /></cq:Field>
+							</cq:Stack>
+						</cq:Stack>
 					</cq:Card>
 				</cq:Stack>
 			</cq:Tab>
 		</cq:Tabs>
-	</cq:Stack>
+		<cq:footer>
+			<cq:Alert id="error" variant="destructive" icon="alert-circle" dismissible="true" visible="{= !!${/error} &amp;&amp; (${/fresh} || ${app>/dirty}) }" close=".onDismissError" class="csFootNote"><cq:Text text="{/error}" class="csPre" /></cq:Alert>
+			<cq:Text id="unsaved" variant="muted" text="Unsaved changes" visible="{= !${/fresh} &amp;&amp; ${app>/dirty} }" class="csGrow" />
+			<cq:Button id="cancel" variant="outline" text="Cancel" visible="{= !!${/fresh} }" click=".onBack" />
+			<cq:Button id="discard" variant="outline" text="Discard" visible="{= !${/fresh} &amp;&amp; ${app>/dirty} }" enabled="{= !${/saving} }" click=".onDiscard" />
+			<cq:Button id="save" text="{= ${/saving} ? 'Saving…' : ${/fresh} ? 'Create' : 'Save' }" visible="{= (${/fresh} || ${app>/dirty}) }" enabled="{= !${/loading} &amp;&amp; !${/saving} }" click=".onSave" />
+		</cq:footer>
+	</cq:Page>
+		<cq:Dialog id="large" heading="Instructions" width="72rem" height="56rem" whenNarrow="fill" open="{/large}" class="csLarge">
+			<cq:Textarea id="instructionsLarge" accessibleName="Instructions in large" value="{/agent/instructions}" input=".onEdit" class="csFull csCode" />
+			<cq:footer><cq:Button text="Done" click=".onLarge" /></cq:footer>
+		</cq:Dialog>
 		<cq:Dialog id="serverDialog" heading="{= ${/server/index} === -1 ? 'Add tool' : 'Edit tool' }" open="{/server/open}" class="csDialog">
 			<cq:Stack gap="4">
 				<cq:Alert variant="destructive" icon="alert-circle" text="{/server/error}" visible="{= !!${/server/error} }" />

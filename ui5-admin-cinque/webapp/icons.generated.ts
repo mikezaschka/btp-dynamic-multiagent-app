@@ -94,5 +94,11 @@ export const consoleIcons: Record<string, { body: string; filled?: boolean }> = 
 	},
 	"adjustments-horizontal": {
 		"body": "<path d=\"M12 6a2 2 0 1 0 4 0a2 2 0 1 0 -4 0\" /> <path d=\"M4 6l8 0\" /> <path d=\"M16 6l4 0\" /> <path d=\"M6 12a2 2 0 1 0 4 0a2 2 0 1 0 -4 0\" /> <path d=\"M4 12l2 0\" /> <path d=\"M10 12l10 0\" /> <path d=\"M15 18a2 2 0 1 0 4 0a2 2 0 1 0 -4 0\" /> <path d=\"M4 18l11 0\" /> <path d=\"M19 18l1 0\" />"
+	},
+	"arrows-maximize": {
+		"body": "<path d=\"M16 4l4 0l0 4\" /> <path d=\"M14 10l6 -6\" /> <path d=\"M8 20l-4 0l0 -4\" /> <path d=\"M4 20l6 -6\" /> <path d=\"M16 20l4 0l0 -4\" /> <path d=\"M14 14l6 6\" /> <path d=\"M8 4l-4 0l0 4\" /> <path d=\"M4 4l6 6\" />"
+	},
+	"arrows-minimize": {
+		"body": "<path d=\"M5 9l4 0l0 -4\" /> <path d=\"M3 3l6 6\" /> <path d=\"M5 15l4 0l0 4\" /> <path d=\"M3 21l6 -6\" /> <path d=\"M19 9l-4 0l0 -4\" /> <path d=\"M15 9l6 -6\" /> <path d=\"M19 15l-4 0l0 4\" /> <path d=\"M15 15l6 6\" />"
 	}
 };

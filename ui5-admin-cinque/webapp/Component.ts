@@ -31,6 +31,9 @@ export default class Component extends UIComponent {
   /** Set there too: saves what is still open in the settings. */
   flushSettings: () => Promise<void> = () => Promise.resolve();
 
+  /** Set by the list of agents: reads it again after one was saved or deleted. */
+  agentsChanged: () => void = () => undefined;
+
   init(): void {
     this.scheme = window.matchMedia('(prefers-color-scheme: dark)');
     registerIcons(consoleIcons);
@@ -39,7 +42,7 @@ export default class Component extends UIComponent {
     let folded = false;
     try { folded = localStorage.getItem('console-folded') === 'true'; } catch { /* As above. */ }
     this.setModel(new JSONModel({
-      route: '', mode, look: keptLook(), principal: '', navOpen: false, folded, dirty: false, settings: {open: false, dirty: false, save: {state: 'idle', time: ''}}, expired: false, denied: false, narrow: false,
+      route: '', mode, look: keptLook(), principal: '', navOpen: false, folded, dirty: false, desk: {open: '', wide: true, full: false}, settings: {open: false, dirty: false, save: {state: 'idle', time: ''}}, expired: false, denied: false, narrow: false,
       ask: {open: false, title: '', message: '', action: '', destructive: false},
       bell: {items: [], unread: 0, open: false}
     }), 'app');

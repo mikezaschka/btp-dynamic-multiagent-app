@@ -6,7 +6,7 @@
 			<cq:Button id="run" variant="outline" text="Run now" visible="{= !!${/id} &amp;&amp; !!${/runnable} }" enabled="{= !${app>/dirty} }" click=".onRun"><cq:start><cq:Icon name="player-play" /></cq:start></cq:Button>
 			<cq:Button id="save" text="{= ${/saving} ? 'Saving…' : 'Save' }" enabled="{= !${/loading} &amp;&amp; !${/saving} }" click=".onSave" />
 		</cq:Stack>
-		<cq:Alert id="error" variant="destructive" icon="alert-circle" text="{/error}" dismissible="true" visible="{= !!${/error} }" close=".onDismissError" class="csPre" />
+		<cq:Alert id="error" variant="destructive" icon="alert-circle" dismissible="true" visible="{= !!${/error} }" close=".onDismissError"><cq:Text text="{/error}" class="csPre" /></cq:Alert>
 		<cq:Skeleton class="csSkeleton" visible="{/loading}" />
 		<cq:Tabs id="tabs" value="{/tab}" variant="line" accessibleName="Workflow" visible="{= !${/loading} }" tabChange=".onTab">
 			<cq:Tab value="steps" label="Steps">

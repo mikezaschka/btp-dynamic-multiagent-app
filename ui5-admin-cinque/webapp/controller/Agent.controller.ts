@@ -14,8 +14,15 @@ import { DEEP_DEFAULTS, type Agent as AgentRow, type AgentInput, type AuthMode, 
 
 const KEYS = ['name', 'description', 'instructions', 'mcp_servers', 'enabled', 'expose_chat', 'tier', 'share_tools', 'channel_safe', 'expose_api', 'api_slug', 'run_as_principal', 'run_prompt', 'expose_invoke', 'expose_joule', 'model_name'] as const;
 const EMPTY: AgentInput = {name: '', description: '', instructions: '', mcp_servers: [], skills: [], enabled: true, expose_chat: true, tier: 'basic', share_tools: false, channel_safe: false, expose_api: false, api_slug: '', run_as_principal: '', run_prompt: '', run_timeout_seconds: 1800, peers: [], model_name: '', expose_invoke: false, expose_joule: false, result_schema: null, invoke_limits: null};
-/** The tab a refused field is on. */
-const TAB: Record<string, string> = {name: 'general', description: 'general', instructions: 'general', model_name: 'general', mcp_servers: 'tools', skills: 'skills', peers: 'skills', tier: 'access', expose_chat: 'access', share_tools: 'access', channel_safe: 'access', expose_joule: 'access', deep: 'deep', max_subagents: 'deep', subagent_max_depth: 'deep'};
+/** The sections of the configuration, in their order on the page. */
+const PARTS = {general: 'Basics', instructions: 'Instructions', tools: 'Tools', skills: 'Skills and peers', access: 'Access', automation: 'Automation', deep: 'Deep work'};
+/** The section a refused field is in. */
+const TAB: Record<string, string> = {name: 'general', description: 'general', instructions: 'instructions', model_name: 'general', mcp_servers: 'tools', skills: 'skills', peers: 'skills', tier: 'access', expose_chat: 'access', share_tools: 'access', channel_safe: 'access', expose_joule: 'access', deep: 'deep', max_subagents: 'deep', subagent_max_depth: 'deep'};
+/** Who can call an agent, as short labels. */
+const reachOf = (a: AgentInput): {text: string; variant: string}[] => ([
+  [a.tier === 'advanced', 'Advanced', 'outline'], [a.expose_chat, 'Chat', 'secondary'], [a.expose_api, 'Run endpoint', 'secondary'], [a.expose_invoke, 'Invoke API', 'secondary'],
+  [a.expose_joule, 'Joule', 'secondary'], [a.share_tools, 'Shares tools', 'outline'], [a.channel_safe, 'Safe for channels', 'outline']
+] as [boolean, string, string][]).filter(([on]) => on).map(([, text, variant]) => ({text, variant}));
 const copy = <T>(value: T): T => JSON.parse(JSON.stringify(value)) as T;
 
 /** @namespace agent.console.controller */
@@ -25,13 +32,17 @@ export default class Agent extends FormPage {
   private serverStored: Record<string, any> = {};
 
   onInit(): void {
-    this.start({id: 0, title: '', notice: '', tab: 'general', agent: {...EMPTY, deep: {...DEEP_DEFAULTS}}, stored: null, errors: {}, invoke: {}, models: [], skills: [], peers: [], servers: [], activity: {runs: [], used: '', signins: []},
+    this.start({id: 0, title: '', notice: '', tab: 'overview', fresh: false, large: false, reveal: {run: false, invoke: false}, sections: Object.entries(PARTS).map(([id, label]) => ({target: this.createId(`part-${id}`), label})), overview: {tools: [], skills: [], peers: [], reach: [], model: ''}, agent: {...EMPTY, deep: {...DEEP_DEFAULTS}}, stored: null, errors: {}, invoke: {}, models: [], skills: [], peers: [], servers: [], activity: {runs: [], used: '', signins: []},
       server: {open: false, index: -1, type: REMOTE, types: typeOptions(this.text), modes: [], fields: []}});
-    this.onRoute(['agent'], args => void this.read(args.id, args['?query']?.from));
+    this.onRoute(['agent', 'agents'], args => {
+      this.set('/server/open', false); this.set('/large', false); // A dialog closes with the agent it belongs to.
+      if (args.id) void this.read(args.id, args['?query']?.from); else this.version++;
+    });
   }
 
   private read(id: string, from?: string): Promise<void> {
-    this.set('/tab', 'general'); this.set('/errors', {}); this.set('/notice', '');
+    this.set('/fresh', id === 'new'); this.set('/tab', id === 'new' ? 'config' : 'overview'); this.set('/errors', {}); this.set('/notice', '');
+    this.set('/id', 0); this.set('/title', ''); this.set('/stored', null); this.set('/reveal', {run: false, invoke: false}); this.getView()!.getDomRef()?.scrollTo(0, 0);
     return this.load(async current => {
       const source = id === 'new' ? from : id, s = this.service();
       const [agent, agents, skills, models, services, queries] = await Promise.all([
@@ -63,7 +74,7 @@ export default class Agent extends FormPage {
       ...all.map(x => ({name: x.name, description: x.description, on: chosen.includes(x.name)})),
       ...chosen.filter(n => !all.some(x => x.name === n)).map(n => ({name: n, description: 'Not found any more. Untick it to remove it.', on: true}))].sort((a, b) => a.name.localeCompare(b.name));
     this.set('/skills', choices(skills, agent.skills)); this.set('/peers', choices(this.others, agent.peers));
-    this.showServers(); this.keep(this.form());
+    this.showServers(); this.keep(this.form()); this.summary();
   }
   private showServers(errors: Record<number, string> = {}): void {
     this.set('/servers', (this.get('/agent/mcp_servers') as McpServer[]).map((s, i) => ({...serverView(s, this.text), error: errors[i] || ''})));
@@ -77,7 +88,14 @@ export default class Agent extends FormPage {
     };
     return {agent: this.get('/agent'), invoke: this.get('/invoke'), skills: on('/skills', this.get('/stored/skills') || []), peers: on('/peers', this.get('/stored/peers') || [])};
   }
-  onEdit(): void { setTimeout(() => this.compare(this.form())); }
+  onEdit(): void { setTimeout(() => { this.compare(this.form()); this.summary(); }); }
+  /** The overview: what the form holds now, to read. */
+  private summary(): void {
+    const chosen = (path: string) => (this.get(path) as {name: string; description: string; on: boolean}[]).filter(x => x.on).map(x => ({title: x.name, detail: x.description}));
+    const model = (this.get('/models') as {key: string; text: string}[]).find(m => m.key === this.get('/agent/model_name'));
+    this.set('/overview', {tools: (this.get('/servers') as {title: string; icon: string; may: string}[]).map(t => ({title: t.title, icon: t.icon, detail: t.may ? `May: ${t.may}` : ''})),
+      skills: chosen('/skills'), peers: chosen('/peers'), reach: reachOf(this.get('/agent')), model: model?.text || this.get('/agent/model_name')});
+  }
 
   private async readActivity(agent: AgentRow, current: () => boolean): Promise<void> {
     const s = this.service();
@@ -142,16 +160,25 @@ export default class Agent extends FormPage {
   }
 
   // ---------------------------------------------------------------- saving
-  private refuse(tab: string, text: string, errors: Record<string, string> = {}): void {
-    this.set('/tab', tab); this.set('/error', text); this.set('/errors', errors);
-    (this.byId('error') as any)?.getDomRef()?.scrollIntoView({block: 'nearest'});
+  private refuse(part: string, text: string, errors: Record<string, string> = {}): void {
+    this.set('/error', text); this.set('/errors', errors); this.lead(part);
+  }
+  /** Shows a section of the configuration: at the first field in it that is refused, else at its head. */
+  private lead(part: string): void {
+    this.set('/tab', 'config'); if (part === 'automation' && Object.keys(this.get('/errors')).length) this.set('/reveal', {run: true, invoke: true});
+    // Once the tab, the fields and their messages are drawn.
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      const id = String(this.createId(`part-${part}`)), field = Array.from(document.getElementById(id)?.querySelectorAll<HTMLElement>('cq-field') || []).find(f => (f as any).error && f.checkVisibility());
+      if (!field) { (this.byId('sections')?.getDomRef() as any)?.show(id); return; }
+      field.scrollIntoView({block: 'center'}); (field.firstElementChild as HTMLElement | null)?.focus({preventScroll: true});
+    }));
   }
   /** The body of the save, or nothing when the form cannot be sent. */
   private body(): AgentInput | undefined {
     const {agent, invoke, skills, peers} = copy(this.form());
     this.set('/errors', {}); this.set('/error', '');
     const missing = Object.fromEntries(([['name', 'Give the agent a name.'], ['description', 'Describe what the agent is for.'], ['instructions', 'Write instructions for the agent.']] as const).filter(([k]) => !agent[k].trim()));
-    if (Object.keys(missing).length) { this.refuse('general', Object.values(missing)[0], missing); return; }
+    if (Object.keys(missing).length) { this.refuse(TAB[Object.keys(missing)[0]], Object.values(missing)[0], missing); return; }
     const wrong = validators.validateServers(agent.mcp_servers), first = Object.values(wrong)[0];
     if (first) { this.showServers(wrong); this.refuse('tools', first); return; }
     const data = {...agent, skills, peers, run_timeout_seconds: Number(agent.run_timeout_seconds), deep: {...agent.deep, max_subagents: Number(agent.deep.max_subagents), subagent_max_depth: Number(agent.deep.subagent_max_depth)}} as AgentInput;
@@ -196,16 +223,37 @@ export default class Agent extends FormPage {
     try {
       const saved = await this.service().upsertAgent(body, id || undefined);
       this.outcome(`${saved.name} saved`, saved);
-      this.set('/id', saved.id); this.set('/notice', ''); this.fill(saved);
+      this.set('/id', saved.id); this.set('/fresh', false); this.set('/notice', ''); this.fill(saved); this.component().agentsChanged();
       if (!id) this.navTo('agent', {id: saved.id}, true);
     } catch (e) {
       const fields = e instanceof AdminError ? e.fieldErrors : {}, key = Object.keys(fields)[0]?.split(/[.[]/)[0];
       this.report(e);
-      if (key) { this.set('/tab', TAB[key] || 'automation'); this.set('/errors', fields); }
+      if (key) { this.set('/errors', fields); this.lead(TAB[key] || 'automation'); }
     } finally { this.set('/saving', false); }
   }
 
   onTab(event: Event): void { this.set('/tab', this.value(event)); }
+  onPart(event: Event): void { this.lead((event.getSource() as any).data('at')); }
+  onLarge(): void { this.set('/large', !this.get('/large')); }
+  onDiscard(): void {
+    this.ask({title: 'Discard changes?', message: 'The agent goes back to what is saved.', action: 'Discard', destructive: true,
+      go: () => { this.set('/errors', {}); this.set('/error', ''); this.fill(copy(this.get('/stored'))); }});
+  }
+  onFull(): void { const app = this.component().app(); app.setProperty('/desk/full', !app.getProperty('/desk/full')); }
+  onMore(event: Event): void {
+    const id = this.get('/id'), name = this.get('/title');
+    switch (this.value(event)) {
+      case 'run': return void this.onRun();
+      case 'copy': return this.navTo('agent', {id: 'new', '?query': {from: String(id)}});
+      case 'delete': this.ask({title: `Delete ${name}?`, message: 'The agent and its settings are removed. Its past runs stay.', action: 'Delete', destructive: true, go: () => void this.remove(id, name)});
+    }
+  }
+  private async remove(id: number, name: string): Promise<void> {
+    try {
+      this.outcome(`${name} deleted`, await this.service().deleteAgent(id));
+      this.component().discard(); this.component().agentsChanged(); this.navTo('agents', {}, true);
+    } catch (e) { this.report(e); }
+  }
   onBack(): void { this.navTo('agents'); }
   async onMe(): Promise<void> {
     try { this.set('/agent/run_as_principal', (await this.service().whoami()).principal); this.onEdit(); } catch (e) { this.report(e); }

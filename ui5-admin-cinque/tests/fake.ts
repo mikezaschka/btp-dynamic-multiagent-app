@@ -7,9 +7,20 @@ export const small = (page: Page) => page.viewportSize()!.width <= 832;
 export const button = (page: Page, name: string | RegExp) => page.getByRole('button', {name, exact: typeof name === 'string'});
 export const box = (page: Page, name: string) => page.getByRole('textbox', {name, exact: true});
 export async function noOverflow(page: Page) {
-  expect(await page.evaluate(() => { const p = document.querySelector('.csPages')!; return [document.documentElement.scrollWidth <= innerWidth, p.scrollWidth <= p.clientWidth]; })).toEqual([true, true]);
+  // A column that is closed is not looked at, and one that slides is waited for.
+  await expect.poll(() => page.evaluate(() => { const p = document.querySelector('.csPages')!; return [document.documentElement, p, ...document.querySelectorAll('.csList, .csDesk')].filter(e => e.checkVisibility({visibilityProperty: true}) && e.scrollWidth > e.clientWidth).map(e => `${e.className} ${e.scrollWidth}/${e.clientWidth}`); })).toEqual([]);
 }
 /** Dialogs and headings are elements: their role is not in the light DOM. */
+/** Goes to a section of the configuration of the agent, or to its overview. */
+export async function part(page: Page, name: string) {
+  const config = page.getByRole('tab', {name: 'Configuration'}), entry = page.locator('cq-anchor-nav').getByRole('button', {name, exact: true});
+  if (name === 'Overview') return page.getByRole('tab', {name}).click();
+  await expect(config.or(entry).first()).toBeVisible(); // A new agent has the sections only.
+  if (await config.isVisible()) await config.click();
+  await entry.click(); await expect(entry).toHaveAttribute('aria-current', 'true');
+}
+/** Goes back to the list of agents, which stands beside the agent where there is room. */
+export async function toList(page: Page) { const back = button(page, 'Back to agents'); if (await back.isVisible()) await back.click(); }
 export const dialog = (page: Page) => page.locator('cq-dialog[open]');
 export const question = (page: Page) => page.locator('cq-alert-dialog[open]');
 export const heading = (page: Page, text: string) => page.locator('cq-heading').filter({hasText: new RegExp(`^${text}$`), visible: true});

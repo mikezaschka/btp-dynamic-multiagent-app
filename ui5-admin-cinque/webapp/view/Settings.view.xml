@@ -20,7 +20,7 @@
 			</cq:footer>
 		</cq:Sidebar>
 		<cq:Stack gap="0" class="csSetMain">
-		<cq:Alert id="error" variant="destructive" icon="alert-circle" text="{/error}" dismissible="true" visible="{= !!${/error} }" close=".onDismissError" class="csPre csSetError" />
+		<cq:Alert id="error" variant="destructive" icon="alert-circle" dismissible="true" visible="{= !!${/error} }" close=".onDismissError" class="csSetError"><cq:Text text="{/error}" class="csPre" /></cq:Alert>
 		<cq:Stack gap="0" id="pane" class="csSetPane">
 			<!-- On a phone in place of the list. -->
 			<cq:Select id="section" value="{/tab}" accessibleName="Section" class="csSetPick" content="{path: '/sections', templateShareable: false}"><cq:SelectOption value="{key}" text="{text}" /></cq:Select>

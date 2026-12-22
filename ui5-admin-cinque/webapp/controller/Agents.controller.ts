@@ -3,50 +3,69 @@ import Base from './Base';
 import { serverView } from '../model/server';
 import type { Agent } from '../shared/service/types';
 
-/** Who can call an agent, as short labels. */
-export function reachOf(a: Agent): {text: string; variant: string}[] {
-  return [
-    a.tier === 'advanced' && {text: 'Advanced', variant: 'default'}, a.expose_chat && {text: 'Chat', variant: 'secondary'}, a.expose_api && {text: 'Run endpoint', variant: 'secondary'},
-    a.expose_invoke && {text: 'Invoke API', variant: 'secondary'}, a.expose_joule && {text: 'Joule', variant: 'secondary'},
-    a.share_tools && {text: 'Shares tools', variant: 'outline'}, a.channel_safe && {text: 'Safe for channels', variant: 'outline'}
-  ].filter(Boolean) as {text: string; variant: string}[];
-}
+/** Under this width of the place the list and the agent stand one after the other. */
+const SIDE_BY_SIDE = 800;
 
-/** @namespace agent.console.controller */
+/**
+ * The agents: the list, and beside it the agent that is open (the view Agent).
+ * Both addresses lead here, so the list stays as it is while agents are opened.
+ *
+ * @namespace agent.console.controller
+ */
 export default class Agents extends Base {
   private agents: Agent[] = [];
-  onInit(): void { this.start({rows: [], total: 0, query: '', filter: 'all'}); this.onRoute(['agents'], () => void this.read()); }
+  /** True while an address of this place is open. */
+  private here = false;
+  private room?: ResizeObserver;
 
-  private read(): Promise<void> {
+  onInit(): void {
+    this.start({groups: [], total: 0, query: '', filter: 'all'});
+    this.onRoute(['agents', 'agent'], args => {
+      const open = String(args.id || ''), inside = this.here; this.here = true;
+      this.component().app().setProperty('/desk/open', open);
+      if (!open) this.component().app().setProperty('/desk/full', false);
+      // Read when the reader comes from somewhere else: moving from agent to agent leaves the list alone.
+      if (!inside) void this.read();
+    });
+    this.router().attachRouteMatched((event: Event) => { if (!['agents', 'agent'].includes(event.getParameter('name' as never))) this.here = false; });
+    for (const part of ['wide', 'full', 'open']) this.component().app().bindProperty(`/desk/${part}`).attachChange(() => this.arrange());
+    this.component().agentsChanged = () => void this.read(true);
+  }
+  /**
+   * Which columns are in view. Set at the element itself: drawing the columns
+   * again takes the view in them out of the page for a moment, and with it the
+   * focus and how far it was scrolled.
+   */
+  private arrange(): void {
+    const {wide, full, open} = this.component().app().getProperty('/desk'), columns = this.byId('columns') as any;
+    const layout = wide ? (full ? 'second-full' : 'two') : open ? 'second-full' : 'one', dom = columns.getDomRef();
+    columns.setProperty('layout', layout, true); if (dom) dom.layout = layout;
+  }
+  onAfterRendering(): void {
+    const place = this.byId('columns')!.getDomRef()!;
+    const measure = () => { if (place.clientWidth) this.component().app().setProperty('/desk/wide', place.clientWidth >= SIDE_BY_SIDE); };
+    this.room?.disconnect(); this.room = new ResizeObserver(measure); this.room.observe(place); measure(); this.arrange();
+  }
+  onExit(): void { this.room?.disconnect(); }
+
+  private read(quiet = false): Promise<void> {
     return this.load(async current => {
       const agents = await this.service().listAgents();
       if (current()) { this.agents = agents; this.show(); }
-    }, this.agents.length > 0);
+    }, quiet);
   }
   private show(): void {
     const q = String(this.get('/query')).trim().toLowerCase(), filter = this.get('/filter');
-    const rows = this.agents.map(a => ({...a, tools: a.mcp_servers.map(s => serverView(s, this.text).title).join(', '), reach: reachOf(a), model: a.model_name || 'Default', canRun: a.enabled && a.expose_api}))
+    const rows = this.agents
       .filter(a => filter === 'on' ? a.enabled : filter === 'off' ? !a.enabled : filter === 'chat' ? a.expose_chat : filter === 'api' ? a.expose_api : true)
-      .filter(a => !q || `${a.name} ${a.description} ${a.tools}`.toLowerCase().includes(q))
+      .filter(a => !q || `${a.name} ${a.description} ${a.mcp_servers.map(s => serverView(s, this.text).title).join(' ')}`.toLowerCase().includes(q))
       .sort((a, b) => a.name.localeCompare(b.name));
-    this.set('/total', this.agents.length); this.set('/rows', rows);
+    const groups = [['Enabled', rows.filter(a => a.enabled)], ['Disabled', rows.filter(a => !a.enabled)]] as [string, Agent[]][];
+    this.set('/total', this.agents.length);
+    this.set('/groups', groups.filter(([, r]) => r.length).map(([name, r]) => ({name, count: r.length, rows: r})));
   }
   onFilter(event: Event): void {
     this.set((event.getSource() as any).getId().endsWith('search') ? '/query' : '/filter', this.value(event)); this.show();
   }
   onCreate(): void { this.navTo('agent', {id: 'new'}); }
-  async onRowMenu(event: Event): Promise<void> {
-    const agent = this.row(event) as Agent;
-    switch (this.value(event)) {
-      case 'copy': return this.navTo('agent', {id: 'new', '?query': {from: String(agent.id)}});
-      case 'run':
-        try { const {run_id} = await this.service().runNow(agent.id); this.navTo('run', {id: run_id}); } catch (e) { this.report(e); }
-        return;
-      case 'delete':
-        this.ask({title: `Delete ${agent.name}?`, message: 'The agent and its settings are removed. Its past runs stay.', action: 'Delete', destructive: true, go: () => void this.remove(agent)});
-    }
-  }
-  private async remove(agent: Agent): Promise<void> {
-    try { this.outcome(`${agent.name} deleted`, await this.service().deleteAgent(agent.id)); await this.read(); } catch (e) { this.report(e); }
-  }
 }

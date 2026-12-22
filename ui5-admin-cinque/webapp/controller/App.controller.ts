@@ -30,11 +30,22 @@ export default class App extends Controller {
     c.closeSettings = () => { if (c.app().getProperty('/settings/open')) { c.app().setProperty('/settings/open', false); void this.leaveSettings(); } };
     // What says so stands on the page under them.
     for (const end of ['/expired', '/denied']) c.app().bindProperty(end).attachChange(() => c.closeSettings());
+    this.keepPage();
     router.initialize();
     c.app().bindProperty('/folded').attachChange(() => { try { localStorage.setItem('console-folded', String(c.app().getProperty('/folded'))); } catch { /* A private window keeps nothing. */ } });
     c.service.whoami().then(me => c.app().setProperty('/principal', me.label || me.principal), e => this.refused(e));
     void this.poll();
     this.beat = new Beat(() => this.poll());
+  }
+  /**
+   * The router takes every page out and puts it in again with each address. A
+   * page that is there already stays: moved, it would lose the focus and how
+   * far it was scrolled, as the list of agents when another one is opened.
+   */
+  private keepPage(): void {
+    const pages = this.byId('pages') as any, add = pages.addContent.bind(pages), clear = pages.removeAllContent.bind(pages);
+    pages.removeAllContent = () => [];
+    pages.addContent = (page: Control) => { if (pages.getContent()[0] !== page) { clear(); add(page); } return pages; };
   }
   onAfterRendering(): void { this.mark(); }
   /** Says on the entry of the open page that it is the one, for the looks (theme/looks.css). */

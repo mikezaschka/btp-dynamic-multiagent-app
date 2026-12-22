@@ -60,7 +60,7 @@
         {
           "name": "agent",
           "pattern": "agents/{id}:?query:",
-          "target": "agent"
+          "target": "agents"
         },
         {
           "name": "skills",
@@ -128,11 +128,6 @@
           "type": "View",
           "id": "agents",
           "name": "Agents"
-        },
-        "agent": {
-          "type": "View",
-          "id": "agent",
-          "name": "Agent"
         },
         "skills": {
           "type": "View",

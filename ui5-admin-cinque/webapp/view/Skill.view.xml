@@ -5,7 +5,7 @@
 			<cq:Heading level="1" size="3" lines="1" text="{= ${/id} ? ${/title} : 'New skill' }" class="csGrow" />
 			<cq:Button id="save" text="{= ${/saving} ? 'Saving…' : 'Save' }" enabled="{= !${/loading} &amp;&amp; !${/saving} }" click=".onSave" />
 		</cq:Stack>
-		<cq:Alert variant="destructive" icon="alert-circle" text="{/error}" dismissible="true" visible="{= !!${/error} }" close=".onDismissError" class="csPre" />
+		<cq:Alert variant="destructive" icon="alert-circle" dismissible="true" visible="{= !!${/error} }" close=".onDismissError"><cq:Text text="{/error}" class="csPre" /></cq:Alert>
 		<cq:Skeleton class="csSkeleton" visible="{/loading}" />
 		<cq:Stack gap="4" class="csForm csFormWide" visible="{= !${/loading} }">
 			<cq:Field label="Name" required="true" error="{/nameError}"><cq:Input id="name" value="{/skill/name}" required="true" input=".onEdit" class="csFull" /></cq:Field>

@@ -131,6 +131,9 @@ body {
 	white-space: pre-line;
 	overflow-wrap: anywhere;
 }
+.csServer::part(description) {
+	overflow-wrap: anywhere;
+}
 /* What a model wrote or a system answered: its lines are kept. */
 .csPlain {
 	white-space: pre-wrap;
@@ -191,6 +194,183 @@ cq-table-cell > cq-text {
 }
 .csPrice .csGrow {
 	flex: 1 1 14rem;
+}
+
+/* ---------- A list and what is open beside it ---------- */
+
+.csList {
+	padding: 0 0.75rem 2rem;
+}
+.csListHead {
+	position: sticky;
+	top: 0;
+	z-index: 5;
+	margin: 0 -0.75rem;
+	/* Its title is level with the one of the agent. */
+	padding: 0.625rem 1.25rem 0.75rem;
+	background: var(--cs-ground);
+}
+.csListFilter {
+	flex: none;
+	width: 8.5rem;
+}
+.csListGroup {
+	padding: 0 0.75rem;
+}
+.csEntry::part(heading),
+.csEntry::part(description) {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+.csEntryMark {
+	color: var(--cs-quiet);
+}
+.csNone {
+	margin: auto;
+}
+/* It scrolls itself, and what is in it can ask for its size. */
+.csDesk {
+	/* The header of the frame is not over what scrolls here. */
+	--cq-sticky-top: 0px;
+	overflow: auto;
+	container-type: size;
+}
+.csTitle {
+	min-width: 0;
+}
+/* The page of an agent: the header stays, the tabs go, and the sections stay under the header. */
+.csAgent {
+	--cs-head: 3.5rem;
+	min-height: 100%;
+	--cq-color-background: var(--cs-ground);
+}
+.csAgent::part(header) {
+	flex-wrap: nowrap;
+	height: var(--cs-head);
+	padding: 0 1.25rem 0 2rem;
+}
+.csAgent::part(body) {
+	gap: 0;
+	padding: 0;
+}
+.csAgent::part(footer) {
+	padding: 0.75rem 2rem;
+	animation: csFoot 0.18s ease-out;
+}
+@keyframes csFoot {
+	from {
+		transform: translateY(100%);
+	}
+}
+@media (prefers-reduced-motion: reduce) {
+	.csAgent::part(footer) {
+		animation: none;
+	}
+}
+.csAgentNote {
+	width: auto;
+	margin: 1.25rem 2rem 0;
+}
+.csFootNote {
+	flex: 1 0 100%;
+}
+.csAgentTabs::part(header) {
+	box-sizing: border-box;
+	padding: 1.25rem 2rem 0;
+}
+/* A new agent has nothing to read yet: one tab is none. */
+.csAgentTabs:not(:has(> cq-tab[value="overview"]))::part(header) {
+	display: none;
+}
+.csAgentTabs > cq-tab {
+	padding: 0;
+}
+.csAgentTabs > cq-tab > .csForm {
+	padding: 1.25rem 2rem 2rem;
+	max-width: 60rem;
+}
+.csSections {
+	position: sticky;
+	top: var(--cs-head);
+	z-index: 2;
+	padding: 0.5rem 1.25rem 0;
+	border-bottom: 1px solid var(--cs-line);
+	background: var(--cs-ground);
+}
+.csCards {
+	max-width: 60rem;
+	margin: 0 auto;
+	padding: 1.5rem 2rem 3rem;
+}
+/* What a switch opens, set in under it. */
+.csDepends {
+	padding-inline-start: 2.75rem;
+}
+/* A long text scrolls in its box, so that the sections after it stay near. */
+.csInstructions {
+	height: 24rem;
+}
+.csInstructions::part(field),
+.csInstructions::part(input),
+.csLarge cq-textarea::part(field),
+.csLarge cq-textarea::part(input) {
+	height: 100%;
+	max-height: none;
+	field-sizing: fixed;
+	resize: none;
+}
+.csLarge cq-textarea {
+	flex: 1;
+	min-height: 0;
+	height: 100%;
+}
+.csLead {
+	padding-bottom: 1rem;
+}
+.csFact {
+	padding: 0.875rem 0;
+	border-top: 1px solid var(--cs-line);
+}
+.csFactName {
+	flex: none;
+	width: 8rem;
+}
+.csFactItem {
+	--cq-item-align: start;
+}
+.csFactItem::part(base) {
+	padding: 0;
+}
+.csFactItem::part(description) {
+	display: -webkit-box;
+	overflow: hidden;
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: 2;
+}
+.csFactItem + .csFactItem {
+	margin-top: 0.5rem;
+}
+/* As high as the line it stands beside. */
+.csPart {
+	margin-block: -0.375rem;
+}
+/* The facts stand under their names. */
+@container (max-width: 34rem) {
+	.csFact {
+		flex-wrap: wrap;
+		row-gap: 0.375rem;
+	}
+	.csFactName {
+		flex: 1;
+	}
+	.csFact > .csGrow {
+		order: 3;
+		flex: 1 0 100%;
+	}
+}
+:root:not([data-look="fiori"]) .csEntry {
+	--cq-item-selected-background: color-mix(in oklab, var(--cq-color-primary) 12%, var(--cs-ground));
 }
 
 /* ---------- The settings: a dialog with sections ---------- */
@@ -373,7 +553,42 @@ cq-table-cell > cq-text {
 [data-look="fiori"] .csSticky {
 	top: 0;
 }
+[data-look="fiori"] .csAgent {
+	--cq-color-background: var(--sapObjectHeader_Background);
+}
+[data-look="fiori"] .csSections {
+	background: var(--sapObjectHeader_Background);
+}
+[data-look="fiori"] .csAgentTabs::part(header) {
+	background: var(--sapObjectHeader_Background);
+}
+[data-look="fiori"] .csAgent::part(body) {
+	--cq-color-background: var(--sapBackgroundColor);
+	background: var(--sapBackgroundColor);
+}
+[data-look="fiori"] .csListHead {
+	background: var(--sapBackgroundColor);
+}
 @media (max-width: 52rem) {
+	.csAgent::part(header) {
+		gap: 0.5rem;
+		padding: 0 1rem 0 0.5rem;
+	}
+	.csAgent::part(footer),
+	.csAgentTabs::part(header),
+	.csAgentTabs > cq-tab > .csForm,
+	.csCards {
+		padding-inline: 1rem;
+	}
+	.csSections {
+		padding-inline: 0.25rem;
+	}
+	.csAgentNote {
+		margin-inline: 1rem;
+	}
+	.csDepends {
+		padding-inline-start: 0;
+	}
 	[data-look="fiori"] .csHead {
 		margin: 0 -1rem;
 		padding: 0 1rem;

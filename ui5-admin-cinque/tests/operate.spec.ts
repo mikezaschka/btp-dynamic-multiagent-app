@@ -1,6 +1,6 @@
 import {writeFileSync} from 'node:fs';
 import {test, expect, type Page} from '@playwright/test';
-import {account, agent, box, button, choose, dialog, fake, heading, noOverflow, openSide, question, shot, small} from './fake';
+import {account, agent, box, button, choose, dialog, fake, heading, noOverflow, openSide, question, shot, small, part} from './fake';
 
 test('runs are filtered, and one is read', async ({page}, info) => {
   await fake(page); await page.goto('index.html#/runs');
@@ -92,7 +92,7 @@ test('settings: a refused save says so and keeps what was typed', async ({page})
 });
 
 test('settings leave what is typed on the page beneath', async ({page}) => {
-  await fake(page); await page.goto('index.html#/agents/1'); await box(page, 'Description').fill('Changed here'); await openSide(page); await account(page).click();
+  await fake(page); await page.goto('index.html#/agents/1'); await part(page, 'Basics'); await box(page, 'Description').fill('Changed here'); await openSide(page); await account(page).click();
   await page.getByRole('menuitem', {name: 'Settings'}).click(); await expect(box(page, 'Instructions').last()).toBeVisible(); await expect(question(page)).toHaveCount(0);
   await page.keyboard.press('Escape'); await expect(dialog(page)).toHaveCount(0); await expect(box(page, 'Description')).toHaveValue('Changed here'); await expect(page).toHaveURL(/#\/agents\/1$/);
 });
@@ -160,7 +160,7 @@ test('an ended session and a missing role say so', async ({page}) => {
 test('a short phone: the save button stays in reach', async ({page}, info) => {
   test.skip(!small(page), 'phones only');
   await page.setViewportSize({width: 375, height: 560}); await fake(page); await page.goto('index.html#/agents/1');
-  await page.locator('.csPages').evaluate(e => { e.scrollTop = 900; });
+  await expect(page.getByText('Hands tasks to', {exact: true})).toBeVisible(); await part(page, 'Basics'); await box(page, 'Description').fill('Changed.'); await page.locator('.csDesk').evaluate(e => { e.scrollTop = 900; });
   await expect(button(page, 'Save')).toBeInViewport(); await noOverflow(page); await shot(page, 'short', info.project.name);
   expect(await heading(page, 'invoice-agent').count()).toBe(1);
 });

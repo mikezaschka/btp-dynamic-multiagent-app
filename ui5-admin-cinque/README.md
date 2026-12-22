@@ -43,8 +43,8 @@ at the end of `css/console.css` are the page frame of this application.
 
 | Page | What you do there |
 |---|---|
-| Agents | search, filter, create, duplicate, run, delete |
-| Agent | general, tools (MCP servers and every built-in), skills and peers, access, automation (run endpoint, invoke API), deep work, activity |
+| Agents | the list, grouped by enabled and disabled, with search and filter; the agent that is open stands beside it, or takes the full width. In a narrow window one after the other |
+| Agent | an overview to read, with recent runs and sign-ins, and the configuration on one page in sections: basics, instructions (also large), tools (MCP servers and every built-in), skills and peers, access, automation (run endpoint, invoke API), deep work. Save and Discard come with the first change; run, duplicate, delete |
 | Skills | create, edit, delete |
 | Workflows | steps on the main line, in branches and in the join, all step kinds, limits, run now |
 | Runs | runs of agents and workflows, their report, tokens and cost, decisions of approval and input steps |
@@ -56,7 +56,7 @@ Left to the SAPUI5 administration, which "Open the source editor" opens:
 - registering, describing and editing OData services and analytical queries
 - hints, links and the graph of the data catalogue
 - deploying an embedding model
-- the credential list across all agents (an agent's Activity tab shows its own)
+- the credential list across all agents (an agent's overview shows its own)
 
 ## Shared code
 
