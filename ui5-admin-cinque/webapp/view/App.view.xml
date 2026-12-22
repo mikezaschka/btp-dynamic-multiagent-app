@@ -29,20 +29,20 @@
 									</cq:start>
 								</cq:SidebarItem>
 							</cq:trigger>
-							<cq:MenuLabel id="userName" text="{app>/principal}" />
+							<cq:header>
+								<cq:Stack id="userHead" gap="3">
+									<cq:Stack id="userRow" direction="row" gap="3" alignItems="center">
+										<cq:Text id="userName" variant="muted" lines="1" text="{app>/principal}" class="csGrow" />
+										<cq:ThemeToggle id="modes" value="{app>/mode}" variant="group" system="true" accessibleName="Light or dark" change=".onMode" />
+									</cq:Stack>
+									<cq:OptionGroup id="looks" value="{app>/look}" accessibleName="Theme" change=".onLook" class="lookChoice">
+										<cq:Option id="looksEvergreen" value="evergreen" text="Evergreen" class="lookEvergreen" />
+										<cq:Option id="looksFiori" value="fiori" text="SAP Fiori" class="lookFiori" />
+										<cq:Option id="looksCinque" value="cinque" text="Cinque" class="lookCinque" />
+									</cq:OptionGroup>
+								</cq:Stack>
+							</cq:header>
 							<cq:MenuItem id="toSettings" value="settings" icon="settings" text="Settings" />
-							<cq:MenuSeparator id="settingsLine" />
-							<cq:MenuGroup id="lookGroup" label="Theme">
-								<cq:MenuItem id="lookEvergreen" value="look:evergreen" type="radio" name="look" checked="{= ${app>/look} === 'evergreen' }" text="Evergreen" />
-								<cq:MenuItem id="lookFiori" value="look:fiori" type="radio" name="look" checked="{= ${app>/look} === 'fiori' }" text="SAP Fiori" />
-								<cq:MenuItem id="lookCinque" value="look:cinque" type="radio" name="look" checked="{= ${app>/look} === 'cinque' }" text="Cinque" />
-							</cq:MenuGroup>
-							<cq:MenuGroup id="modeGroup" label="Appearance">
-								<cq:MenuItem id="modeLight" value="mode:light" icon="sun" type="radio" name="mode" checked="{= ${app>/mode} === 'light' }" text="Light" />
-								<cq:MenuItem id="modeDark" value="mode:dark" icon="moon" type="radio" name="mode" checked="{= ${app>/mode} === 'dark' }" text="Dark" />
-								<cq:MenuItem id="modeSystem" value="mode:system" icon="device-desktop" type="radio" name="mode" checked="{= ${app>/mode} === 'system' }" text="System" />
-							</cq:MenuGroup>
-							<cq:MenuSeparator id="userLine" />
 							<cq:MenuItem id="toWorkspace" value="open:/workspace/" icon="message-circle" text="Agent workspace" />
 							<cq:MenuItem id="toClassic" value="open:/admin" icon="external-link" text="Classic administration" />
 						</cq:Menu>

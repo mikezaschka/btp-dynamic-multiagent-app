@@ -47,11 +47,15 @@
 				<cq:Stack gap="1" class="csSetHead"><cq:Heading level="3" size="4" text="Appearance" /></cq:Stack>
 					<cq:Stack direction="row" gap="4" alignItems="center" class="csRow">
 						<cq:Stack gap="0" class="csGrow"><cq:Text text="Theme" /></cq:Stack>
-						<cq:Select id="look" value="{app>/look}" accessibleName="Theme" change=".onLook" class="csControl"><cq:SelectOption value="evergreen" text="Evergreen" /><cq:SelectOption value="fiori" text="SAP Fiori" /><cq:SelectOption value="cinque" text="Cinque" /></cq:Select>
+						<cq:OptionGroup id="look" value="{app>/look}" accessibleName="Theme" change=".onLook" class="lookChoice">
+							<cq:Option id="lookEvergreen" value="evergreen" text="Evergreen" class="lookEvergreen" />
+							<cq:Option id="lookFiori" value="fiori" text="SAP Fiori" class="lookFiori" />
+							<cq:Option id="lookCinque" value="cinque" text="Cinque" class="lookCinque" />
+						</cq:OptionGroup>
 					</cq:Stack>
 					<cq:Stack direction="row" gap="4" alignItems="center" class="csRow">
 						<cq:Stack gap="0" class="csGrow"><cq:Text text="Light or dark" /><cq:Text variant="muted" text="System follows the setting of your device. The agent workspace has the same." /></cq:Stack>
-						<cq:Select id="mode" value="{app>/mode}" accessibleName="Light or dark" change=".onMode" class="csControl"><cq:SelectOption value="light" text="Light" /><cq:SelectOption value="dark" text="Dark" /><cq:SelectOption value="system" text="System" /></cq:Select>
+						<cq:ThemeToggle id="mode" value="{app>/mode}" variant="group" system="true" accessibleName="Light or dark" change=".onMode" />
 					</cq:Stack>
 			</cq:Stack>
 			<cq:Stack id="modelsSection" gap="0" visible="{= !${/loading} &amp;&amp; ${/tab} === 'models' }">

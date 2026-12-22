@@ -107,10 +107,10 @@ export default class App extends Controller {
   onMenu(event: Event): void {
     const source = event.getSource() as any, value = String(source.getValue());
     if (value === 'settings') void this.openSettings();
-    else if (value.startsWith('mode:')) this.component().applyMode(value.slice(5) as Mode);
-    else if (value.startsWith('look:')) this.component().setLook(value.slice(5) as Look);
     else if (value.startsWith('open:')) window.open(value.slice(5), '_blank', 'noopener');
   }
+  onLook(event: Event): void { this.component().setLook((event.getSource() as any).getValue() as Look); }
+  onMode(event: Event): void { this.component().applyMode((event.getSource() as any).getValue() as Mode); }
   onYes(): void { this.component().answer(true); }
   onNo(): void { this.component().answer(false); }
   onReload(): void { this.component().discard(); window.location.reload(); }

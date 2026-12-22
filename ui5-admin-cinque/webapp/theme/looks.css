@@ -108,3 +108,87 @@
 	height: 100dvh;
 	border-radius: 0;
 }
+
+/* ---------- The choice of a look ---------- */
+
+/*
+ * Three small pictures of a page: panel, entry, title, card. The colours are
+ * written out, since a picture shows a look that is not the one that is on.
+ */
+.lookChoice::part(list) {
+	display: flex;
+	flex-wrap: nowrap;
+	gap: 0.75rem;
+}
+.lookChoice > cq-option {
+	--look-side: #fafafa;
+	--look-page: #ffffff;
+	--look-mark: #18181b;
+	--look-line: #d9d9de;
+	--look-round: 0.375rem;
+	flex: none;
+}
+[data-mode="dark"] .lookChoice > cq-option {
+	--look-side: #1c1c1f;
+	--look-page: #0c0c0e;
+	--look-mark: #f4f4f5;
+	--look-line: #3a3a40;
+}
+.lookChoice.lookChoice > .lookEvergreen {
+	--look-side: #0e2a1f;
+	--look-page: light-dark(#f3f5ef, #0b110e);
+	--look-mark: #c6f24e;
+	--look-line: light-dark(#cfd6c6, #33443b);
+	--look-round: 0.75rem;
+}
+.lookChoice.lookChoice > .lookFiori {
+	--look-side: light-dark(#ffffff, #1d232a);
+	--look-page: light-dark(#e6eaef, #12171c);
+	--look-mark: light-dark(#0070f2, #4db1ff);
+	--look-line: light-dark(#b9c3ce, #46525f);
+	--look-round: 0.5rem;
+}
+.lookChoice > cq-option::part(base) {
+	flex-direction: column;
+	gap: 0.375rem;
+	width: 5.5rem;
+	padding: 0.1875rem;
+	color: var(--cq-color-foreground);
+	font-size: var(--cq-font-size-sm);
+	white-space: nowrap;
+}
+.lookChoice > cq-option::part(base)::before {
+	content: "";
+	width: 100%;
+	height: 3.25rem;
+	box-sizing: border-box;
+	border: 1px solid var(--cq-color-border);
+	border-radius: var(--look-round);
+	background:
+		linear-gradient(var(--look-mark), var(--look-mark)) 0.3125rem 0.5rem / 20% 0.3125rem,
+		linear-gradient(var(--look-line), var(--look-line)) 0.3125rem 1.125rem / 16% 0.1875rem,
+		linear-gradient(var(--look-line), var(--look-line)) 0.3125rem 1.625rem / 18% 0.1875rem,
+		linear-gradient(var(--look-side), var(--look-side)) 0 0 / 32% 100%,
+		linear-gradient(var(--look-mark), var(--look-mark)) calc(100% - 0.375rem) 0.5rem / 18% 0.3125rem,
+		linear-gradient(var(--look-line), var(--look-line)) 58% 0.5rem / 22% 0.3125rem,
+		linear-gradient(var(--look-line), var(--look-line)) calc(100% - 0.375rem) 1.25rem / 56% 0.1875rem,
+		linear-gradient(var(--look-line), var(--look-line)) calc(100% - 0.375rem) 1.75rem / 56% 0.1875rem,
+		linear-gradient(var(--look-line), var(--look-line)) calc(100% - 0.375rem) 2.25rem / 56% 0.1875rem,
+		var(--look-page);
+	background-repeat: no-repeat;
+}
+.lookChoice > cq-option:hover::part(base)::before {
+	border-color: var(--cq-color-muted-foreground);
+}
+/* The one that is on: the document says which. */
+[data-look="evergreen"] .lookEvergreen::part(base)::before,
+[data-look="fiori"] .lookFiori::part(base)::before,
+[data-look="cinque"] .lookCinque::part(base)::before {
+	border-color: transparent;
+	outline: 2px solid var(--cq-color-ring);
+}
+[data-look="evergreen"] .lookEvergreen::part(base),
+[data-look="fiori"] .lookFiori::part(base),
+[data-look="cinque"] .lookCinque::part(base) {
+	font-weight: 600;
+}

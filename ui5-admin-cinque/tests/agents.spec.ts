@@ -155,8 +155,18 @@ test('the places are reached on every size, in dark too', async ({page}, info) =
   await fake(page); await page.goto('index.html');
   await openSide(page); await page.locator('cq-sidebar').getByText('Workflows').click();
   await expect(heading(page, 'Workflows')).toBeVisible();
-  await openSide(page); await account(page).click(); await page.getByRole('menuitemradio', {name: 'Dark'}).click();
+  await openSide(page); await account(page).click(); await page.locator('cq-menu').getByRole('radio', {name: 'Dark'}).click();
   await expect(page.locator('html')).toHaveAttribute('data-mode', 'dark'); await page.keyboard.press('Escape'); await shot(page, 'dark', info.project.name);
+});
+
+test('the look and the mode are chosen in the user menu, which stays open', async ({page}, info) => {
+  await page.emulateMedia({colorScheme: 'dark'}); await fake(page); await page.goto('index.html'); await openSide(page); await account(page).click();
+  const menu = page.locator('cq-menu').filter({has: page.locator('cq-theme-toggle')}), root = page.locator('html'), pick = (name: string) => menu.getByRole('radio', {name}).click();
+  await pick('Light'); await expect(root).toHaveAttribute('data-mode', 'light'); await pick('SAP Fiori'); await expect(root).toHaveAttribute('data-look', 'fiori'); await expect(root).toHaveAttribute('data-mode', 'light');
+  await pick('Dark'); await expect(root).toHaveAttribute('data-mode', 'dark'); await pick('Cinque'); await pick('Light'); await pick('System'); await expect(root).toHaveAttribute('data-mode', 'dark');
+  await expect(menu.getByRole('radio', {name: 'System'})).toBeChecked(); await expect(menu.getByRole('radio', {name: 'Cinque'})).toBeChecked(); await shot(page, 'menu', info.project.name);
+  await page.emulateMedia({colorScheme: 'light'}); await expect(root).toHaveAttribute('data-mode', 'light'); await page.reload();
+  await expect(root).toHaveAttribute('data-look', 'cinque'); expect(await page.evaluate(() => localStorage.getItem('workspace-mode'))).toBe('system');
 });
 
 test('a save keeps the order of the skills', async ({page}) => {
@@ -201,7 +211,7 @@ test('account and finished runs stand at the foot of the sidebar, on every size'
   const side = (await page.locator('cq-sidebar').boundingBox())!, u = (await user.boundingBox())!, b = (await bell.boundingBox())!;
   expect(u.x + u.width).toBeLessThanOrEqual(b.x); // The name is cut, it does not run under the bell.
   expect(b.x + b.width).toBeLessThanOrEqual(side.x + side.width); expect(u.y).toBeGreaterThan(page.viewportSize()!.height - 70);
-  await user.click(); await expect(page.getByRole('menuitemradio', {name: 'Dark'})).toBeInViewport({ratio: 1}); await shot(page, 'foot', info.project.name);
+  await user.click(); await expect(page.locator('cq-menu').getByRole('radio', {name: 'Dark'})).toBeInViewport({ratio: 1}); await shot(page, 'foot', info.project.name);
   await page.keyboard.press('Escape'); await expect(user).toBeFocused();
   await bell.click(); const list = page.locator('.csBellList'); await expect(list).toBeInViewport({ratio: 1}); await expect(list).toContainText(/ago|now|yesterday/);
   await page.keyboard.press('Escape'); await expect(bell).toBeFocused();
@@ -213,7 +223,7 @@ test('the sidebar folds with the button beside the name, and stays folded', asyn
   const side = page.locator('cq-sidebar'), width = async () => (await side.boundingBox())!.width, fold = side.getByRole('button', {name: /sidebar/i});
   await expect(side.getByText('Agent console')).toBeVisible(); await fold.click(); await expect.poll(width).toBeLessThan(60);
   await shot(page, 'folded', info.project.name);
-  await account(page).click(); await expect(page.getByRole('menuitemradio', {name: 'Dark'})).toBeInViewport({ratio: 1}); await page.keyboard.press('Escape'); await expect(account(page)).toBeFocused();
+  await account(page).click(); await expect(page.locator('cq-menu').getByRole('radio', {name: 'Dark'})).toBeInViewport({ratio: 1}); await page.keyboard.press('Escape'); await expect(account(page)).toBeFocused();
   await expect(page.getByRole('button', {name: /^Finished runs/})).toBeInViewport({ratio: 1});
   await page.reload(); await expect(account(page)).toBeVisible(); await expect.poll(width).toBeLessThan(60);
   await fold.click(); await expect.poll(width).toBeGreaterThan(200); await expect(side.getByText('Agent console')).toBeVisible();
@@ -230,7 +240,7 @@ test('in a narrow window the sidebar lies behind the menu button, and comes back
 for (const look of ['Evergreen', 'SAP Fiori', 'Cinque']) test(`the theme ${look} is chosen, kept, and leaves the pages whole`, async ({page}, info) => {
   const errors: string[] = []; page.on('pageerror', e => errors.push(e.message));
   await fake(page); await page.goto('index.html'); await openSide(page);
-  await account(page).click(); await page.getByRole('menuitemradio', {name: look}).click(); await page.keyboard.press('Escape');
+  await account(page).click(); await page.locator('cq-menu').getByRole('radio', {name: look}).click(); await page.keyboard.press('Escape');
   const key = {Evergreen: 'evergreen', 'SAP Fiori': 'fiori', Cinque: 'cinque'}[look]!, root = page.locator('html');
   await expect(root).toHaveAttribute('data-look', key); await page.reload(); await expect(root).toHaveAttribute('data-look', key);
   await expect(page.getByRole('link', {name: 'invoice-agent'})).toBeVisible(); await noOverflow(page);
@@ -259,6 +269,6 @@ test('every icon of SAP the theme names is one UI5 has, and leaving Fiori gives 
   expect(unknown).toEqual([]);
   // No icon on the page is left with another drawing.
   await expect(page.locator('cq-icon svg')).toHaveCount(0);
-  await openSide(page); await account(page).click(); await page.getByRole('menuitemradio', {name: 'Evergreen'}).click(); await page.keyboard.press('Escape');
+  await openSide(page); await account(page).click(); await page.locator('cq-menu').getByRole('radio', {name: 'Evergreen'}).click(); await page.keyboard.press('Escape');
   await expect(page.locator('cq-icon .glyph')).toHaveCount(0);
 });

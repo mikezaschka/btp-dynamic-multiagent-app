@@ -60,7 +60,8 @@ test('settings open from the user menu, over the page', async ({page}, info) => 
   const size = () => dialog(page).locator('dialog').evaluate(async e => { await Promise.all(e.getAnimations().map(a => a.finished)); const {x, y, width, height} = e.getBoundingClientRect(); return {x, y, width, height}; }), before = await size();
   await section(page, 'Appearance'); await expect(page.getByText('Light or dark')).toBeVisible(); await shot(page, 'settings-appearance', info.project.name);
   expect(await size()).toEqual(before); // The dialog does not jump from section to section.
-  await choose(page, 'Theme', 'SAP Fiori'); await expect(page.locator('html')).toHaveAttribute('data-look', 'fiori');
+  await dialog(page).getByRole('radio', {name: 'SAP Fiori'}).click(); await expect(page.locator('html')).toHaveAttribute('data-look', 'fiori');
+  for (const mode of ['Dark', 'Light']) { await dialog(page).getByRole('radio', {name: mode}).click(); await expect(page.locator('html')).toHaveAttribute('data-mode', mode.toLowerCase()); }
   await page.keyboard.press('Escape'); await expect(dialog(page)).toHaveCount(0); await expect(page).toHaveURL(/#\/skills$/); await expect(heading(page, 'Skills')).toBeVisible();
   if (!small(page)) await expect(account(page)).toBeFocused();
 });
