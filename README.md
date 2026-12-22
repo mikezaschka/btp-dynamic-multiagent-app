@@ -93,6 +93,40 @@ Relevant variables:
 | `CHAT_MAX_FILE_BYTES` | Optional. Largest chat upload per file, in bytes (default 10 MiB). Raise it for `builtin:reconcile` workbooks and CSVs. |
 | `CHAT_ATTACHMENT_MAX_CHARS` | Optional. Characters of an upload's extracted text put into the prompt (default `200000`, minimum `1000`; a lower value cuts input tokens of every chat agent). |
 
+### Local alternative: Claude Code login
+
+To use an installed Claude Code CLI instead of SAP AI Core, authenticate with
+`claude auth login`, then put these settings in `.env`:
+
+```dotenv
+MODEL_PROVIDER=claude-code
+CLAUDE_CODE_MODEL=sonnet
+DATA_CATALOG_EMBEDDINGS=0
+```
+
+No AI Core credentials or separate Anthropic API key are needed in this mode.
+Claude Code uses the current OS user's existing login; requests still use
+Anthropic's cloud service and the account's usage limits. Use a CLI version
+supporting `--safe-mode`, `--json-schema` and `--no-session-persistence`.
+Optionally set `CLAUDE_CODE_BIN` to its executable path and
+`CLAUDE_CODE_TIMEOUT` to the per-turn timeout in seconds (default 180).
+
+The bridge returns structured tool requests to Pydantic AI, which executes
+the application's tools and delegates to specialists as before. Claude Code's
+built-in tools and personal MCP servers are disabled for these requests.
+Every turn receives explicit conversation history in an isolated temporary
+directory; no CLI session is shared between conversations. Existing AI Core
+model selections map to the local default. Model selectors offer Sonnet,
+Opus and Haiku; override the list with `CLAUDE_CODE_MODELS`.
+
+Responses stream from Claude Code's partial StructuredOutput events through
+the existing chat SSE API. Application tool arguments are validated before
+execution. Streamed token usage is estimated. This bridge supports text
+and extracted attachment text, not raw images or binary model inputs.
+Embedding search is disabled by the setting above; lexical search remains.
+SAP MCP endpoints, BTP destinations and their authentication still need
+configuration if you want to use those integrations.
+
 ### 3. Run the app
 
 ```bash

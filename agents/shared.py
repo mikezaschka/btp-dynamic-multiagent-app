@@ -730,6 +730,10 @@ def available_models() -> list[str]:
     With a direct provider configured and no AI Core credentials, AI Core is
     not asked and its fallback list is not offered: only the direct models.
     """
+    if os.environ.get("MODEL_PROVIDER") == "claude-code":
+        return [f"claude-code:{name.strip()}" for name in
+                os.environ.get("CLAUDE_CODE_MODELS", "sonnet,opus,haiku").split(",")
+                if name.strip()]
     raw = os.environ.get("AICORE_AVAILABLE_MODELS")
     if raw:
         return [m.strip() for m in raw.split(",") if m.strip()]
@@ -746,6 +750,8 @@ def available_models() -> list[str]:
 def default_model_name() -> str:
     """``DEFAULT_MODEL``, else ``AICORE_MODEL``; without either, the first
     direct model when no AI Core is configured, else ``gpt-4o``."""
+    if os.environ.get("MODEL_PROVIDER") == "claude-code":
+        return "claude-code:" + os.environ.get("CLAUDE_CODE_MODEL", "sonnet")
     for name in ("DEFAULT_MODEL", "AICORE_MODEL"):
         value = (os.environ.get(name) or "").strip()
         if value:
@@ -911,6 +917,15 @@ def get_model(name: str | None = None):
     deferred: ``agents.nexus`` must not be loaded with this module.
     """
     name = (name or default_model_name()).strip()
+    if os.environ.get("MODEL_PROVIDER") == "claude-code":
+        # Existing registry rows can still name AI Core deployments. Map those
+        # to the local default instead of contacting AI Core during migration.
+        if not name.startswith("claude-code:"):
+            name = default_model_name()
+        if name not in _models:
+            from agents.claude_cli import make_model
+            _models[name] = make_model(name)
+        return _models[name]
     cached = _models.get(name)
     if cached is not None:
         return cached
