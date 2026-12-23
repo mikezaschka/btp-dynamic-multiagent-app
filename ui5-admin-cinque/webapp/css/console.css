@@ -17,14 +17,9 @@
 	--cq-page-padding: 2rem;
 	--cq-page-gap: 1rem;
 	--cq-page-heading-size: var(--cq-font-size-xl);
-	--cq-page-width: 76rem;
-}
-.csDesk {
-	--cq-page-width: 60rem;
 }
 .csList {
 	--cq-page-padding: 1.25rem;
-	--cq-page-width: 100%;
 }
 .csCode {
 	--cq-font-family: var(--cq-font-family-mono);

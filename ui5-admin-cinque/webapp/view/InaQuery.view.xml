@@ -32,17 +32,21 @@
 			<cq:Card id="part-basics" heading="Basics" headingLevel="3" description="What an agent reads to decide whether this is the right source.">
 				<cq:Stack gap="4">
 					<cq:Switch id="enabled" text="Enabled" checked="{/form/enabled}" change=".onEdit" />
-					<cq:Field label="Title" required="true" error="{/errors/title}"><cq:Input id="title" value="{/form/title}" required="true" input=".onEdit" /></cq:Field>
-					<cq:Field label="Name" required="true" error="{/errors/name}" description="{= ${/fresh} ? 'Lower-case letters, digits and hyphens. Agents call it by this name, so it cannot be changed later.' : 'Agents call it by this name. It cannot be changed; duplicate it to give it another one.' }"><cq:Input id="name" value="{/form/name}" required="true" readonly="{= !${/fresh} }" input=".onEdit" /></cq:Field>
-					<cq:Field label="Use it for" required="true" error="{/errors/purpose}" description="One line, at most 200 characters: the questions it answers."><cq:Input id="purpose" value="{/form/purpose}" required="true" input=".onEdit" /></cq:Field>
-					<cq:Field label="Not for" error="{/errors/not_for}" description="What it looks right for but is not, and what to use instead."><cq:Input id="not_for" value="{/form/not_for}" input=".onEdit" /></cq:Field>
+					<cq:Grid minColumnWidth="24rem" columns="2" alignItems="start">
+						<cq:Field label="Title" required="true" error="{/errors/title}"><cq:Input id="title" value="{/form/title}" required="true" input=".onEdit" /></cq:Field>
+						<cq:Field label="Name" required="true" error="{/errors/name}" description="{= ${/fresh} ? 'Lower-case letters, digits and hyphens. Agents call it by this name, so it cannot be changed later.' : 'Agents call it by this name. It cannot be changed; duplicate it to give it another one.' }"><cq:Input id="name" value="{/form/name}" required="true" readonly="{= !${/fresh} }" input=".onEdit" /></cq:Field>
+						<cq:Field label="Use it for" required="true" error="{/errors/purpose}" description="One line, at most 200 characters: the questions it answers."><cq:Input id="purpose" value="{/form/purpose}" required="true" input=".onEdit" /></cq:Field>
+						<cq:Field label="Not for" error="{/errors/not_for}" description="What it looks right for but is not, and what to use instead."><cq:Input id="not_for" value="{/form/not_for}" input=".onEdit" /></cq:Field>
+					</cq:Grid>
 				</cq:Stack>
 			</cq:Card>
 			<cq:Card id="part-connection" heading="Connection" headingLevel="3">
 				<cq:Stack gap="4">
-					<cq:Field label="Query in SAP" required="true" error="{/errors/query}" description="Its technical name, for example 0CCA_C11_Q0001. For a CDS view: 2C and the name of the view."><cq:Input id="query" value="{/form/query}" required="true" input=".onEdit" /></cq:Field>
-					<cq:Field label="Package" error="{/errors/package}" description="Usually empty."><cq:Input id="package" value="{/form/package}" input=".onEdit" /></cq:Field>
-					<core:Fragment fragmentName="agent.console.fragment.Connection" type="XML" />
+					<cq:Grid minColumnWidth="24rem" columns="2" alignItems="start">
+						<cq:Field label="Query in SAP" required="true" error="{/errors/query}" description="Its technical name, for example 0CCA_C11_Q0001. For a CDS view: 2C and the name of the view."><cq:Input id="query" value="{/form/query}" required="true" input=".onEdit" /></cq:Field>
+						<cq:Field label="Package" error="{/errors/package}" description="Usually empty."><cq:Input id="package" value="{/form/package}" input=".onEdit" /></cq:Field>
+						<core:Fragment fragmentName="agent.console.fragment.Connection" type="XML" />
+					</cq:Grid>
 				</cq:Stack>
 			</cq:Card>
 			<cq:Card id="part-contents" heading="Contents" headingLevel="3" description="Measures, dimensions and variables as SAP describes them. Agents can run the query once it is described." visible="{= !!${/id} }">

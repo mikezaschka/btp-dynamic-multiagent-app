@@ -89,7 +89,7 @@ OData services and Analytical queries use the same page as agents and skills. On
 | Page | `fill`, `plain`, a `toolbar`, tokens for its edges, widths and header; one line under the last of its bars | Every page and list: all titles have one size and stand on one line |
 | Table | `variant="outline"`; `hide-below` on a TableHead takes a column away where there is no room | Workflows, Runs, Sources |
 | Item, ItemGroup | `lines`, `plain`, `flush`, columns that stack when narrow | The facts of an agent, settings, import |
-| Grid, Stack | `fill`; `min-width` | Tiles of Home, search rows |
+| Grid, Stack | `fill`; `min-width`; `min-column-width` | Tiles of Home, search rows; short fields of a form stand side by side where each has 24rem |
 | Accordion | In a card its headings stand under the one of the card, and nothing is cut off | Contents of a source |
 | Flow | A line looks for a free side when the next block stands close to the one it faces; tokens for its frame | The map: no line runs over a block |
 | Dialog, Icon, Text, Heading, Alert | `fill`; `tone`; `wrap` | Settings, states, reports |

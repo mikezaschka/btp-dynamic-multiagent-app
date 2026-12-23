@@ -18,8 +18,10 @@
 		<cq:Stack gap="4" visible="{= !${/loading} &amp;&amp; ${/ready} }">
 			<cq:Card id="part-general" heading="Basics" headingLevel="3">
 				<cq:Stack gap="4">
-					<cq:Field label="Name" required="true" error="{/errors/name}"><cq:Input id="name" value="{/skill/name}" required="true" input=".onEdit" /></cq:Field>
-					<cq:Field label="Description" required="true" error="{/errors/description}" description="What an agent reads to decide whether it needs this skill."><cq:Textarea id="description" value="{/skill/description}" rows="2" required="true" input=".onEdit" /></cq:Field>
+					<cq:Grid minColumnWidth="24rem" columns="2" alignItems="start">
+						<cq:Field label="Name" required="true" error="{/errors/name}"><cq:Input id="name" value="{/skill/name}" required="true" input=".onEdit" /></cq:Field>
+						<cq:Field label="Description" required="true" error="{/errors/description}" description="What an agent reads to decide whether it needs this skill."><cq:Textarea id="description" value="{/skill/description}" rows="2" required="true" input=".onEdit" /></cq:Field>
+					</cq:Grid>
 				</cq:Stack>
 			</cq:Card>
 			<cq:Card id="part-content" heading="Instructions" headingLevel="3" description="The text an agent loads when it needs the skill.">

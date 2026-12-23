@@ -118,9 +118,11 @@
 						<cq:Card id="part-general" heading="Basics" headingLevel="3">
 							<cq:Stack gap="4">
 								<cq:Switch text="Enabled" checked="{/agent/enabled}" change=".onEdit" />
-								<cq:Field label="Name" required="true" error="{/errors/name}"><cq:Input id="name" value="{/agent/name}" required="true" input=".onEdit" /></cq:Field>
+								<cq:Grid minColumnWidth="24rem" columns="2" alignItems="start">
+									<cq:Field label="Name" required="true" error="{/errors/name}"><cq:Input id="name" value="{/agent/name}" required="true" input=".onEdit" /></cq:Field>
+									<cq:Field label="Model" description="The default is the model chosen in Settings."><cq:Select id="model" value="{/agent/model_name}" change=".onEdit" content="{path: '/models', templateShareable: false}"><cq:SelectOption value="{key}" text="{text}" /></cq:Select></cq:Field>
+								</cq:Grid>
 								<cq:Field label="Description" required="true" error="{/errors/description}" description="What the orchestrator and other agents read to decide when to call this agent."><cq:Textarea id="description" required="true" value="{/agent/description}" rows="3" input=".onEdit" /></cq:Field>
-								<cq:Field label="Model" description="The default is the model chosen in Settings."><cq:Select id="model" value="{/agent/model_name}" change=".onEdit" content="{path: '/models', templateShareable: false}"><cq:SelectOption value="{key}" text="{text}" /></cq:Select></cq:Field>
 							</cq:Stack>
 						</cq:Card>
 						<cq:Card id="part-instructions" heading="Instructions" headingLevel="3" description="What the agent is told to do and how.">
@@ -161,7 +163,9 @@
 						</cq:Card>
 						<cq:Card id="part-access" heading="Access" headingLevel="3" description="Who can reach it, and with what rights.">
 							<cq:Stack gap="5">
-								<cq:Field label="Tier" description="Advanced agents are offered only to people with the developer or admin role."><cq:Select id="tier" value="{/agent/tier}" change=".onEdit"><cq:SelectOption value="basic" text="Basic" /><cq:SelectOption value="advanced" text="Advanced" /></cq:Select></cq:Field>
+								<cq:Grid minColumnWidth="24rem" columns="2" alignItems="start">
+									<cq:Field label="Tier" description="Advanced agents are offered only to people with the developer or admin role."><cq:Select id="tier" value="{/agent/tier}" change=".onEdit"><cq:SelectOption value="basic" text="Basic" /><cq:SelectOption value="advanced" text="Advanced" /></cq:Select></cq:Field>
+								</cq:Grid>
 								<cq:Switch id="chat" text="Available in chat" checked="{/agent/expose_chat}" change=".onEdit" description="The orchestrator can call it, and people can choose it for a conversation." />
 								<cq:Switch id="share" text="Share its tools" checked="{/agent/share_tools}" change=".onEdit" description="People can use the tools of this agent in their own agents." />
 								<cq:Switch id="channel" text="Safe for channels" checked="{/agent/channel_safe}" change=".onEdit" description="Answers in team channels without asking first, even when it acts as the person who mentioned it. Covers the agents it hands tasks to." />
@@ -170,7 +174,9 @@
 						</cq:Card>
 						<cq:Card id="part-automation" heading="Automation" headingLevel="3" description="Runs that nobody starts in a chat.">
 							<cq:Stack gap="6">
-								<cq:Field label="API slug" description="Its name in an address. The run endpoint, the invoke API and Joule need one." error="{/errors/api_slug}"><cq:Input id="slug" value="{/agent/api_slug}" input=".onEdit" /></cq:Field>
+								<cq:Grid minColumnWidth="24rem" columns="2" alignItems="start">
+									<cq:Field label="API slug" description="Its name in an address. The run endpoint, the invoke API and Joule need one." error="{/errors/api_slug}"><cq:Input id="slug" value="{/agent/api_slug}" input=".onEdit" /></cq:Field>
+								</cq:Grid>
 								<cq:FormGroup id="api" heading="Run endpoint" headingLevel="4" description="A scheduler or Run now can start it with a prompt of its own." switchable="true" checked="{/agent/expose_api}" open="{/reveal/run}" checkedChange=".onEdit">
 										<cq:Field label="Runs as" description="The user whose sign-ins a scheduled run uses."><cq:Input id="runAs" value="{/agent/run_as_principal}" input=".onEdit" /></cq:Field>
 										<cq:Stack direction="row"><cq:Button variant="outline" size="sm" text="Use my user" click=".onMe" /></cq:Stack>
