@@ -4,7 +4,7 @@ import links from '../shared/model/dataCatalogLinks';
 import type { DataEdgeInput, DataGraph, DataGraphNode, DataLinkKind } from '../shared/service/dataCatalogTypes';
 import type { Text } from './openings';
 
-export interface MapNode { key: string; group: string; heading: string; description: string; icon: string; x: number; y: number; source: string; selected: boolean }
+export interface MapNode { key: string; group: string; heading: string; description: string; icon: string; x: number; y: number; source: string; selected: boolean; linkable: boolean }
 export interface MapLink { key: string; from: string; to: string; label: string; kind: string; drawn: boolean; arrow: 'end' | 'none'; selected: boolean }
 export type Places = Record<string, [number, number]>;
 export interface MapGroup { key: string; heading: string; description: string; source: string }
@@ -46,7 +46,7 @@ export function sourceMap(graph: DataGraph, text: Text, places: Places = {}, sel
     groups.push({key: source, heading: names.get(source) || list[0].source_name, description: SOURCES[list[0].source_kind] || '', source});
     list.forEach((n, i) => {
       const key = String(n.id), [left, top] = places[key] || [x + Math.floor(i / ROWS) * COLUMN, y + (i % ROWS) * ROW];
-      nodes.push({key, group: source, heading: dataCatalog.displayName(n), description: NAMES[n.kind] || n.kind, icon: ICONS[n.kind] || 'database', x: left, y: top, source, selected: key === selected});
+      nodes.push({key, group: source, heading: dataCatalog.displayName(n), description: NAMES[n.kind] || n.kind, icon: ICONS[n.kind] || 'database', x: left, y: top, source, selected: key === selected, linkable: links.LINK_NODE_KINDS.includes(n.kind)});
     });
     tall = Math.max(tall, Math.min(list.length, ROWS) * ROW); x += width + EDGE;
   }

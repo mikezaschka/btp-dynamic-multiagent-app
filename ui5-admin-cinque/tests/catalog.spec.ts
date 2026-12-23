@@ -84,10 +84,12 @@ test('a link that is refused leaves the map as it was, and says why', async ({pa
   await expect(page.getByText('The two nodes are already linked')).toBeVisible(); await expect(line(page)).toHaveCount(1); await expect(page.locator('cq-flow').getByRole('button', {name: 'Undo'})).toBeDisabled();
 });
 
-test('two entries of one source are not linked', async ({page}) => {
+test('two entries of one source are not linked', async ({page}, info) => {
   test.skip(small(page), 'Drawn with a pointer.');
   const s = await fake(page, d => { d.catalog.nodes.push({...d.catalog.nodes[1], id: 5, name: 'Items', label: 'Items'}); }); await page.goto('index.html#/data-catalog'); await expect(page.locator('cq-flow-node')).toHaveCount(3); await settled(page);
-  await draw(page, 'Centres', 'Items'); await expect(page.getByText('Both are in the same source')).toBeVisible(); expect(s.sent('POST', '/data-catalog/edges')).toHaveLength(0);
+  // While the line is drawn, what it cannot end at is pale and says so.
+  await block(page, 'Centres').getByRole('button', {name: /^Connect/}).focus(); await page.keyboard.press('Enter'); await expect(block(page, 'Items')).toHaveAttribute('aria-disabled', 'true'); await expect(block(page, 'Plan query')).not.toHaveAttribute('aria-disabled', 'true'); await shot(page, 'catalog-map-drawing', info.project.name); await page.keyboard.press('Escape');
+  await draw(page, 'Centres', 'Items'); await settled(page); expect(s.sent('POST', '/data-catalog/edges')).toHaveLength(0);
 });
 
 test('an entry of the map is described and linked without drawing', async ({page}, info) => {

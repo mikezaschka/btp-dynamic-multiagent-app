@@ -99,4 +99,6 @@ Family tokens are new for Page, Flow and FormGroup.
 
 The map is also the editor of the links: `Flow` with `editable`, `connect`, `removeRequest`, `history` and `layoutChange`, and a docked `Drawer`. No CSS was added for it.
 
-Still open: a Flow cannot say which blocks a line may end at, so a line inside one source is refused only after it was drawn; it can bring one block into view but not two, so the page does that for the ends of a line; two lines of the map may share a stretch, and their labels then stand close together; a TagInput takes only its fixed separators.
+`connectAcross` and `noConnect` show where a line may end while it is drawn, lines go around the title of a source, and `reveal` shows both ends of a line beside the panel.
+
+Still open: two lines of the map may share a stretch, and their labels then stand close together; a TagInput takes only its fixed separators.

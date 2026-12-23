@@ -15,6 +15,7 @@ interface Step { drop?: DataEdgeInput; add?: DataEdgeInput }
 
 const PLACES = 'console-map-places';
 const NO_PANEL = {type: '', key: '', heading: '', about: '', purpose: '', links: [], from: '', to: '', kind: '', drawn: false, ready: false, says: ''};
+const viewOf = (flow: {zoom: number; offsetX: number; offsetY: number}) => [flow.zoom, flow.offsetX, flow.offsetY];
 const nameOf = (e: DataEdgeInput) => linkKey(e.from_id, e.to_id, e.kind);
 
 /**
@@ -32,8 +33,9 @@ export default class DataMap extends Base {
   private wait?: ReturnType<typeof setTimeout>;
   private detail?: DataSourceDetail;
   private look?: ReturnType<typeof setTimeout>;
-  /** The map was made smaller for the panel, and gets its size back with the room. */
-  private shrunk = false;
+  /** What was in view before the panel of a line opened, and what the map showed beside it. */
+  private before?: number[];
+  private after?: number[];
   private readonly host: Host = {get: path => this.get(path), set: (path, value) => this.set(path, value), refresh: () => this.model().refresh(true), text: (key, args) => this.text(key, args), ask: question => this.ask(question)};
   hints = new HintsPart(this.host, '/hints');
   link = new LinkPart(this.host, '/link');
@@ -89,14 +91,14 @@ export default class DataMap extends Base {
   private settle(): void { clearTimeout(this.look); this.look = setTimeout(() => { if (this.open && !this.get('/panelOpen')) this.flow()?.fit?.(); }, 450); }
   /** The panel takes room from the map: both ends of the chosen line stay in view, smaller where it has to be. */
   private keepInView(ends: string[]): void {
-    clearTimeout(this.look); this.look = setTimeout(() => {
-      const flow = this.flow(); if (!flow?.fit) return;
-      ends.forEach(key => flow.reveal(key));
-      this.look = setTimeout(() => {
-        const place = flow.getBoundingClientRect(), blocks = ([...flow.querySelectorAll('cq-flow-node')] as any[]).filter(n => ends.includes(n.key)).map(n => n.getBoundingClientRect());
-        if (blocks.some(b => b.left < place.left || b.right > place.right || b.top < place.top || b.bottom > place.bottom)) { flow.fit(); this.shrunk = true; }
-      }, 100);
-    }, 300);
+    const flow = this.flow(); if (!flow) return;
+    this.before ||= viewOf(flow);
+    clearTimeout(this.look); this.look = setTimeout(() => { flow.reveal(ends); this.after = viewOf(flow); }, 300);
+  }
+  /** With the panel gone the map is as it was, unless the reader has moved it meanwhile. */
+  private giveBack(): void {
+    const {before, after} = this; this.before = this.after = undefined; if (!before) return;
+    clearTimeout(this.look); this.look = setTimeout(() => { const flow = this.flow(); if (flow && after && viewOf(flow).join() === after.join()) [flow.zoom, flow.offsetX, flow.offsetY] = before; }, 300);
   }
 
   // ---------------------------------------------------------------- what is chosen
@@ -109,7 +111,7 @@ export default class DataMap extends Base {
     if (key && key === this.get('/panel/key')) return;
     this.detail = undefined; const node = (this.get('/nodes') as MapNode[]).find(n => n.key === key), line = (this.get('/links') as MapLink[]).find(l => l.key === key);
     this.set('/panelOpen', !!(node || line)); clearTimeout(this.look);
-    if (!node && !line && this.shrunk) { this.shrunk = false; this.look = setTimeout(() => this.flow()?.fit?.(), 300); }
+    if (!node && !line) this.giveBack();
     if (node) { this.set('/panel', {...NO_PANEL, type: 'node', key, heading: node.heading, about: `${node.description} of ${this.sourceTitle(node.source)}`}); void this.fill(node); }
     else if (line) { this.keepInView([line.from, line.to]); this.set('/panel', {...NO_PANEL, type: 'link', key, heading: 'Link', about: line.drawn ? 'Drawn by an admin' : 'Found when the sources were read', kind: line.kind, drawn: line.drawn, from: this.endOf(line.from), to: this.endOf(line.to), says: this.says(line)}); }
     else this.set('/panel', NO_PANEL);
@@ -152,8 +154,6 @@ export default class DataMap extends Base {
   onConnect(): void {
     setTimeout(() => {
       const [from, to] = [this.get('/from'), this.get('/to')].map(key => this.graph.nodes.find(n => String(n.id) === key)); if (!from || !to) return;
-      if (links.sameSource(from, to)) return this.hint('Both are in the same source', 'A link joins two sources. What belongs together inside one is known from the source itself.');
-      if (![from, to].every(n => links.LINK_NODE_KINDS.includes(n.kind))) return this.hint('A field cannot be linked', 'Link the entity set or the query it is in.');
       const body = drawn(from, to), there = this.graph.edges.find(e => e.kind === body.kind && [e.from, e.to].map(String).sort().join() === [body.from_id, body.to_id].map(String).sort().join());
       if (there) { const key = linkKey(there.from, there.to, there.kind); this.choose(key); this.draw(key); return; }
       void this.change({add: body});
