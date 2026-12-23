@@ -101,4 +101,6 @@ The map is also the editor of the links: `Flow` with `editable`, `connect`, `rem
 
 `connectAcross` and `noConnect` show where a line may end while it is drawn, lines go around the title of a source, and `reveal` shows both ends of a line beside the panel.
 
-Still open: two lines of the map may share a stretch, and their labels then stand close together; a TagInput takes only its fixed separators.
+The labels of the lines keep clear of each other, of blocks and of titles.
+
+Still open: two lines of the map may share a stretch; a TagInput takes only its fixed separators.
