@@ -69,7 +69,7 @@ test('settings open from the user menu, over the page', async ({page}, info) => 
 test('settings are found by a word', async ({page}) => {
   test.skip(page.viewportSize()!.width < 600, 'a phone has the select'); await fake(page); await page.goto('index.html#/settings');
   const find = dialog(page).getByRole('searchbox'), rows = page.locator('.csSetNav').getByRole('button', {name: /^(General|Appearance|Model providers|Prices and cost|Source search|Import and export)$/});
-  await expect(rows).toHaveCount(6); await find.fill('euro'); await expect(rows).toHaveCount(1); await expect(page.getByText('Cost by month')).toBeVisible();
+  await expect(rows).toHaveCount(6); await find.fill('euro'); await expect(rows).toHaveCount(1); await expect(dialog(page).getByText('Cost by month')).toBeVisible();
   await find.fill('zzz'); await expect(rows).toHaveCount(0); await find.fill(''); await expect(rows).toHaveCount(6);
 });
 

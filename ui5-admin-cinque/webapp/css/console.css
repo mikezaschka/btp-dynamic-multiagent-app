@@ -24,6 +24,10 @@
 .csCode {
 	--cq-font-family: var(--cq-font-family-mono);
 }
+/* Entries in a grid stand on the edge of their card, as those of a list do. */
+.csFlush {
+	--cq-item-padding: 0;
+}
 .csFlowPanel {
 	--cq-color-background: var(--cq-color-card);
 }

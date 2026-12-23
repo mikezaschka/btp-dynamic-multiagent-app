@@ -12,6 +12,7 @@
     "test": "playwright test"
   },
   "dependencies": {
+    "@cinque/charts": "file:vendor/cinque-charts-0.0.1.tgz",
     "@cinque/core": "file:vendor/cinque-core-0.0.1.tgz",
     "@cinque/ui": "file:vendor/cinque-ui-0.0.1.tgz"
   },

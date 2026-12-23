@@ -1,4 +1,4 @@
-<mvc:View controllerName="agent.console.controller.Home" xmlns:mvc="sap.ui.core.mvc" xmlns:cq="@cinque/ui/dist" displayBlock="true">
+<mvc:View controllerName="agent.console.controller.Home" xmlns:mvc="sap.ui.core.mvc" xmlns:cq="@cinque/ui/dist" xmlns:cqc="@cinque/charts/dist" displayBlock="true">
 	<cq:Page id="page" embedded="true" stickyHeader="true">
 		<cq:title><cq:Heading level="1" size="3" lines="1" text="Home" /></cq:title>
 		<cq:actions>
@@ -7,14 +7,30 @@
 		<cq:Alert variant="destructive" icon="alert-circle" text="{/error}" dismissible="true" visible="{= !!${/error} }" close=".onDismissError" />
 		<cq:Skeleton visible="{/loading}" height="12rem" />
 		<cq:Grid id="numbers" minColumnWidth="10rem" columns="4" fill="true" visible="{= !${/loading} }" content="{path: '/numbers', key: 'label', templateShareable: false}">
-			<cq:Card><cq:Detail variant="statistic" label="{label}" value="{value}"><cq:description><cq:Text variant="inherit" text="{note}" /></cq:description></cq:Detail></cq:Card>
+			<cq:Card><cqc:Tile label="{label}" value="{value}" interactive="true" press=".onTile"><cqc:footer><cq:Text variant="inherit" text="{note}" /></cqc:footer></cqc:Tile></cq:Card>
 		</cq:Grid>
-		<cq:Card id="start" heading="Get started" headingLevel="2" description="Four steps until an agent works for you." visible="{= !${/loading} &amp;&amp; ${/start} }">
-			<cq:actions><cq:Button variant="ghost" text="Hide" accessibleName="Hide the first steps" click=".onHide" /></cq:actions>
-			<cq:ItemGroup compact="true" accessibleName="First steps" content="{path: '/steps', key: 'title', templateShareable: false}">
+		<cq:Card id="start" heading="Get started" headingLevel="2" description="Until an agent works for you." visible="{= !${/loading} &amp;&amp; ${/start} }">
+			<cq:Grid class="csFlush" minColumnWidth="15rem" columns="4" fill="true" content="{path: '/steps', key: 'title', templateShareable: false}">
 				<cq:Item href="{href}" heading="{title}" description="{detail}"><cq:media><cq:Icon name="{icon}" accessibleName="{state}" /></cq:media></cq:Item>
-			</cq:ItemGroup>
+			</cq:Grid>
 		</cq:Card>
+		<cq:Grid id="charts" minColumnWidth="20rem" columns="3" fill="true" visible="{= !${/loading} &amp;&amp; (${/days}.length > 0 || ${/usage/series}.length > 0) }">
+			<cq:Card heading="Runs by day" headingLevel="2" description="{/span}">
+				<cqc:Chart id="daysChart" stacking="stacked" accessibleName="Runs by day" categoryLabel="Day" emptyText="Nothing ran in these days." content="{path: '/days', key: 'name', templateShareable: false}">
+					<cqc:ChartSeries label="{name}" color="{color}" content="{path: 'points', key: 'label', templateShareable: false}"><cqc:ChartPoint label="{label}" value="{value}" /></cqc:ChartSeries>
+				</cqc:Chart>
+			</cq:Card>
+			<cq:Card heading="What runs most" headingLevel="2" description="{/span}">
+				<cqc:Chart id="busiestChart" stacking="stacked" accessibleName="What runs most" orientation="horizontal" categoryLabel="Name" emptyText="Nothing ran in these days." content="{path: '/busiest', key: 'name', templateShareable: false}">
+					<cqc:ChartSeries label="{name}" color="{color}" content="{path: 'points', key: 'label', templateShareable: false}"><cqc:ChartPoint label="{label}" value="{value}" /></cqc:ChartSeries>
+				</cqc:Chart>
+			</cq:Card>
+			<cq:Card heading="{/usage/title}" headingLevel="2" description="{/usage/note}">
+				<cqc:Chart id="usageChart" stacking="stacked" accessibleName="{/usage/title}" unit="{/usage/unit}" categoryLabel="Month" emptyText="No tokens were counted yet." content="{path: '/usage/series', key: 'name', templateShareable: false}">
+					<cqc:ChartSeries label="{name}" color="{color}" content="{path: 'points', key: 'label', templateShareable: false}"><cqc:ChartPoint label="{label}" value="{value}" /></cqc:ChartSeries>
+				</cqc:Chart>
+			</cq:Card>
+		</cq:Grid>
 		<cq:Grid minColumnWidth="20rem" columns="2" fill="true" alignItems="start" visible="{= !${/loading} }">
 			<cq:Card heading="Needs attention" headingLevel="2">
 				<cq:ItemGroup id="attention" compact="true" accessibleName="Needs attention" visible="{= ${/attention}.length > 0 }" content="{path: '/attention', key: 'key', templateShareable: false}">
@@ -26,7 +42,7 @@
 			<cq:Card heading="Latest runs" headingLevel="2">
 				<cq:actions><cq:Link href="#/runs" text="All runs" /></cq:actions>
 				<cq:ItemGroup id="latest" compact="true" accessibleName="Latest runs" visible="{= ${/runs}.length > 0 }" content="{path: '/runs', key: 'id', templateShareable: false}">
-					<cq:Item size="sm" href="{href}" heading="{name}"><cq:Stack direction="row" gap="2" alignItems="center"><cq:Status variant="{variant}" text="{statusText}" /><cq:RelativeTime datetime="{at}" format="short" /></cq:Stack></cq:Item>
+					<cq:Item size="sm" href="{href}" heading="{name}"><cq:Status variant="{variant}" text="{statusText}" /><cq:actions><cq:RelativeTime datetime="{at}" format="short" /></cq:actions></cq:Item>
 				</cq:ItemGroup>
 				<cq:Text variant="muted" text="Nothing ran yet." visible="{= ${/runs}.length === 0 }" />
 			</cq:Card>

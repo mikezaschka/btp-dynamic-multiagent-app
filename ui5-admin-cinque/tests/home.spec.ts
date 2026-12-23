@@ -1,5 +1,5 @@
 import {test, expect} from '@playwright/test';
-import {account, button, fake, heading, noOverflow, openSide, shot, small} from './fake';
+import {account, agent, button, fake, heading, noOverflow, openSide, shot, small} from './fake';
 
 test('the first page says what needs a person and what ran', async ({page}, info) => {
   await fake(page); await page.goto('index.html'); await expect(heading(page, 'Home')).toBeVisible();
@@ -13,10 +13,21 @@ test('an agent whose last run failed, and one that cannot sign in, are named', a
   const needs = page.locator('[id$="--attention"]'); await expect(needs).toContainText('invoice-agent failed'); await expect(needs).toContainText('The sign-in has expired for ann@example.com.');
 });
 
-test('an empty system shows the first steps, until they are done or hidden', async ({page}, info) => {
-  await fake(page, d => { d.agents = []; d.runs = []; d.workflowRuns = []; d.odata = []; d.ina = []; }); await page.goto('index.html');
-  await expect(page.getByText('Create an agent')).toBeVisible(); await expect(page.getByText('Nothing needs you now.')).toBeVisible(); await shot(page, 'home-empty', info.project.name);
-  await button(page, 'Hide the first steps').click(); await page.reload(); await expect(page.getByText('Nothing needs you now.')).toBeVisible(); await expect(page.getByText('Create an agent')).toHaveCount(0);
+test('an empty system shows the first steps, until an agent has worked', async ({page}, info) => {
+  const s = await fake(page, d => { d.agents = []; d.runs = []; d.workflowRuns = []; d.odata = []; d.ina = []; }); await page.goto('index.html');
+  await expect(page.getByText('Create an agent')).toBeVisible(); await expect(page.getByText('Nothing needs you now.')).toBeVisible(); await expect(page.getByText('Nothing ran in these days.')).toHaveCount(2); await noOverflow(page); await shot(page, 'home-empty', info.project.name);
+  // A data source is for agents that read from SAP: the steps go without one.
+  s.d.agents = [agent()]; s.d.runs = [{id: 'r9', agent_id: 1, agent_name: 'invoice-agent', status: 'success', started_at: new Date().toISOString()}];
+  await page.reload(); await expect(page.locator('[id$="--latest"] cq-item')).toHaveCount(1); await expect(page.getByText('Create an agent')).toHaveCount(0);
+});
+
+test('the charts say how runs ended and what they cost, and a figure leads to what it counts', async ({page}) => {
+  await fake(page); await page.goto('index.html');
+  const chart = (name: string) => page.locator(`[id$="--${name}Chart"]`);
+  for (const text of ['Succeeded', 'Failed', 'Not finished']) await expect(chart('days')).toContainText(text); await expect(chart('days')).not.toContainText('Partly');
+  await expect(chart('busiest')).toContainText('invoice-agent'); await expect(chart('busiest')).toContainText('RFP review'); await expect(chart('usage')).toContainText('Workflows'); await expect(chart('usage')).not.toContainText('Agent runs');
+  await page.getByRole('button', {name: 'Agents 2'}).click(); await expect(page).toHaveURL(/#\/agents$/); await page.goBack();
+  await page.getByRole('button', {name: 'Waiting for a person 1'}).click(); await expect(page).toHaveURL(/workflow-runs\/w1$/);
 });
 
 test('one part that cannot be read leaves the others', async ({page}) => {
