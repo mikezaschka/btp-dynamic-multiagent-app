@@ -69,8 +69,8 @@
         },
         {
           "name": "skill",
-          "pattern": "skills/{id}",
-          "target": "skill"
+          "pattern": "skills/{id}:?query:",
+          "target": "skills"
         },
         {
           "name": "workflows",
@@ -133,11 +133,6 @@
           "type": "View",
           "id": "skills",
           "name": "Skills"
-        },
-        "skill": {
-          "type": "View",
-          "id": "skill",
-          "name": "Skill"
         },
         "workflows": {
           "type": "View",

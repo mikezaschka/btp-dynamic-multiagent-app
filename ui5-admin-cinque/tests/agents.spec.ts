@@ -48,9 +48,9 @@ test('the overview tells what the agent is, and leads to where it is changed', a
 test('the instructions scroll in their box, and open large', async ({page}, info) => {
   const s = await fake(page, d => { d.agents[0].instructions = 'A line of the instructions.\n'.repeat(200); }); await page.goto('index.html#/agents/1'); await part(page, 'Instructions');
   expect((await box(page, 'Instructions').boundingBox())!.height).toBeLessThan(400); await shot(page, 'agent-instructions', info.project.name);
-  await button(page, 'Open the instructions large').click(); const large = box(page, 'Instructions in large');
+  await button(page, 'Open Instructions large').click(); const large = page.locator('cq-textarea.large').getByRole('textbox');
   await expect.poll(async () => (await large.boundingBox())!.height).toBeGreaterThan(page.viewportSize()!.height * 0.55); await shot(page, 'agent-large', info.project.name);
-  await large.fill('Short.'); await button(page, 'Done').click(); await expect(box(page, 'Instructions')).toHaveValue('Short.');
+  await large.fill('Short.'); await button(page, 'Done').click(); await expect(large).toBeHidden(); await expect(box(page, 'Instructions')).toHaveValue('Short.');
   await button(page, 'Save').click(); await expect.poll(() => s.sent('PUT', '/agents/1')[0]?.body.instructions).toBe('Short.');
 });
 
@@ -83,8 +83,7 @@ test('the sections are one page, and the navigation says which one is in view', 
   await page.locator('.csDesk').evaluate(e => e.scrollTo(0, 0)); await expect(entry('Basics')).toHaveAttribute('aria-current', 'true');
   // What a switch opens is there only with it.
   await part(page, 'Automation'); await expect(box(page, 'Prompt')).toBeVisible(); await expect(box(page, 'Result schema (JSON)')).toHaveCount(0);
-  await page.getByRole('switch', {name: 'Other applications may call it'}).click(); await box(page, 'Result schema (JSON)').fill('no json'); await part(page, 'Basics');
-  await page.waitForTimeout(1300); // For so long AnchorNav holds the page at the section that was chosen (COMPONENT_AUDIT.md).
+  await page.getByRole('switch', {name: 'Invoke API'}).click(); await box(page, 'Result schema (JSON)').fill('no json'); await part(page, 'Basics');
   await button(page, 'Save').click(); await expect(box(page, 'Result schema (JSON)')).toBeFocused(); await expect(box(page, 'Result schema (JSON)')).toBeInViewport();
 });
 
@@ -102,7 +101,7 @@ test('a change is saved whole and nothing else changes', async ({page}, info) =>
 
 test('every tab fits and shows what is stored', async ({page}, info) => {
   await fake(page); await page.goto('index.html#/agents/1');
-  for (const [name, seen] of [['Overview', 'How we write.'], ['Instructions', 'Instructions'], ['Basics', 'Model'], ['Tools', 'tools.hana.ondemand.com'], ['Skills and peers', 'How we write.'], ['Access', 'Share its tools'], ['Automation', 'Other applications may call it'], ['Deep work', 'Gives it a plan, a scratchpad and sub-agents for long tasks.'], ['Overview', 'Workflow RFP review, 2 steps']]) {
+  for (const [name, seen] of [['Overview', 'How we write.'], ['Instructions', 'Instructions'], ['Basics', 'Model'], ['Tools', 'tools.hana.ondemand.com'], ['Skills and peers', 'How we write.'], ['Access', 'Share its tools'], ['Automation', 'A scheduler or Run now can start it'], ['Deep work', 'Gives it a plan, a scratchpad and sub-agents for long tasks.'], ['Overview', 'Workflow RFP review, 2 steps']]) {
     await part(page, name);
     await expect(page.getByText(seen).filter({visible: true}).first()).toBeVisible(); await noOverflow(page); await shot(page, `agent-${name.split(' ')[0].toLowerCase()}`, info.project.name);
   }
@@ -214,14 +213,28 @@ test('a save that is not active yet says so', async ({page}) => {
   await expect(page.getByText('tone saved, but not active yet')).toBeVisible();
 });
 
-test('skills: list, create, delete', async ({page}, info) => {
-  const s = await fake(page); await page.goto('index.html#/skills');
-  await expect(page.getByRole('link', {name: 'tone'})).toBeVisible(); await noOverflow(page); await shot(page, 'skills', info.project.name);
-  await button(page, 'New skill').click(); await button(page, 'Save').click(); await expect(page.getByText('Give the skill a name.')).toBeVisible();
-  await box(page, 'Name').fill('facts'); await box(page, 'Description').fill('For research.'); await box(page, 'Instructions').fill('Use sources.'); await button(page, 'Save').click();
+test('skills: the list stays beside the skill, which is made, changed, copied and deleted', async ({page}, info) => {
+  const s = await fake(page); await page.goto('index.html#/skills'); const back = async () => { if (small(page)) await button(page, 'Back to skills').click(); };
+  const more = async (name: string, entry: string) => { await button(page, `Actions for ${name}`).click(); await page.getByRole('menuitem', {name: entry}).click(); };
+  await expect(page.getByText('Used by agents (1)')).toBeVisible(); await expect(page.getByText('Not used (1)')).toBeVisible(); await noOverflow(page); await shot(page, 'skills', info.project.name);
+  await button(page, 'New skill').click(); await button(page, 'Create').click(); await expect(page.getByText('Give the skill a name.').filter({visible: true}).first()).toBeVisible(); await expect(box(page, 'Name')).toBeFocused();
+  await box(page, 'Name').fill('facts'); await box(page, 'Description').fill('For research.'); await box(page, 'Instructions').fill('Use sources.'); await noOverflow(page); await shot(page, 'skill-new', info.project.name); await button(page, 'Create').click();
   await expect.poll(() => s.sent('POST', '/skills')[0]?.body).toEqual({name: 'facts', description: 'For research.', content: 'Use sources.'});
-  await button(page, 'Back to skills').click(); await button(page, 'Delete tone').click();
-  await expect(question(page)).toContainText('invoice-agent');
+  await expect(heading(page, 'facts')).toBeVisible(); await expect(button(page, 'Save')).toHaveCount(0); await back(); await expect(page.getByText('Not used (2)')).toBeVisible();
+  // One that is used says by whom, and leads there.
+  await page.getByRole('link', {name: 'tone'}).click(); await expect(heading(page, 'tone')).toBeVisible(); await expect(page.getByRole('link', {name: 'invoice-agent'})).toBeVisible(); await noOverflow(page); await shot(page, 'skill', info.project.name);
+  await box(page, 'Description').fill('Changed.'); await button(page, 'Discard').click(); await question(page).getByRole('button', {name: 'Discard'}).click(); await expect(box(page, 'Description')).toHaveValue('How we write.');
+  await more('tone', 'Duplicate'); await expect(box(page, 'Name')).toHaveValue('tone-copy'); await expect(page.getByText('A copy, not saved yet.')).toBeVisible(); await button(page, 'Cancel').click();
+  await page.getByRole('link', {name: 'tone'}).click(); await more('tone', 'Delete'); await expect(question(page)).toContainText('invoice-agent');
+  await question(page).getByRole('button', {name: 'Delete'}).click(); await expect(page.getByRole('link', {name: 'tone'})).toHaveCount(0); await expect(page).toHaveURL(/#\/skills$/); expect(s.sent('DELETE', '/skills/1')).toHaveLength(1);
+});
+
+test('from a skill to the agent that uses it, and back', async ({page}) => {
+  await fake(page, d => { d.agents[0].description = 'A long line about what it does. '.repeat(12); }); await page.goto('index.html#/skills/1'); await expect(page.getByRole('link', {name: 'invoice-agent'})).toBeVisible();
+  const cards = await page.locator('.csCards:visible').boundingBox(); expect(cards!.x + cards!.width).toBeLessThanOrEqual(page.viewportSize()!.width);
+  await page.getByRole('link', {name: 'invoice-agent'}).click(); await expect(heading(page, 'invoice-agent')).toBeVisible();
+  await page.goBack(); await expect(heading(page, 'tone')).toBeVisible(); await expect(box(page, 'Instructions')).toHaveValue('Write short.');
+  if (!small(page)) { await button(page, 'Use the full width').click(); await expect(page.getByRole('link', {name: 'review'})).toHaveCount(0); await expect(button(page, 'Show the list')).toBeFocused(); await button(page, 'Close').click(); await expect(page.getByText('Choose a skill')).toBeVisible(); await expect(page.getByRole('link', {name: 'review'})).toBeVisible(); }
 });
 
 test('the places are reached on every size, in dark too', async ({page}, info) => {
@@ -250,14 +263,14 @@ test('a save keeps the order of the skills', async ({page}) => {
 });
 
 test('a list that is opened again shows no old rows, so nothing moves under the pointer', async ({page}) => {
-  const s = await fake(page); await page.goto('index.html#/skills'); await page.getByRole('link', {name: 'tone'}).click();
-  await expect(box(page, 'Name')).toHaveValue('tone');
+  const s = await fake(page); await page.goto('index.html#/skills'); const tone = page.getByRole('link', {name: 'tone'}); await expect(tone).toBeVisible();
+  await page.evaluate(() => { location.hash = '#/runs'; }); await expect(heading(page, 'Runs')).toBeVisible();
   s.d.skills.unshift({id: 9, name: 'aaa', description: 'New.', content: 'x'});
   let release = () => {}; const held = new Promise<void>(done => { release = done; });
   await page.route('**/admin/api/skills', async route => { await held; await route.fallback(); });
-  await button(page, 'Back to skills').click();
-  await expect(page.locator('cq-skeleton:visible')).toHaveCount(1); await expect(button(page, 'Delete tone')).toHaveCount(0);
-  release(); await button(page, 'Delete tone').click(); await expect(question(page)).toContainText('invoice-agent');
+  await page.evaluate(() => { location.hash = '#/skills'; });
+  await expect(page.locator('cq-skeleton:visible')).toHaveCount(1); await expect(tone).toHaveCount(0);
+  release(); await expect(tone).toBeVisible(); await expect(page.getByRole('link', {name: 'aaa'})).toBeVisible();
 });
 
 test('the browser\'s Back closes a dialog with its page', async ({page}) => {
@@ -344,4 +357,20 @@ test('every icon of SAP the theme names is one UI5 has, and leaving Fiori gives 
   await expect(page.locator('cq-icon svg')).toHaveCount(0);
   await openSide(page); await account(page).click(); await page.locator('cq-menu').getByRole('radio', {name: 'Evergreen'}).click(); await page.keyboard.press('Escape');
   await expect(page.locator('cq-icon .glyph')).toHaveCount(0);
+});
+
+test('the reader makes the list wider, and it stays so', async ({page}) => {
+  test.skip(small(page), 'One column has no line to move.');
+  await fake(page); await page.goto('index.html#/agents/1'); await expect(heading(page, 'invoice-agent')).toBeVisible();
+  const line = page.getByRole('separator').first(), share = async () => Number(await line.getAttribute('aria-valuenow'));
+  const width = async () => (await page.locator('.csList').boundingBox())!.width, before = await share(), narrow = await width();
+  await line.focus(); await line.press('ArrowRight'); await expect.poll(share).toBeGreaterThan(before); await expect.poll(width).toBeGreaterThan(narrow + 20);
+  const after = await share(); await page.reload(); await expect(heading(page, 'invoice-agent')).toBeVisible();
+  await expect.poll(share).toBe(after); await expect.poll(width).toBeGreaterThan(narrow + 20);
+});
+
+test('a switch opens what belongs to it', async ({page}) => {
+  await fake(page); await page.goto('index.html#/agents/2'); await part(page, 'Automation');
+  const own = page.getByRole('switch', {name: 'Run endpoint'}), prompt = box(page, 'Prompt');
+  await expect(own).not.toBeChecked(); await expect(prompt).toBeHidden(); await own.click(); await expect(prompt).toBeVisible();
 });

@@ -116,9 +116,6 @@ body {
 .csForm {
 	max-width: 46rem;
 }
-.csFormWide {
-	max-width: none;
-}
 .csCode {
 	--cq-font-body: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 	font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
@@ -129,9 +126,6 @@ body {
 }
 .csPre {
 	white-space: pre-line;
-	overflow-wrap: anywhere;
-}
-.csServer::part(description) {
 	overflow-wrap: anywhere;
 }
 /* What a model wrote or a system answered: its lines are kept. */
@@ -231,8 +225,6 @@ cq-table-cell > cq-text {
 }
 /* It scrolls itself, and what is in it can ask for its size. */
 .csDesk {
-	/* The header of the frame is not over what scrolls here. */
-	--cq-sticky-top: 0px;
 	overflow: auto;
 	container-type: size;
 }
@@ -241,13 +233,12 @@ cq-table-cell > cq-text {
 }
 /* The page of an agent: the header stays, the tabs go, and the sections stay under the header. */
 .csAgent {
-	--cs-head: 3.5rem;
 	min-height: 100%;
 	--cq-color-background: var(--cs-ground);
 }
 .csAgent::part(header) {
 	flex-wrap: nowrap;
-	height: var(--cs-head);
+	height: 3.5rem;
 	padding: 0 1.25rem 0 2rem;
 }
 .csAgent::part(body) {
@@ -256,24 +247,10 @@ cq-table-cell > cq-text {
 }
 .csAgent::part(footer) {
 	padding: 0.75rem 2rem;
-	animation: csFoot 0.18s ease-out;
-}
-@keyframes csFoot {
-	from {
-		transform: translateY(100%);
-	}
-}
-@media (prefers-reduced-motion: reduce) {
-	.csAgent::part(footer) {
-		animation: none;
-	}
 }
 .csAgentNote {
 	width: auto;
 	margin: 1.25rem 2rem 0;
-}
-.csFootNote {
-	flex: 1 0 100%;
 }
 .csAgentTabs::part(header) {
 	box-sizing: border-box;
@@ -291,39 +268,22 @@ cq-table-cell > cq-text {
 	max-width: 60rem;
 }
 .csSections {
-	position: sticky;
-	top: var(--cs-head);
-	z-index: 2;
 	padding: 0.5rem 1.25rem 0;
-	border-bottom: 1px solid var(--cs-line);
-	background: var(--cs-ground);
 }
 .csCards {
+	box-sizing: border-box;
+	width: 100%;
 	max-width: 60rem;
 	margin: 0 auto;
 	padding: 1.5rem 2rem 3rem;
-}
-/* What a switch opens, set in under it. */
-.csDepends {
-	padding-inline-start: 2.75rem;
 }
 /* A long text scrolls in its box, so that the sections after it stay near. */
 .csInstructions {
 	height: 24rem;
 }
-.csInstructions::part(field),
-.csInstructions::part(input),
-.csLarge cq-textarea::part(field),
-.csLarge cq-textarea::part(input) {
-	height: 100%;
-	max-height: none;
-	field-sizing: fixed;
-	resize: none;
-}
-.csLarge cq-textarea {
-	flex: 1;
-	min-height: 0;
-	height: 100%;
+/* The text is what a skill is: it takes the room the page has. */
+.csInstructions.csSkillText {
+	height: max(20rem, 100cqh - 30rem);
 }
 .csLead {
 	padding-bottom: 1rem;
@@ -559,8 +519,13 @@ cq-table-cell > cq-text {
 [data-look="fiori"] .csSections {
 	background: var(--sapObjectHeader_Background);
 }
+/* Header, choice and sections are one white area, without the page between them. */
+[data-look="fiori"] .csAgentTabs {
+	gap: 0;
+}
 [data-look="fiori"] .csAgentTabs::part(header) {
 	background: var(--sapObjectHeader_Background);
+	padding-block: 0.75rem;
 }
 [data-look="fiori"] .csAgent::part(body) {
 	--cq-color-background: var(--sapBackgroundColor);
@@ -585,9 +550,6 @@ cq-table-cell > cq-text {
 	}
 	.csAgentNote {
 		margin-inline: 1rem;
-	}
-	.csDepends {
-		padding-inline-start: 0;
 	}
 	[data-look="fiori"] .csHead {
 		margin: 0 -1rem;

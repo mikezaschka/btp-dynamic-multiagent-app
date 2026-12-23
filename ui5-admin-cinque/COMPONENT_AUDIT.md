@@ -50,19 +50,21 @@ Already in the newer Cinque, and used now: the sidebar that folds, its footer wh
 
 Still missing: an entry of the sidebar does not say outside its shadow root that it is the active one. The controller writes `data-here` for the themes.
 
-## What Cinque lacks here
+## Added to Cinque for the page of an agent
 
-Found while building the page of an agent (2026-12-22). Each is worked around in this application.
+Found while building it (2026-12-22) and worked around here at first. Cinque has them now, and the workarounds are gone.
 
-| Component | What is missing or wrong | Worked around by |
+| Component | What it does now | Used for |
 |---|---|---|
-| AnchorNav | A fault. After an entry is chosen it holds the page there for up to 1.2 s: what scrolls in that time, the reader or a refused save, is scrolled back. `scrollend` does not come when there was nothing to scroll. | Nothing; the test waits |
-| Page in a column | `--cq-sticky-top` of the AppShell also counts in a box that scrolls by itself, so the header stands one bar too low. | `--cq-sticky-top: 0px` on the box |
-| Page | No bar that comes only with changes; its header has no fixed height that something sticky under it could use. | The footer slot with `visible`; a height on the part `header` |
-| Tabs with AnchorNav | No place for both: the slot `navigation` stands over the tabs. | The AnchorNav sticks inside the tab |
-| Card | No description and no actions beside the heading. | A row in the slot `header` |
-| FormGroup | No description; no switch that opens the group. | Text and `visible` |
-| Textarea | No way to give it a height and let it scroll, nor to open it large. | `field-sizing` on its parts, a Dialog |
-| Item | A long word or address in `description` does not break and makes the page wider. | `overflow-wrap` on the part |
-| Alert | No part for the text; `white-space` set on the element draws blank lines inside it. | A Text in the Alert |
-| Columns | No handles to drag. In UI5 a change of the layout draws it again, and the focus in a nested view is lost. | The layout is set at the element |
+| SaveBar (new) | Comes with the first change, says so, and has Save and Discard | The bar under an agent; for a new one it says Create and Cancel |
+| AnchorNav | `sticky`, and it no longer scrolls back what the reader scrolled | The sections under Configuration |
+| Page | Its header stands at the top of a box that scrolls itself | The agent beside the list |
+| Card | `description` and `actions` | Every section |
+| FormGroup | `description`, and a switch that opens it (`switchable`) | Run endpoint, Invoke API, Deep agent |
+| Textarea | Fills the height it is given; `expandable` opens it large | Instructions |
+| Item, Alert | A long address breaks; the text of an Alert keeps its lines | Tools, errors of the server |
+| Columns | `resizable`; the focus and the scroll position stay when UI5 draws it again | List and agent; the width is kept in this browser |
+
+Skills use the same page since 2026-12-23: list and detail in Columns, Card, SaveBar and the growing Textarea, with the shared base `webapp/controller/Desk.ts`. No new gap came up.
+
+Still open: AppShell and Tabs do not keep the focus in a nested view when UI5 draws them again.

@@ -31,8 +31,8 @@ export default class Component extends UIComponent {
   /** Set there too: saves what is still open in the settings. */
   flushSettings: () => Promise<void> = () => Promise.resolve();
 
-  /** Set by the list of agents: reads it again after one was saved or deleted. */
-  agentsChanged: () => void = () => undefined;
+  /** Set by each list under the name of its route: reads it again after an entry was saved or deleted. */
+  readonly changed: Record<string, () => void> = {};
 
   init(): void {
     this.scheme = window.matchMedia('(prefers-color-scheme: dark)');
@@ -40,9 +40,10 @@ export default class Component extends UIComponent {
     let mode: Mode = 'light';
     try { const kept = localStorage.getItem(MODE_KEY); if (kept === 'dark' || kept === 'system') mode = kept; } catch { /* A private window keeps nothing. */ }
     let folded = false;
+    let sizes = ''; try { sizes = localStorage.getItem('console-columns') || ''; } catch { /* As above. */ }
     try { folded = localStorage.getItem('console-folded') === 'true'; } catch { /* As above. */ }
     this.setModel(new JSONModel({
-      route: '', mode, look: keptLook(), principal: '', navOpen: false, folded, dirty: false, desk: {open: '', wide: true, full: false}, settings: {open: false, dirty: false, save: {state: 'idle', time: ''}}, expired: false, denied: false, narrow: false,
+      route: '', mode, look: keptLook(), principal: '', navOpen: false, folded, dirty: false, desk: {open: '', wide: true, full: false, sizes}, settings: {open: false, dirty: false, save: {state: 'idle', time: ''}}, expired: false, denied: false, narrow: false,
       ask: {open: false, title: '', message: '', action: '', destructive: false},
       bell: {items: [], unread: 0, open: false}
     }), 'app');

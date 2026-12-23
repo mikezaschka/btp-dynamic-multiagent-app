@@ -1,16 +1,40 @@
 <mvc:View controllerName="agent.console.controller.Skill" xmlns:mvc="sap.ui.core.mvc" xmlns:cq="@cinque/ui/dist" displayBlock="true">
-	<cq:Stack gap="5" class="csPage">
-		<cq:Stack direction="row" gap="3" alignItems="center" class="csHead csSticky">
-			<cq:Button variant="ghost" size="icon" accessibleName="Back to skills" click=".onBack"><cq:Icon name="arrow-left" /></cq:Button>
-			<cq:Heading level="1" size="3" lines="1" text="{= ${/id} ? ${/title} : 'New skill' }" class="csGrow" />
-			<cq:Button id="save" text="{= ${/saving} ? 'Saving…' : 'Save' }" enabled="{= !${/loading} &amp;&amp; !${/saving} }" click=".onSave" />
+	<cq:Page id="page" embedded="true" stickyHeader="true" class="csAgent">
+		<cq:media><cq:Button id="back" variant="ghost" size="icon" accessibleName="Back to skills" visible="{= !${app>/desk/wide} }" click=".onBack"><cq:Icon name="arrow-left" /></cq:Button></cq:media>
+		<cq:title><cq:Heading level="2" size="3" lines="1" text="{= ${/fresh} ? 'New skill' : ${/title} }" class="csTitle" /></cq:title>
+		<cq:actions>
+			<cq:Menu id="more" accessibleName="Actions for {/title}" placement="bottom-end" select=".onMore" visible="{= !!${/id} }">
+				<cq:trigger><cq:Button variant="ghost" size="icon" accessibleName="Actions for {/title}"><cq:Icon name="dots" /></cq:Button></cq:trigger>
+				<cq:MenuItem value="copy" icon="copy-plus" text="Duplicate" />
+				<cq:MenuSeparator />
+				<cq:MenuItem value="delete" icon="trash" variant="destructive" text="Delete" />
+			</cq:Menu>
+			<cq:Button id="full" variant="ghost" size="icon" accessibleName="{= ${app>/desk/full} ? 'Show the list' : 'Use the full width' }" visible="{app>/desk/wide}" click=".onFull"><cq:Icon name="{= ${app>/desk/full} ? 'arrows-minimize' : 'arrows-maximize' }" /></cq:Button>
+			<cq:Button id="close" variant="ghost" size="icon" accessibleName="Close" visible="{app>/desk/wide}" click=".onBack"><cq:Icon name="x" /></cq:Button>
+		</cq:actions>
+		<cq:Alert id="loadError" variant="destructive" icon="alert-circle" dismissible="true" visible="{= !!${/error} &amp;&amp; !(${/fresh} || ${app>/dirty}) }" close=".onDismissError" class="csAgentNote csPre" text="{/error}" />
+		<cq:Alert variant="default" icon="info-circle" text="{/notice}" visible="{= !!${/notice} }" class="csAgentNote" />
+		<cq:Skeleton class="csSkeleton csAgentNote" visible="{/loading}" />
+		<cq:Stack gap="4" visible="{= !${/loading} &amp;&amp; ${/ready} }" class="csCards">
+			<cq:Card id="part-general" heading="Basics" headingLevel="3">
+				<cq:Stack gap="4">
+					<cq:Field label="Name" required="true" error="{/errors/name}"><cq:Input id="name" value="{/skill/name}" required="true" input=".onEdit" class="csFull" /></cq:Field>
+					<cq:Field label="Description" required="true" error="{/errors/description}" description="What an agent reads to decide whether it needs this skill."><cq:Textarea id="description" value="{/skill/description}" rows="2" required="true" input=".onEdit" class="csFull" /></cq:Field>
+				</cq:Stack>
+			</cq:Card>
+			<cq:Card id="part-content" heading="Instructions" headingLevel="3" description="The text an agent loads when it needs the skill.">
+				<cq:Field label="Instructions" required="true" error="{/errors/content}"><cq:Textarea id="content" value="{/skill/content}" required="true" expandable="true" resize="none" input=".onEdit" class="csFull csCode csInstructions csSkillText" /></cq:Field>
+			</cq:Card>
+			<cq:Card id="part-users" heading="Used by" headingLevel="3" description="{= ${/users}.length ? 'These agents can load it. Attach it to others on their own page.' : 'No agent uses it. Attach it on the page of an agent, under Skills and peers.' }" visible="{= !!${/id} }">
+				<cq:ItemGroup compact="true" accessibleName="Used by" visible="{= ${/users}.length > 0 }" content="{path: '/users', key: 'id', templateShareable: false}">
+					<cq:Item href="#/agents/{id}" heading="{name}" description="{description}" class="csEntry"><cq:media><cq:Status variant="{= ${enabled} ? 'positive' : 'neutral' }" /></cq:media></cq:Item>
+				</cq:ItemGroup>
+			</cq:Card>
 		</cq:Stack>
-		<cq:Alert variant="destructive" icon="alert-circle" dismissible="true" visible="{= !!${/error} }" close=".onDismissError"><cq:Text text="{/error}" class="csPre" /></cq:Alert>
-		<cq:Skeleton class="csSkeleton" visible="{/loading}" />
-		<cq:Stack gap="4" class="csForm csFormWide" visible="{= !${/loading} }">
-			<cq:Field label="Name" required="true" error="{/nameError}"><cq:Input id="name" value="{/skill/name}" required="true" input=".onEdit" class="csFull" /></cq:Field>
-			<cq:Field label="Description" required="true" error="{/descriptionError}" description="What the agent reads to decide whether it needs this skill."><cq:Input id="description" required="true" value="{/skill/description}" input=".onEdit" class="csFull" /></cq:Field>
-			<cq:Field label="Instructions" required="true" error="{/contentError}"><cq:Textarea id="content" value="{/skill/content}" rows="22" required="true" input=".onEdit" class="csFull csCode" /></cq:Field>
-		</cq:Stack>
-	</cq:Stack>
+		<cq:footer>
+			<cq:SaveBar id="saveBar" open="{= !!${/fresh} || !!${app>/dirty} }" saving="{/saving}" saveDisabled="{/loading}" text="{= ${/fresh} ? 'Not created yet' : '' }" saveText="{= ${/fresh} ? 'Create' : '' }" discardText="{= ${/fresh} ? 'Cancel' : '' }" save=".onSave" discard=".onDiscard">
+				<cq:Alert id="error" variant="destructive" icon="alert-circle" dismissible="true" visible="{= !!${/error} &amp;&amp; (${/fresh} || ${app>/dirty}) }" close=".onDismissError" text="{/error}" class="csPre" />
+			</cq:SaveBar>
+		</cq:footer>
+	</cq:Page>
 </mvc:View>

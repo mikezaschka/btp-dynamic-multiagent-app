@@ -1,32 +1,29 @@
-<mvc:View controllerName="agent.console.controller.Skills" xmlns:mvc="sap.ui.core.mvc" xmlns:cq="@cinque/ui/dist" displayBlock="true">
-	<cq:Stack gap="5" class="csPage">
-		<cq:Stack direction="row" gap="3" alignItems="center" wrap="true" class="csHead">
-			<cq:Heading level="1" size="3" text="Skills" class="csGrow" />
-			<cq:Button id="create" text="New skill" click=".onCreate">
-				<cq:start><cq:Icon name="plus" /></cq:start>
-			</cq:Button>
+<mvc:View controllerName="agent.console.controller.Skills" xmlns:mvc="sap.ui.core.mvc" xmlns:cq="@cinque/ui/dist" displayBlock="true" height="100%">
+	<cq:Columns id="columns" height="100%" layout="{= ${app>/desk/wide} ? (${app>/desk/full} ? 'second-full' : 'two') : (${app>/desk/open} ? 'second-full' : 'one') }" resizable="true" sizes="{app>/desk/sizes}" resize=".onResize" firstLabel="Skills" secondLabel="Skill">
+		<cq:Stack gap="0" class="csList">
+			<cq:Stack gap="3" class="csListHead">
+				<cq:Stack direction="row" gap="3" alignItems="center">
+					<cq:Heading level="1" size="3" text="Skills" class="csGrow" />
+					<cq:Button id="create" variant="outline" size="icon" accessibleName="New skill" click=".onCreate"><cq:Icon name="plus" /></cq:Button>
+				</cq:Stack>
+				<cq:Search id="search" value="{/query}" placeholder="Search" accessibleName="Search skills" input=".onFilter" class="csFull" />
+			</cq:Stack>
+			<cq:Alert variant="destructive" icon="alert-circle" text="{/error}" dismissible="true" visible="{= !!${/error} }" close=".onDismissError" />
+			<cq:Skeleton class="csSkeleton" visible="{/loading}" />
+			<cq:Stack gap="4" visible="{= !${/loading} }" content="{path: '/groups', key: 'name', templateShareable: false}">
+				<cq:Stack gap="1">
+					<cq:Text variant="caption" text="{name} ({count})" class="csListGroup" />
+					<cq:ItemGroup compact="true" accessibleName="{name}" content="{path: 'rows', key: 'id', templateShareable: false}">
+						<cq:Item href="#/skills/{id}" heading="{name}" description="{description}" selected="{= ${app>/desk/open} === '' + ${id} }" class="csEntry" />
+					</cq:ItemGroup>
+				</cq:Stack>
+			</cq:Stack>
+			<cq:Empty icon="book-2" heading="{= ${/total} ? 'No skill matches' : 'No skills yet' }" text="{= ${/total} ? 'Change the search.' : 'Create the first one, or import a configuration in Settings.' }" visible="{= !${/loading} &amp;&amp; !${/error} &amp;&amp; ${/groups}.length === 0 }" />
 		</cq:Stack>
-		<cq:Text variant="muted" text="Instructions several agents can share. An agent sees the name and the description, and loads the text when it needs it." />
-		<cq:Alert variant="destructive" icon="alert-circle" text="{/error}" dismissible="true" visible="{= !!${/error} }" close=".onDismissError" />
-		<cq:Search id="search" value="{/query}" placeholder="Search skills" accessibleName="Search skills" input=".onFilter" class="csSearch" />
-		<cq:Skeleton class="csSkeleton" visible="{/loading}" />
-		<cq:Table visible="{= !${/loading} &amp;&amp; ${/rows}.length > 0 }">
-			<cq:TableHeader>
-				<cq:TableRow><cq:TableHead text="Skill" /><cq:TableHead text="Used by" class="csWide" /><cq:TableHead text="" /></cq:TableRow>
-			</cq:TableHeader>
-			<cq:TableBody id="rows" content="{path: '/rows', key: 'id', templateShareable: false}">
-				<cq:TableRow>
-					<cq:TableCell wrap="true" class="csNameCell">
-						<cq:Link href="#/skills/{id}" text="{name}" class="csName" />
-						<cq:Text variant="muted" lines="2" text="{description}" />
-					</cq:TableCell>
-					<cq:TableCell wrap="true" class="csWide" text="{= ${users} || 'No agent' }" />
-					<cq:TableCell class="csRowEnd">
-						<cq:Button variant="ghost" size="icon-sm" accessibleName="Delete {name}" click=".onDelete"><cq:Icon name="trash" /></cq:Button>
-					</cq:TableCell>
-				</cq:TableRow>
-			</cq:TableBody>
-		</cq:Table>
-		<cq:Empty icon="book-2" heading="{= ${/total} ? 'No skill matches' : 'No skills yet' }" visible="{= !${/loading} &amp;&amp; !${/error} &amp;&amp; ${/rows}.length === 0 }" />
-	</cq:Stack>
+		<cq:second>
+			<cq:Empty id="none" icon="book-2" heading="Choose a skill" text="A skill is a set of instructions that several agents can share. An agent sees its name and description, and loads the text when it needs it." visible="{= ${app>/desk/wide} &amp;&amp; !${app>/desk/open} }" class="csNone" />
+			<!-- One after the other it stays while it closes, so that the focus finds its way back into the list. -->
+			<mvc:XMLView id="detail" viewName="agent.console.view.Skill" displayBlock="true" height="100%" visible="{= !${app>/desk/wide} || !!${app>/desk/open} }" class="csDesk" />
+		</cq:second>
+	</cq:Columns>
 </mvc:View>

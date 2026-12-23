@@ -82,6 +82,31 @@
 	font-weight: 700;
 }
 
+/* A choice between two views is the SegmentedButton of Horizon: buttons in one line, the chosen one in blue. */
+[data-look="fiori"] cq-tabs:not([variant="line"], [variant="editor"])::part(list) {
+	padding: 0;
+	border: 1px solid var(--sapButton_BorderColor);
+	border-radius: var(--sapButton_BorderCornerRadius);
+	background: var(--sapButton_Background);
+	color: var(--sapButton_TextColor);
+}
+[data-look="fiori"] cq-tabs:not([variant="line"], [variant="editor"])::part(item) {
+	height: calc(100% + 2px);
+	margin: -1px;
+	padding-inline: 0.75rem;
+	border-radius: var(--sapButton_BorderCornerRadius);
+	color: var(--sapButton_TextColor);
+}
+[data-look="fiori"] cq-tabs:not([variant="line"], [variant="editor"])::part(selected) {
+	color: var(--sapButton_Selected_TextColor);
+}
+[data-look="fiori"] cq-tabs:not([variant="line"], [variant="editor"])::part(indicator) {
+	border-color: var(--sapButton_Selected_BorderColor);
+	border-radius: var(--sapButton_BorderCornerRadius);
+	background: var(--sapButton_Selected_Background);
+	box-shadow: none;
+}
+
 /* ---------- The place you are at ---------- */
 
 /* The application writes data-here on the active entry: the entry itself says it only inside its shadow root. */

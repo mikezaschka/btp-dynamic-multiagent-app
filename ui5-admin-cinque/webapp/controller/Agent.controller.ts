@@ -32,10 +32,10 @@ export default class Agent extends FormPage {
   private serverStored: Record<string, any> = {};
 
   onInit(): void {
-    this.start({id: 0, title: '', notice: '', tab: 'overview', fresh: false, large: false, reveal: {run: false, invoke: false}, sections: Object.entries(PARTS).map(([id, label]) => ({target: this.createId(`part-${id}`), label})), overview: {tools: [], skills: [], peers: [], reach: [], model: ''}, agent: {...EMPTY, deep: {...DEEP_DEFAULTS}}, stored: null, errors: {}, invoke: {}, models: [], skills: [], peers: [], servers: [], activity: {runs: [], used: '', signins: []},
+    this.start({id: 0, title: '', notice: '', tab: 'overview', fresh: false, reveal: {run: false, invoke: false}, sections: Object.entries(PARTS).map(([id, label]) => ({target: this.createId(`part-${id}`), label})), overview: {tools: [], skills: [], peers: [], reach: [], model: ''}, agent: {...EMPTY, deep: {...DEEP_DEFAULTS}}, stored: null, errors: {}, invoke: {}, models: [], skills: [], peers: [], servers: [], activity: {runs: [], used: '', signins: []},
       server: {open: false, index: -1, type: REMOTE, types: typeOptions(this.text), modes: [], fields: []}});
     this.onRoute(['agent', 'agents'], args => {
-      this.set('/server/open', false); this.set('/large', false); // A dialog closes with the agent it belongs to.
+      this.set('/server/open', false); // A dialog closes with the agent it belongs to.
       if (args.id) void this.read(args.id, args['?query']?.from); else this.version++;
     });
   }
@@ -223,7 +223,7 @@ export default class Agent extends FormPage {
     try {
       const saved = await this.service().upsertAgent(body, id || undefined);
       this.outcome(`${saved.name} saved`, saved);
-      this.set('/id', saved.id); this.set('/fresh', false); this.set('/notice', ''); this.fill(saved); this.component().agentsChanged();
+      this.set('/id', saved.id); this.set('/fresh', false); this.set('/notice', ''); this.fill(saved); this.component().changed.agents?.();
       if (!id) this.navTo('agent', {id: saved.id}, true);
     } catch (e) {
       const fields = e instanceof AdminError ? e.fieldErrors : {}, key = Object.keys(fields)[0]?.split(/[.[]/)[0];
@@ -234,8 +234,8 @@ export default class Agent extends FormPage {
 
   onTab(event: Event): void { this.set('/tab', this.value(event)); }
   onPart(event: Event): void { this.lead((event.getSource() as any).data('at')); }
-  onLarge(): void { this.set('/large', !this.get('/large')); }
   onDiscard(): void {
+    if (this.get('/fresh')) return this.onBack();
     this.ask({title: 'Discard changes?', message: 'The agent goes back to what is saved.', action: 'Discard', destructive: true,
       go: () => { this.set('/errors', {}); this.set('/error', ''); this.fill(copy(this.get('/stored'))); }});
   }
@@ -251,7 +251,7 @@ export default class Agent extends FormPage {
   private async remove(id: number, name: string): Promise<void> {
     try {
       this.outcome(`${name} deleted`, await this.service().deleteAgent(id));
-      this.component().discard(); this.component().agentsChanged(); this.navTo('agents', {}, true);
+      this.component().discard(); this.component().changed.agents?.(); this.navTo('agents', {}, true);
     } catch (e) { this.report(e); }
   }
   onBack(): void { this.navTo('agents'); }

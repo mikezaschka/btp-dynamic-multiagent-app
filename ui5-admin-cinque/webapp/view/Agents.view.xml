@@ -1,5 +1,5 @@
 <mvc:View controllerName="agent.console.controller.Agents" xmlns:mvc="sap.ui.core.mvc" xmlns:cq="@cinque/ui/dist" displayBlock="true" height="100%">
-	<cq:Columns id="columns" height="100%" firstLabel="Agents" secondLabel="Agent">
+	<cq:Columns id="columns" height="100%" layout="{= ${app>/desk/wide} ? (${app>/desk/full} ? 'second-full' : 'two') : (${app>/desk/open} ? 'second-full' : 'one') }" resizable="true" sizes="{app>/desk/sizes}" resize=".onResize" firstLabel="Agents" secondLabel="Agent">
 		<cq:Stack gap="0" class="csList">
 			<cq:Stack gap="3" class="csListHead">
 				<cq:Stack direction="row" gap="3" alignItems="center">
