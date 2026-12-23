@@ -9,8 +9,7 @@ import importBundle from '../shared/model/importBundle';
 import modelPrices, { type PricesForm } from '../shared/model/modelPrices';
 import modelProviders, { type ProviderForm } from '../shared/model/modelProviders';
 import { AdminError } from '../shared/service/AdminService';
-import type { Mode } from '../Component';
-import type { Look } from '../theme/looks';
+import type { Mode } from '../theme/looks';
 import type { ModelPrices } from '../shared/service/costTypes';
 import type { EmbeddingsStatus } from '../shared/service/dataCatalogTypes';
 import type { ModelProvidersStatus } from '../shared/service/modelProviderTypes';
@@ -306,7 +305,7 @@ export default class Settings extends Base {
     this.set('/shown', {...Object.fromEntries(found.map(section => [section.key, true])), none: !found.length});
     if (words.length && found.length && !found.some(section => section.key === this.get('/tab'))) this.set('/tab', found[0].key);
   }
-  onLook(event: Event): void { this.component().setLook(this.value(event) as Look); }
-  onMode(event: Event): void { this.component().applyMode(this.value(event) as Mode); }
+  onTheme(event: Event): void { this.component().setTheme(this.value(event)); }
+  onMode(event: Event): void { this.component().setMode(this.value(event) as Mode); }
   onEditor(): void { this.openEditor('#/settings'); }
 }

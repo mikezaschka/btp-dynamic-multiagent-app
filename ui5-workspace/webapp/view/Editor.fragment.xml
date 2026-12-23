@@ -1,4 +1,4 @@
-<core:FragmentDefinition xmlns:core="sap.ui.core" xmlns:cq="cinque/dist" xmlns:html="sap.html">
+<core:FragmentDefinition xmlns:core="sap.ui.core" xmlns:cq="@cinque/ui/dist" xmlns:html="sap.html">
 	<!-- One agent: what it is for, what it reads and whom it may ask. -->
 	<cq:Stack id="editorStage" direction="row" gap="0" class="wsStage" visible="{= ${/nav} === 'agents' &amp;&amp; !!${/editor} }">
 		<cq:Stack id="editorPane" gap="0" class="wsPane">

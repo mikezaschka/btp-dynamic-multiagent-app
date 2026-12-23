@@ -1,4 +1,4 @@
-<core:FragmentDefinition xmlns:core="sap.ui.core" xmlns:cq="cinque/dist">
+<core:FragmentDefinition xmlns:core="sap.ui.core" xmlns:cq="@cinque/ui/dist">
 	<!-- One message of a conversation, of the reader or of an agent. -->
 	<cq:Message from="{role}" text="{= ${role} === 'user' ? ${content} : '' }" class="wsMessage">
 		<cq:header>

@@ -3,13 +3,9 @@ import JSONModel from 'sap/ui/model/json/JSONModel';
 import '@cinque/ui/dist/icons/tabler';
 import { registerIcons } from '@cinque/ui/dist/icons/registry';
 import { consoleIcons } from './icons.generated';
-import { applyLook, keptLook, type Look } from './theme/looks';
+import { applyTheme, choiceFor, keptChoice, onSystemChange, themeOf, type Choice, type Look, type Mode } from './theme/looks';
 import AdminService from './shared/service/AdminService';
 import type Router from './Router';
-
-export type Mode = 'light' | 'dark' | 'system';
-/** The appearance is the one chosen in the workspace: both apps read this key. */
-const MODE_KEY = 'workspace-mode';
 
 export interface Question { title: string; message: string; action: string; destructive?: boolean; go: () => void; stay?: () => void }
 
@@ -22,7 +18,6 @@ export interface Question { title: string; message: string; action: string; dest
 export default class Component extends UIComponent {
   static metadata = {manifest: 'json', interfaces: ['sap.ui.core.IAsyncContentCreation']};
   readonly service = new AdminService();
-  private scheme: MediaQueryList;
   private go?: () => void;
   private stay?: () => void;
   /** Set by the root view: opens the settings, and closes them. */
@@ -38,24 +33,22 @@ export default class Component extends UIComponent {
   draft?: unknown;
 
   init(): void {
-    this.scheme = window.matchMedia('(prefers-color-scheme: dark)');
     registerIcons(consoleIcons);
-    let mode: Mode = 'light';
-    try { const kept = localStorage.getItem(MODE_KEY); if (kept === 'dark' || kept === 'system') mode = kept; } catch { /* A private window keeps nothing. */ }
+    const choice = keptChoice();
     let folded = false;
-    let sizes = ''; try { sizes = localStorage.getItem('console-columns') || ''; } catch { /* As above. */ }
+    let sizes = ''; try { sizes = localStorage.getItem('console-columns') || ''; } catch { /* A private window keeps nothing. */ }
     try { folded = localStorage.getItem('console-folded') === 'true'; } catch { /* As above. */ }
     this.setModel(new JSONModel({
-      route: '', mode, look: keptLook(), principal: '', navOpen: false, folded, dirty: false, desk: {open: '', wide: true, full: false, sizes}, settings: {open: false, dirty: false, save: {state: 'idle', time: ''}}, expired: false, denied: false, narrow: false, phone: false,
+      route: '', ...choice, theme: themeOf(choice), principal: '', navOpen: false, folded, dirty: false, desk: {open: '', wide: true, full: false, sizes}, settings: {open: false, dirty: false, save: {state: 'idle', time: ''}}, expired: false, denied: false, narrow: false, phone: false,
       ask: {open: false, title: '', message: '', action: '', destructive: false},
       tour: {open: false, step: 0},
       bell: {items: [], unread: 0, open: false}
     }), 'app');
     super.init();
-    this.applyMode(mode);
+    this.applyChoice(choice);
     const phone = window.matchMedia('(max-width: 599px)'), fits = () => this.app().setProperty('/phone', phone.matches);
     phone.addEventListener('change', fits); fits();
-    this.scheme.addEventListener('change', () => this.applyMode(this.app().getProperty('/mode') as Mode));
+    onSystemChange(() => this.applyChoice(this.choice()));
     const router = this.getRouter() as unknown as Router;
     router.hold = next => {
       if (!this.unsaved()) return false;
@@ -85,12 +78,10 @@ export default class Component extends UIComponent {
     if (yes) go?.(); else stay?.();
   }
 
-  setLook(look: Look): void { this.app().setProperty('/look', look); this.applyMode(this.app().getProperty('/mode') as Mode); }
-
-  applyMode(mode: Mode): void {
-    const dark = mode === 'dark' || (mode === 'system' && this.scheme.matches);
-    applyLook(this.app().getProperty('/look') as Look, dark);
-    this.app().setProperty('/mode', mode);
-    try { localStorage.setItem(MODE_KEY, mode); } catch { /* As above. */ }
-  }
+  private choice(): Choice { return {look: this.app().getProperty('/look') as Look, mode: this.app().getProperty('/mode') as Mode}; }
+  private applyChoice(choice: Choice): void { const app = this.app(); app.setProperty('/look', choice.look); app.setProperty('/mode', choice.mode); app.setProperty('/theme', applyTheme(choice)); }
+  setLook(look: Look): void { this.applyChoice({...this.choice(), look}); }
+  setMode(mode: Mode): void { this.applyChoice({...this.choice(), mode}); }
+  /** One theme by its name: SAP names the light and the dark one of a family. */
+  setTheme(theme: string): void { this.applyChoice(choiceFor(theme, this.choice())); }
 }

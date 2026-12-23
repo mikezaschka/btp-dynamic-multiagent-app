@@ -43,12 +43,19 @@
 				<cq:Stack id="appearanceSection" gap="8" visible="{= !${/loading} &amp;&amp; ${/tab} === 'appearance' }">
 					<cq:FormGroup heading="Appearance" headingLevel="3">
 					<cq:ItemGroup variant="lines">
-					<cq:Item heading="Theme"><cq:actions><cq:OptionGroup id="look" value="{app>/look}" accessibleName="Theme" change=".onLook" class="lookChoice">
-							<cq:Option id="lookEvergreen" value="evergreen" text="Evergreen" class="lookEvergreen" />
-							<cq:Option id="lookFiori" value="fiori" text="SAP Fiori" class="lookFiori" />
-							<cq:Option id="lookCinque" value="cinque" text="Cinque" class="lookCinque" />
+					<cq:Item heading="Agent applications" whenNarrow="stack"><cq:actions><cq:OptionGroup id="themeOwn" value="{app>/theme}" accessibleName="Themes of the agent applications" change=".onTheme" class="lookChoice lookNames">
+							<cq:Option id="themeEvergreen" value="evergreen" text="Evergreen" class="lookEvergreen" />
+							<cq:Option id="themeCinque" value="cinque" text="Cinque" class="lookCinque" />
 						</cq:OptionGroup></cq:actions></cq:Item>
-					<cq:Item heading="Light or dark" description="System follows the setting of your device. The agent workspace has the same."><cq:actions><cq:ThemeToggle id="mode" value="{app>/mode}" variant="group" system="true" accessibleName="Light or dark" change=".onMode" /></cq:actions></cq:Item>
+					<cq:Item heading="SAP Fiori" whenNarrow="stack"><cq:actions><cq:OptionGroup id="themeSap" value="{app>/theme}" accessibleName="Themes of SAP Fiori" change=".onTheme" class="lookChoice lookNames">
+							<cq:Option id="themeHorizon" value="sap_horizon" text="Morning Horizon" class="lookHorizon lookLight" />
+							<cq:Option id="themeHorizonDark" value="sap_horizon_dark" text="Evening Horizon" class="lookHorizon lookDark" />
+							<cq:Option id="themeHcb" value="sap_horizon_hcb" text="Horizon High Contrast Black" class="lookContrast lookDark" />
+							<cq:Option id="themeHcw" value="sap_horizon_hcw" text="Horizon High Contrast White" class="lookContrast lookLight" />
+							<cq:Option id="themeQuartz" value="sap_fiori_3" text="Quartz Light" class="lookQuartz lookLight" />
+							<cq:Option id="themeQuartzDark" value="sap_fiori_3_dark" text="Quartz Dark" class="lookQuartz lookDark" />
+						</cq:OptionGroup></cq:actions></cq:Item>
+					<cq:Item heading="Light or dark" description="System follows your device, with the themes of SAP also when it asks for more contrast. The agent workspace has the same."><cq:actions><cq:ThemeToggle id="mode" value="{app>/mode}" variant="group" system="true" accessibleName="Light or dark" change=".onMode" /></cq:actions></cq:Item>
 					</cq:ItemGroup>
 					</cq:FormGroup>
 				</cq:Stack>

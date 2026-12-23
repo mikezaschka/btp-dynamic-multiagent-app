@@ -3,8 +3,7 @@ import type Event from 'sap/ui/base/Event';
 import type Control from 'sap/ui/core/Control';
 import { toast } from '@cinque/ui/dist/toast';
 import type Component from '../Component';
-import type { Mode } from '../Component';
-import type { Look } from '../theme/looks';
+import type { Look, Mode } from '../theme/looks';
 import XMLView from 'sap/ui/core/mvc/XMLView';
 import type Settings from './Settings.controller';
 import Beat from '../model/Beat';
@@ -122,7 +121,7 @@ export default class App extends Controller {
     else if (value.startsWith('open:')) window.open(value.slice(5), '_blank', 'noopener');
   }
   onLook(event: Event): void { this.component().setLook((event.getSource() as any).getValue() as Look); }
-  onMode(event: Event): void { this.component().applyMode((event.getSource() as any).getValue() as Mode); }
+  onMode(event: Event): void { this.component().setMode((event.getSource() as any).getValue() as Mode); }
   onYes(): void { this.component().answer(true); }
   onNo(): void { this.component().answer(false); }
   onReload(): void { this.component().discard(); window.location.reload(); }

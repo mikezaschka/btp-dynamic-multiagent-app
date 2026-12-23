@@ -1,6 +1,6 @@
 # Workspace component audit
 
-Updated: 2026-12-22. Scope: the unified workspace at `/workspace`, rebuilt on the layout of the Jule example of Cinque (`cinque/packages/ui5-app/webapp/jule`). Existing APIs and permissions remain authoritative. The accent is the blue of the UI5 Horizon theme, not Jule's violet.
+Updated: 2026-12-23. Scope: the unified workspace at `/workspace`, rebuilt on the layout of the Jule example of Cinque (`cinque/packages/ui5-app/webapp/jule`). Existing APIs and permissions remain authoritative. The accent is the blue of the UI5 Horizon theme, not Jule's violet.
 
 | Interaction | Component / decision | Data and behavior |
 |---|---|---|
@@ -28,7 +28,7 @@ Updated: 2026-12-22. Scope: the unified workspace at `/workspace`, rebuilt on th
 | Inbox: item | DetailList, Card, Text, Field + Textarea, Badge, Status | The text was written by a model or read from a system: shown as plain text with its line breaks, never as markup. `## From` headings stay as they are, a text could imitate them. |
 | Inbox: decision | Two outline Buttons in a footer that stays in view, toast at the top | No button is emphasised: neither decision is the suggested one. Both are off while one is sent. An unsent note or answer is kept per item until it is sent. 422 at the field, 409 / 404 with the server's text and the item read again. |
 | Inbox: narrow | List or item, never both (≤ 52rem) | Back leads to the list; after a decision the list is shown, on a wide page the next item. |
-| Appearance | Menu radio items: Light / Dark / System | UI5 theme `sap_horizon` / `sap_horizon_dark`; Cinque follows it. |
+| Appearance | ThemeToggle (group) and OptionGroup in the header of the account menu | The five families of the console, from the same folder; `workspace.css` names no colour of its own. |
 | Deferred | Sources/Citation, Confirmation, Branch, Checkpoint, feedback, retry | No backend contract; no decorative controls. |
 
 ## Cinque changes made for the workspace (2026-11-18)
@@ -48,7 +48,7 @@ Updated: 2026-12-22. Scope: the unified workspace at `/workspace`, rebuilt on th
 
 ## Not carried over from the original chat
 
-Personal skill editing, import/export of agents and skills, the extra SAP theme skins. Dashboards, documents and code are shown through the existing preview renderer.
+Personal skill editing, import/export of agents and skills. Dashboards, documents and code are shown through the existing preview renderer.
 
 ## Verification
 

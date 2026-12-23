@@ -163,17 +163,20 @@ export default class Agent extends FormPage {
 
   // ---------------------------------------------------------------- saving
   private refuse(part: string, text: string, errors: Record<string, string> = {}): void {
-    this.set('/error', text); this.set('/errors', errors); this.lead(part);
+    this.set('/error', text); this.set('/errors', errors); this.lead(part, Object.keys(errors).length > 0);
   }
   /** Shows a section of the configuration: at the first field in it that is refused, else at its head. */
-  private lead(part: string): void {
+  private lead(part: string, refused = false): void {
     this.set('/tab', 'config'); if (part === 'automation' && Object.keys(this.get('/errors')).length) this.set('/reveal', {run: true, invoke: true});
-    // Once the tab, the fields and their messages are drawn.
-    requestAnimationFrame(() => requestAnimationFrame(() => {
-      const id = String(this.createId(`part-${part}`)), field = Array.from(document.getElementById(id)?.querySelectorAll<HTMLElement>('cq-field') || []).find(f => (f as any).error && f.checkVisibility());
+    // Once the tab, the fields and their messages are drawn: a slow computer takes more than a frame for that.
+    const id = String(this.createId(`part-${part}`)), until = performance.now() + 1000;
+    const look = () => {
+      const field = Array.from(document.getElementById(id)?.querySelectorAll<HTMLElement>('cq-field') || []).find(f => (f as any).error && f.checkVisibility());
+      if (!field && refused && performance.now() < until) { requestAnimationFrame(look); return; }
       if (!field) { (this.byId('sections')?.getDomRef() as any)?.show(id); return; }
       field.scrollIntoView({block: 'center'}); (field.firstElementChild as HTMLElement | null)?.focus({preventScroll: true});
-    }));
+    };
+    requestAnimationFrame(() => requestAnimationFrame(look));
   }
   /** The body of the save, or nothing when the form cannot be sent. */
   private body(): AgentInput | undefined {
@@ -230,7 +233,7 @@ export default class Agent extends FormPage {
     } catch (e) {
       const fields = e instanceof AdminError ? e.fieldErrors : {}, key = Object.keys(fields)[0]?.split(/[.[]/)[0];
       this.report(e);
-      if (key) { this.set('/errors', fields); this.lead(TAB[key] || 'automation'); }
+      if (key) { this.set('/errors', fields); this.lead(TAB[key] || 'automation', true); }
     } finally { this.set('/saving', false); }
   }
 

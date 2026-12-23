@@ -2,6 +2,11 @@ import {test, expect, type Page} from '@playwright/test';
 
 // Screenshots for the visual review; SHOTS=<folder> writes them.
 const SHOTS = process.env.SHOTS || '';
+/** Sends what is written: with the keyboard where there is one; with a finger Enter is a new line, and the button sends. */
+async function send(page: Page) {
+  if (await page.evaluate(() => matchMedia('(pointer: coarse)').matches)) await page.locator('cq-prompt-input').getByRole('button', {name: 'Send', exact: true}).click();
+  else await page.getByRole('textbox', {name: 'Message', exact: true}).press('Enter');
+}
 async function shot(page: Page, name: string, project: string) {
   if (SHOTS) await page.screenshot({path: `${SHOTS}/${name}-${project}.png`, scale: 'css'});
 }
@@ -91,7 +96,7 @@ test('shared catalog is read only and never loads admin configuration for a user
   await page.getByRole('button', {name: 'Start chat', exact: true}).click();
   await expect(page.locator('cq-chip.wsAgentChip')).toContainText('Shared helper');
   await page.getByRole('textbox', {name: 'Message', exact: true}).fill('Hello');
-  await page.getByRole('textbox', {name: 'Message', exact: true}).press('Enter');
+  await send(page);
   await expect.poll(() => state.requests.find(r => r.method === 'POST' && r.path === '/chat/api/conversations')?.body.agent_ref).toBe('admin:Shared helper');
 });
 
@@ -112,7 +117,7 @@ test('chat streams a response, shows its steps and restores persisted messages',
   await expect(page.locator('cq-heading.wsGreeting')).toContainText("What's next?");
   await shot(page, 'home', info.project.name);
   await page.getByRole('textbox', {name: 'Message'}).fill('Hello');
-  await page.getByRole('textbox', {name: 'Message'}).press('Enter');
+  await send(page);
   await expect(page.getByText('Hello from the stream.', {exact: true})).toBeVisible();
   await page.reload();
   await expect(page.getByText('Hello from the stream.', {exact: true})).toBeVisible();
@@ -253,7 +258,7 @@ test('a refused send preserves the draft', async ({page}) => {
   await page.goto('index.html#/chat/conversation-1');
   const prompt = page.getByRole('textbox', {name: 'Message', exact: true});
   await expect(prompt).toBeEditable();
-  await prompt.fill('Keep this draft'); await prompt.press('Enter');
+  await prompt.fill('Keep this draft'); await send(page);
   await expect(page.getByText('Model unavailable', {exact: true})).toBeVisible();
   await expect(prompt).toHaveValue('Keep this draft');
 });
@@ -335,12 +340,33 @@ test('dark mode follows the account menu', async ({page}, info) => {
   state.chat.messages = [{id: 'u1', role: 'user', content: 'Show me dark mode'}, {id: 'a1', role: 'assistant', content: 'Here it is, with a `code` sample and a [link](https://example.com).', parts: []}];
   await page.goto('index.html#/chat/conversation-1');
   await page.getByRole('button', {name: 'Account of test-user', exact: true}).click();
-  await page.getByRole('menuitemradio', {name: 'Dark', exact: true}).click();
-  await expect(page.locator('html')).toHaveAttribute('data-ws-mode', 'dark');
+  await page.getByRole('radio', {name: 'Dark', exact: true}).click();
+  await expect(page.locator('html')).toHaveAttribute('data-mode', 'dark');
   await page.keyboard.press('Escape');
   await page.waitForTimeout(800);
   await shot(page, 'dark', info.project.name);
   expect(await noOverflow(page)).toBe(true);
+});
+
+// The five families of the menu, each in the two modes: chosen, kept for the console too, and no page is wider than its window.
+for (const [name, key, fiori] of [['Evergreen', 'evergreen'], ['Cinque', 'cinque'], ['Horizon', 'horizon', 'horizon'], ['Quartz', 'quartz', 'quartz'], ['High contrast', 'contrast', 'contrast']]) test(`the theme ${name} is chosen, kept, and leaves the pages whole`, async ({page}, info) => {
+  const errors: string[] = []; page.on('pageerror', e => errors.push(e.message));
+  const state = await fixture(page), root = page.locator('html');
+  state.chat.messages = [{id: 'u1', role: 'user', content: 'What can you do?'}, {id: 'a1', role: 'assistant', content: 'I read **orders** and `CDS views`.\n\n- [Orders](https://example.com)\n- Suppliers', parts: []}];
+  await page.goto('index.html#/chat/conversation-1');
+  await page.getByRole('button', {name: 'Account of test-user', exact: true}).click();
+  await page.getByRole('radio', {name, exact: true}).click(); await page.keyboard.press('Escape');
+  const on = async () => { await expect(root).toHaveAttribute('data-look', fiori ? 'fiori' : key); if (fiori) await expect(root).toHaveAttribute('data-fiori', fiori); };
+  await on(); expect(await page.evaluate(() => localStorage.getItem('agent-look'))).toBe(key);
+  await page.reload(); await on(); await expect(page.getByText('I read', {exact: false})).toBeVisible();
+  // An icon of the page is SAP's with a theme of SAP, and Tabler's otherwise.
+  const icon = page.locator('#container-workspace---app--navAgentsIcon, [id$="navAgentsIcon"]').first();
+  await expect(icon.locator('.glyph')).toHaveCount(fiori ? 1 : 0);
+  await page.waitForTimeout(500); await shot(page, `look-${key}`, info.project.name); expect(await noOverflow(page)).toBe(true);
+  await page.evaluate(() => localStorage.setItem('workspace-mode', 'dark')); await page.reload(); await expect(root).toHaveAttribute('data-mode', 'dark'); await expect(page.getByText('I read', {exact: false})).toBeVisible();
+  await page.waitForTimeout(500); await shot(page, `look-${key}-dark`, info.project.name);
+  await page.getByRole('button', {name: 'Agents', exact: true}).click(); await page.waitForTimeout(400); await shot(page, `look-${key}-agents`, info.project.name); expect(await noOverflow(page)).toBe(true);
+  expect(errors).toEqual([]);
 });
 
 test('copy button reports clipboard success and failure', async ({page}) => {

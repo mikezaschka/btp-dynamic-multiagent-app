@@ -1,13 +1,10 @@
 import UIComponent from 'sap/ui/core/UIComponent';
 import JSONModel from 'sap/ui/model/json/JSONModel';
-import Theming from 'sap/ui/core/Theming';
-import 'cinque/dist/icons/tabler';
-import { registerIcons } from 'cinque/dist/icons/registry';
-import { followUi5Theme } from 'cinque/dist/ui5/theme';
+import '@cinque/ui/dist/icons/tabler';
+import { registerIcons } from '@cinque/ui/dist/icons/registry';
 import { workspaceIcons } from './icons.generated';
+import { applyTheme, keptChoice, onSystemChange, type Choice, type Look, type Mode } from './theme/looks';
 
-export type Mode = 'light' | 'dark' | 'system';
-const MODE_KEY = 'workspace-mode';
 const LIST_KEY = 'workspace-list';
 
 function stored(key: string): string {
@@ -16,24 +13,22 @@ function stored(key: string): string {
 
 /**
  * The agent workspace: conversations and agents, built like the Jule example
- * of Cinque. The colours and the font come from the theme of UI5
- * (followUi5Theme); css/workspace.css adds the frame of the page.
+ * of Cinque. The colours and the font come from the theme that is chosen
+ * (theme/looks.ts, shared with the console); css/workspace.css adds the
+ * frame of the page.
  *
  * @namespace agent.workspace
  */
 export default class Component extends UIComponent {
   static metadata = {manifest: 'json', interfaces: ['sap.ui.core.IAsyncContentCreation']};
-  private scheme: MediaQueryList;
 
   init(): void {
-    this.scheme = window.matchMedia('(prefers-color-scheme: dark)');
     // The prompt field sends with the icon named arrow-up: here it is the paper plane, as in Jule.
     registerIcons({...workspaceIcons, 'arrow-up': workspaceIcons.send});
-    followUi5Theme();
-    const mode = (['light', 'dark', 'system'].includes(stored(MODE_KEY)) ? stored(MODE_KEY) : 'light') as Mode;
+    const choice = keptChoice();
     const list = stored(LIST_KEY);
     const model = new JSONModel({
-      nav: 'chat', listOpen: list ? list === 'open' : window.innerWidth >= 1200, loading: true, mode,
+      nav: 'chat', listOpen: list ? list === 'open' : window.innerWidth >= 1200, loading: true, ...choice,
       error: '', sessionExpired: false, admin: false, developer: false, principal: '', limits: {},
       conversations: [], groups: [], groupOpen: {today: true, yesterday: true, week: true, older: true}, query: '',
       canLoadMore: false, searchLoading: false,
@@ -58,19 +53,16 @@ export default class Component extends UIComponent {
     // The model is there before the root view and its controller are made.
     this.setModel(model);
     super.init();
-    this.applyMode(mode);
-    this.scheme.addEventListener('change', () => this.applyMode(model.getProperty('/mode') as Mode));
+    this.applyChoice(choice);
+    onSystemChange(() => this.applyChoice(this.choice()));
   }
 
-  /** Light, dark, or what the system says: the theme of UI5 and the frame of the page follow together. */
-  applyMode(mode: Mode): void {
-    const dark = mode === 'dark' || (mode === 'system' && this.scheme.matches);
-    document.documentElement.dataset.wsMode = dark ? 'dark' : 'light';
-    Theming.setTheme(dark ? 'sap_horizon_dark' : 'sap_horizon');
-    try { localStorage.setItem(MODE_KEY, mode); } catch { /* A private window keeps nothing. */ }
-  }
+  private choice(): Choice { const model = this.getModel() as JSONModel; return {look: model.getProperty('/look') as Look, mode: model.getProperty('/mode') as Mode}; }
+  private applyChoice(choice: Choice): void { const model = this.getModel() as JSONModel; model.setProperty('/look', choice.look); model.setProperty('/mode', choice.mode); applyTheme(choice); }
+  setLook(look: Look): void { this.applyChoice({...this.choice(), look}); }
+  setMode(mode: Mode): void { this.applyChoice({...this.choice(), mode}); }
 
   rememberList(open: boolean): void {
-    try { localStorage.setItem(LIST_KEY, open ? 'open' : 'closed'); } catch { /* As above. */ }
+    try { localStorage.setItem(LIST_KEY, open ? 'open' : 'closed'); } catch { /* A private window keeps nothing. */ }
   }
 }

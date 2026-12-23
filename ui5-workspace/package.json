@@ -4,13 +4,15 @@
   "private": true,
   "scripts": {
     "start": "ui5 serve --port 8083",
-    "build": "ui5 build --all --clean-dest",
+    "sync": "node scripts/sync.mjs",
+    "build": "node scripts/sync.mjs --check && ui5 build --all --clean-dest",
     "typecheck": "tsc --noEmit",
     "lint": "ui5lint",
     "test": "playwright test"
   },
   "dependencies": {
-    "cinque": "file:vendor/cinque-0.0.1.tgz"
+    "@cinque/core": "file:vendor/cinque-core-0.0.1.tgz",
+    "@cinque/ui": "file:vendor/cinque-ui-0.0.1.tgz"
   },
   "devDependencies": {
     "@openui5/types": "1.154.0",

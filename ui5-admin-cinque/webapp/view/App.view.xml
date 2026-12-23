@@ -40,8 +40,10 @@
 									</cq:Stack>
 									<cq:OptionGroup id="looks" value="{app>/look}" accessibleName="Theme" change=".onLook" class="lookChoice">
 										<cq:Option id="looksEvergreen" value="evergreen" text="Evergreen" class="lookEvergreen" />
-										<cq:Option id="looksFiori" value="fiori" text="SAP Fiori" class="lookFiori" />
 										<cq:Option id="looksCinque" value="cinque" text="Cinque" class="lookCinque" />
+										<cq:Option id="looksHorizon" value="horizon" text="Horizon" class="lookHorizon" />
+										<cq:Option id="looksQuartz" value="quartz" text="Quartz" class="lookQuartz" />
+										<cq:Option id="looksContrast" value="contrast" text="High contrast" class="lookContrast" />
 									</cq:OptionGroup>
 								</cq:Stack>
 							</cq:header>

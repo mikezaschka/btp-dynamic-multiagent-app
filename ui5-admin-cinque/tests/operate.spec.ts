@@ -60,8 +60,17 @@ test('settings open from the user menu, over the page', async ({page}, info) => 
   const size = () => dialog(page).locator('dialog').evaluate(async e => { await Promise.all(e.getAnimations().map(a => a.finished)); const {x, y, width, height} = e.getBoundingClientRect(); return {x, y, width, height}; }), before = await size();
   await section(page, 'Appearance'); await expect(page.getByText('Light or dark', {exact: true})).toBeVisible(); await shot(page, 'settings-appearance', info.project.name);
   expect(await size()).toEqual(before); // The dialog does not jump from section to section.
-  await dialog(page).getByRole('radio', {name: 'SAP Fiori'}).click(); await expect(page.locator('html')).toHaveAttribute('data-look', 'fiori');
-  for (const mode of ['Dark', 'Light']) { await dialog(page).getByRole('radio', {name: mode}).click(); await expect(page.locator('html')).toHaveAttribute('data-mode', mode.toLowerCase()); }
+  const root = page.locator('html'), radio = (name: string) => dialog(page).getByRole('radio', {name, exact: true}), theme = () => page.evaluate(() => (window as any).sap.ui.require('sap/ui/core/Theming').getTheme());
+  // The six themes of SAP by the names SAP gives them, each with its side.
+  for (const [name, id, mode] of [['Morning Horizon', 'sap_horizon', 'light'], ['Evening Horizon', 'sap_horizon_dark', 'dark'], ['Horizon High Contrast Black', 'sap_horizon_hcb', 'dark'], ['Horizon High Contrast White', 'sap_horizon_hcw', 'light'], ['Quartz Light', 'sap_fiori_3', 'light'], ['Quartz Dark', 'sap_fiori_3_dark', 'dark']]) {
+    await radio(name).click(); await expect(radio(name)).toBeChecked(); await expect(root).toHaveAttribute('data-look', 'fiori'); await expect(root).toHaveAttribute('data-mode', mode); expect(await theme()).toBe(id);
+    await expect(dialog(page).locator('.lookChoice').getByRole('radio', {checked: true})).toHaveCount(1);
+  }
+  for (const [mode, name] of [['Light', 'Quartz Light'], ['Dark', 'Quartz Dark']]) { await radio(mode).click(); await expect(root).toHaveAttribute('data-mode', mode.toLowerCase()); await expect(radio(name)).toBeChecked(); }
+  // The system is followed, and a theme that is what it asks for anyway does not end that.
+  await page.emulateMedia({colorScheme: 'light', contrast: 'no-preference'}); await radio('System').click(); await expect(radio('Quartz Light')).toBeChecked(); await radio('Morning Horizon').click(); await expect(radio('System')).toBeChecked();
+  await page.emulateMedia({colorScheme: 'dark', contrast: 'more'}); await expect(radio('Horizon High Contrast Black')).toBeChecked(); await page.emulateMedia({colorScheme: 'light', contrast: 'no-preference'}); await expect(radio('Morning Horizon')).toBeChecked();
+  await radio('Cinque').click(); await expect(root).toHaveAttribute('data-look', 'cinque');
   await page.keyboard.press('Escape'); await expect(dialog(page)).toHaveCount(0); await expect(page).toHaveURL(/#\/skills$/); await expect(heading(page, 'Skills')).toBeVisible();
   if (!small(page)) await expect(account(page)).toBeFocused();
 });

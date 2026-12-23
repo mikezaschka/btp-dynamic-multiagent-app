@@ -20,21 +20,29 @@ builds the app into `console-static/` of the backend.
 
 ## Themes
 
-The menu of the account offers three, each light and dark; the browser keeps the choice (`agent-look`).
+The menu of the account offers five families, each light and dark; the settings
+name each theme of SAP by itself. The browser keeps the choice (`agent-look`,
+`workspace-mode`), and the workspace has the same.
 
-| Theme | What it is | Sidebar entry, icon, text | Button |
+| Family | Its themes | Sidebar entry, icon, text | Button |
 |---|---|---|---|
 | Evergreen (default) | The house theme of the agent applications: pine, lime, Geist | 36, 18, 15 px | 36 px |
-| SAP Fiori | Colours, shapes and heights of Horizon, cozy, from UI5 itself | 40, 18, 14 px bold | 36 px |
 | Cinque | The library as it is | 36, 18, 15 px | 36 px |
+| Horizon | Morning Horizon, Evening Horizon | 40, 18, 14 px bold | 36 px |
+| Quartz | Quartz Light, Quartz Dark | 44, 18, 14 px | 36 px |
+| High contrast | Horizon High Contrast White, Horizon High Contrast Black | 40, 18, 14 px bold | 36 px |
 
-Views name an icon once, by its Tabler name. In Fiori `webapp/theme/sap-icons.ts` gives each name the icon of SAP (`sap-icon://…`), the ones Cinque draws inside its components included. An icon that is new in a view gets a line there; a test fails while one is missing.
+The last three are SAP's: colours, shapes and heights come from UI5 itself, weak
+contrasts included. "System" follows the device; with a theme of SAP it also
+follows a wish for more contrast.
+
+Views name an icon once, by its Tabler name. With a theme of SAP `webapp/theme/sap-icons.ts` gives each name the icon of SAP (`sap-icon://…`), the ones Cinque draws inside its components included. An icon that is new in a view gets a line there; a test fails while one is missing.
 
 These are the sizes with a mouse. On a touch screen every theme has Cinque's
 touch sizes: entries and controls of 44 px.
 
 `webapp/theme` knows nothing of the console: another UI5 application with Cinque
-takes the folder, links `evergreen.css` and `looks.css`, and calls `applyLook`.
+takes the folder, links `evergreen.css` and `looks.css`, and calls `applyTheme`. The workspace has a copy (`npm run sync` there; its build fails when the two differ).
 Colours are changed in `evergreen.theme.json`; `npm run theme` writes the
 stylesheet and measures the contrast of every pair. `css/console.css` holds the frame of the window and the tokens this application sets;
 pages, lists, forms and tables have no rules of their own. Set a token there before you write a rule.

@@ -1,0 +1,334 @@
+/*
+ * What a look has beside its tokens. Colours are in evergreen.css, which is
+ * written from evergreen.theme.json (npm run theme), or come from UI5 or from
+ * Cinque. Cinque itself needs no rule: it is the library as it is.
+ */
+@font-face {
+	font-family: "Geist";
+	font-weight: 300 700;
+	font-display: swap;
+	src: url("fonts/geist.woff2") format("woff2");
+}
+
+/* ---------- Evergreen ---------- */
+
+:root[data-look="evergreen"] {
+	--look-lime: #c6f24e;
+	--look-on-lime: #12200a;
+}
+/* Evergreen has the sizes of the library. Fiori has SAP's: entries of 40px in Horizon and 44px in Quartz here, and controls of 36px with text of 14px and icons of 16px from alignUi5Density(). */
+@media (pointer: fine) {
+	:root[data-look="fiori"] {
+		--cq-sidebar-item-height: 2.5rem;
+		--cq-sidebar-icon-size: 1.125rem;
+	}
+	:root[data-fiori="quartz"] {
+		--cq-sidebar-item-height: 2.75rem;
+	}
+}
+[data-look="evergreen"] cq-app-shell cq-sidebar {
+	margin: 0.75rem 0 0.75rem 0.75rem;
+	height: calc(100dvh - 1.5rem);
+	border: 0;
+	border-radius: 1.25rem;
+	background:
+		radial-gradient(90% 45% at 0% 100%, #1f6a4b 0%, transparent 75%),
+		var(--cq-color-sidebar);
+	overflow: hidden;
+}
+[data-look="evergreen"] cq-app-shell cq-sidebar-group {
+	--cq-color-muted-foreground: #8fb3a0;
+}
+[data-look="evergreen"] cq-app-shell cq-sidebar cq-avatar {
+	--cq-color-muted: var(--look-lime);
+	--cq-color-muted-foreground: var(--look-on-lime);
+	--cq-color-foreground: var(--look-on-lime);
+}
+/* The two buttons without a ground of their own, on the dark panel. */
+[data-look="evergreen"] cq-app-shell cq-sidebar::part(trigger),
+[data-look="evergreen"] cq-app-shell cq-sidebar cq-popover > cq-button[slot="trigger"] {
+	--cq-color-foreground: var(--cq-color-sidebar-foreground);
+	--cq-color-accent: var(--cq-color-sidebar-accent);
+	--cq-color-accent-foreground: var(--cq-color-sidebar-accent-foreground);
+	--cq-color-primary: var(--look-lime);
+	--cq-color-primary-foreground: var(--look-on-lime);
+	color: var(--cq-color-sidebar-foreground);
+}
+/* A list of names is no list of actions: lime is left to what is pressed. */
+[data-look="evergreen"] cq-link {
+	--cq-color-primary: light-dark(#14503a, #d9ecc0);
+}
+[data-look="evergreen"] cq-heading {
+	letter-spacing: -0.02em;
+}
+
+/* ---------- What a page of its own needs ---------- */
+
+/*
+ * For an application that is no list and detail, such as the workspace: the
+ * accent as text and line, the ground and the pane on it, and the places of
+ * a navigation. Each look says once what it takes for them.
+ */
+:root {
+	--look-accent: var(--cq-color-primary);
+	--look-ground: light-dark(var(--cq-color-sidebar), var(--cq-color-background));
+	--look-pane: light-dark(var(--cq-color-background), var(--cq-color-card));
+	--look-shadow: 0 0 2px rgb(0 0 0 / 0.16), 0 4px 16px rgb(0 0 0 / 0.05);
+	--look-glow: 0%;
+	/* How much of the accent is in the ground of a bubble or a chip. */
+	--look-soft: 12%;
+	--look-nav: var(--look-pane);
+	--look-nav-text: var(--cq-color-foreground);
+	--look-nav-hover: var(--cq-color-accent);
+	--look-nav-selected: var(--cq-color-secondary);
+	--look-nav-selected-text: var(--cq-color-foreground);
+}
+:root[data-look="evergreen"] {
+	--look-ground: var(--cq-color-background);
+	--look-pane: var(--cq-color-card);
+	--look-glow: 14%;
+	--look-nav: var(--cq-color-sidebar);
+	--look-nav-text: var(--cq-color-sidebar-foreground);
+	--look-nav-hover: var(--cq-color-sidebar-accent);
+	--look-nav-selected: var(--look-lime);
+	--look-nav-selected-text: var(--look-on-lime);
+}
+:root[data-look="fiori"] {
+	--look-accent: var(--sapButton_TextColor);
+	--look-ground: var(--sapShell_Background);
+	--look-pane: var(--sapGroup_ContentBackground);
+	--look-shadow: var(--sapContent_Shadow0);
+	--look-nav-hover: var(--sapList_Hover_Background);
+	--look-nav-selected: var(--sapButton_Selected_Background);
+	--look-nav-selected-text: var(--sapButton_Selected_TextColor);
+}
+:root[data-fiori="contrast"] {
+	--look-soft: 28%;
+}
+:root[data-fiori="horizon"] {
+	--look-glow: 18%;
+}
+
+/* What is open in a list has a little of the accent. */
+:root[data-look="evergreen"],
+:root[data-look="cinque"] {
+	--cq-item-selected-background: color-mix(in oklab, var(--cq-color-primary) 12%, var(--cq-color-background));
+}
+
+/* ---------- SAP Fiori: Horizon, high contrast, Quartz ---------- */
+
+/* The page of a Fiori application: a white bar with the title over the grey page, in a panel of its own beside the navigation. */
+:root[data-look="fiori"] {
+	--cq-page-header-background: var(--sapObjectHeader_Background);
+	/* The bar goes on for 0.75rem under the choice. */
+	--cq-tabs-gap: 2rem;
+}
+[data-look="fiori"] :is(body, cq-app-shell) {
+	background: var(--sapShell_Background);
+}
+@media (min-width: 833px) {
+	[data-look="fiori"] .csColumn {
+		height: calc(100dvh - 1rem);
+		margin: 0.5rem;
+		overflow: hidden;
+		border-radius: 0.5rem;
+		background: var(--sapBackgroundColor);
+		box-shadow: var(--sapContent_Shadow0);
+	}
+}
+/* The choice between two views belongs to the title: the white of the bar goes on under it, from edge to edge. */
+[data-look="fiori"] .csStrip::part(header) {
+	background: var(--sapObjectHeader_Background);
+	box-shadow: 0 0 0 100vmax var(--sapObjectHeader_Background);
+	clip-path: inset(-1.5rem -100vmax -0.75rem);
+}
+
+/* The side navigation of sap.tnt in Horizon, cozy: 40px entries 4px apart, bold, on a panel of its own. */
+:root[data-look="fiori"] {
+	--cq-color-sidebar: var(--sapGroup_ContentBackground);
+	--cq-color-sidebar-foreground: var(--sapTextColor);
+	--cq-color-sidebar-accent: var(--sapList_Hover_Background);
+	--cq-color-sidebar-accent-foreground: var(--sapTextColor);
+}
+[data-look="fiori"] cq-app-shell cq-sidebar {
+	margin: 0.5rem 0 0.5rem 0.5rem;
+	height: calc(100dvh - 1rem);
+	border: 0;
+	border-radius: 0.5rem;
+	box-shadow: var(--sapContent_Shadow0);
+}
+[data-look="fiori"] cq-app-shell cq-sidebar-item {
+	margin-block: 0.125rem;
+}
+[data-look="fiori"] cq-app-shell cq-sidebar-item::part(base) {
+	font-weight: 700;
+}
+
+/* Quartz is flat: the navigation stands at the edge with a line beside it, its entries reach from side to side, and the page has no panel. */
+[data-fiori="quartz"] cq-app-shell cq-sidebar {
+	margin: 0;
+	height: 100dvh;
+	border-inline-end: 1px solid var(--sapGroup_ContentBorderColor);
+	border-radius: 0;
+	box-shadow: none;
+}
+[data-fiori="quartz"] cq-app-shell cq-sidebar-item {
+	margin-block: 0;
+}
+[data-fiori="quartz"] cq-app-shell cq-sidebar-item::part(base) {
+	border-radius: 0;
+	font-weight: 400;
+}
+@media (min-width: 833px) {
+	[data-fiori="quartz"] .csColumn {
+		height: 100dvh;
+		margin: 0;
+		border-radius: 0;
+		box-shadow: none;
+	}
+}
+
+/* ---------- The place you are at ---------- */
+
+/* The application writes data-here on the active entry: the entry itself says it only inside its shadow root. */
+[data-look="evergreen"] cq-app-shell cq-sidebar-item[data-here]::part(base) {
+	background: var(--look-lime);
+	color: var(--look-on-lime);
+	font-weight: 600;
+}
+[data-look="fiori"] cq-app-shell cq-sidebar-item[data-here]::part(base) {
+	background: var(--sapList_SelectionBackgroundColor);
+}
+[data-fiori="contrast"] cq-app-shell cq-sidebar-item[data-here]::part(base) {
+	box-shadow: inset 0 0 0 1px var(--sapList_SelectionBorderColor);
+}
+[data-fiori="quartz"] cq-app-shell cq-sidebar-item[data-here]::part(base) {
+	box-shadow: inset 0 -1px 0 0 var(--sapList_SelectionBorderColor);
+}
+[data-fiori="horizon"] cq-app-shell cq-sidebar:not([collapsed]) cq-sidebar-item[data-here]::part(base)::after {
+	content: "";
+	flex: none;
+	width: 0.5rem;
+	height: 0.5rem;
+	border-radius: 50%;
+	background: var(--sapSelectedColor);
+}
+
+/* In a narrow window the sidebar is a layer at the edge. */
+[data-look] cq-app-shell cq-sidebar[data-layer] {
+	margin: 0;
+	height: 100dvh;
+	border-radius: 0;
+}
+
+/* ---------- The choice of a theme ---------- */
+
+/*
+ * Small pictures of a page: panel, entry, title, card. The colours are
+ * written out, since a picture shows a theme that is not the one that is on.
+ * Without lookLight or lookDark it shows the side that is on.
+ */
+.lookChoice::part(list) {
+	display: grid;
+	grid-template-columns: repeat(3, 5.5rem);
+	gap: 0.75rem;
+	align-items: start;
+}
+/* With the full names of SAP a picture needs more room. */
+.lookNames > cq-option {
+	--look-width: 6.75rem;
+}
+.lookNames::part(list) {
+	grid-template-columns: repeat(3, 6.75rem);
+}
+@media (max-width: 479px) {
+	.lookNames::part(list) {
+		grid-template-columns: repeat(2, 6.75rem);
+	}
+}
+/* Only the picture: the name under it is text of this page. */
+.lookChoice > .lookLight::part(base)::before {
+	color-scheme: light;
+}
+.lookChoice > .lookDark::part(base)::before {
+	color-scheme: dark;
+}
+.lookChoice > cq-option {
+	--look-side: light-dark(#fafafa, #1c1c1f);
+	--look-page: light-dark(#ffffff, #0c0c0e);
+	--look-mark: light-dark(#18181b, #f4f4f5);
+	--look-line: light-dark(#d9d9de, #3a3a40);
+	--look-frame: var(--cq-color-border);
+	--look-round: 0.375rem;
+}
+.lookChoice.lookChoice > .lookEvergreen {
+	--look-side: #0e2a1f;
+	--look-page: light-dark(#f3f5ef, #0b110e);
+	--look-mark: #c6f24e;
+	--look-line: light-dark(#cfd6c6, #33443b);
+	--look-round: 0.75rem;
+}
+.lookChoice.lookChoice > .lookHorizon {
+	--look-side: light-dark(#ffffff, #1d232a);
+	--look-page: light-dark(#e6eaef, #12171c);
+	--look-mark: light-dark(#0070f2, #4db1ff);
+	--look-line: light-dark(#b9c3ce, #46525f);
+	--look-round: 0.5rem;
+}
+.lookChoice.lookChoice > .lookQuartz {
+	--look-side: light-dark(#ffffff, #29313a);
+	--look-page: light-dark(#ededed, #1c2228);
+	--look-mark: light-dark(#0854a0, #91c8f6);
+	--look-line: light-dark(#bfc4c9, #56616e);
+	--look-round: 0.125rem;
+}
+.lookChoice.lookChoice > .lookContrast {
+	--look-side: light-dark(#ffffff, #000000);
+	--look-page: light-dark(#ffffff, #000000);
+	--look-mark: light-dark(#000000, #ffffff);
+	--look-line: light-dark(#585858, #999999);
+	--look-frame: light-dark(#000000, #ffffff);
+	--look-round: 0.25rem;
+}
+.lookChoice > cq-option::part(base) {
+	flex-direction: column;
+	justify-content: flex-start;
+	gap: 0.375rem;
+	width: var(--look-width, 5.5rem);
+	height: auto;
+	padding: 0.1875rem;
+	color: var(--cq-color-foreground);
+	font-size: var(--cq-font-size-sm);
+	text-align: center;
+	white-space: normal;
+}
+.lookChoice > cq-option::part(base)::before {
+	content: "";
+	width: 100%;
+	height: 3.25rem;
+	box-sizing: border-box;
+	border: 1px solid var(--look-frame);
+	border-radius: var(--look-round);
+	background:
+		linear-gradient(var(--look-mark), var(--look-mark)) 0.3125rem 0.5rem / 20% 0.3125rem,
+		linear-gradient(var(--look-line), var(--look-line)) 0.3125rem 1.125rem / 16% 0.1875rem,
+		linear-gradient(var(--look-line), var(--look-line)) 0.3125rem 1.625rem / 18% 0.1875rem,
+		linear-gradient(var(--look-side), var(--look-side)) 0 0 / 32% 100%,
+		linear-gradient(var(--look-mark), var(--look-mark)) calc(100% - 0.375rem) 0.5rem / 18% 0.3125rem,
+		linear-gradient(var(--look-line), var(--look-line)) 58% 0.5rem / 22% 0.3125rem,
+		linear-gradient(var(--look-line), var(--look-line)) calc(100% - 0.375rem) 1.25rem / 56% 0.1875rem,
+		linear-gradient(var(--look-line), var(--look-line)) calc(100% - 0.375rem) 1.75rem / 56% 0.1875rem,
+		linear-gradient(var(--look-line), var(--look-line)) calc(100% - 0.375rem) 2.25rem / 56% 0.1875rem,
+		var(--look-page);
+	background-repeat: no-repeat;
+}
+.lookChoice > cq-option:hover::part(base)::before {
+	border-color: var(--cq-color-muted-foreground);
+}
+.lookChoice > cq-option::part(selected) {
+	font-weight: 600;
+}
+.lookChoice > cq-option::part(selected)::before {
+	border-color: transparent;
+	outline: 2px solid var(--cq-color-ring);
+}

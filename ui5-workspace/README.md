@@ -46,7 +46,7 @@ a pane, and a side panel for the steps of an answer, the context and the file
 preview. `COMPONENT_AUDIT.md` maps each interaction to its control and API.
 UI5 owns routes and JSON-model binding. On phones the rail lies under the page
 and lists and panels are overlays; the composer follows the visual viewport.
-Light, dark or system appearance is chosen in the account menu.
+The theme (Evergreen, Cinque, and SAP's Horizon, Quartz and high contrast) and light, dark or system are chosen in the account menu. The console has the same choice. `webapp/theme` is a copy of the console's folder: change it there, then `npm run sync`.
 
 No backend conversation endpoints exist for branching, pinning, editing past
 messages, regeneration, voting or voice; no placeholder controls are exposed.
@@ -78,10 +78,11 @@ viewports and touch; they do not replace physical iOS/Android verification.
 
 ## Cinque dependency
 
-`vendor/cinque-0.0.1.tgz` is a build snapshot of a local checkout of the Cinque package, packed on
-2026-11-17. It avoids a machine-specific dependency path. Nothing is published.
-The original package metadata and license are retained. To update, pack that
-package, replace the tarball, run npm install here, then rebuild and test.
+`vendor/cinque-core-0.0.1.tgz` and `vendor/cinque-ui-0.0.1.tgz` are build snapshots of a local
+checkout of the Cinque packages, the same as in `ui5-admin-cinque/vendor`. They avoid a
+machine-specific dependency path. Nothing is published.
+The original package metadata and license are retained. To update, pack those
+packages, replace the tarballs, run npm install here, then rebuild and test.
 
 The MTA build copies this app's `dist` into the Python module's
 `workspace-static/`. Deployment was not performed as part of local setup.

@@ -1,4 +1,4 @@
-<core:FragmentDefinition xmlns:core="sap.ui.core" xmlns:cq="cinque/dist">
+<core:FragmentDefinition xmlns:core="sap.ui.core" xmlns:cq="@cinque/ui/dist">
 	<!-- The steps of one answer, and the context of the conversation. -->
 	<cq:Stack gap="4" class="wsDetails">
 		<cq:ToggleGroup id="detailTabs" value="{/detailTab}" variant="segmented" size="sm" accessibleName="Details" class="wsDetailTabs" change=".onDetailTab">

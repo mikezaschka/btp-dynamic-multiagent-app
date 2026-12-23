@@ -3,7 +3,7 @@ import JSONModel from 'sap/ui/model/json/JSONModel';
 import UIComponent from 'sap/ui/core/UIComponent';
 import Event from 'sap/ui/base/Event';
 import Control from 'sap/ui/core/Control';
-import { toast } from 'cinque/dist/toast';
+import { toast } from '@cinque/ui/dist/toast';
 import {ApiError, request, sendTurn, reattach, type StreamEvent} from '../service/Api';
 import {
   contextView, fileView, greeting, groupConversations, modelLabel, steps, timeLabel, usageRows, workedLabel, type Step
@@ -11,7 +11,7 @@ import {
 import type Inbox from './Inbox.controller';
 import type View from 'sap/ui/core/mvc/View';
 import type Component from '../Component';
-import type { Mode } from '../Component';
+import type { Look, Mode } from '../theme/looks';
 
 const DISCARD = ['Discard changes?', 'Your saved agent will remain unchanged.'] as const;
 const PHONE = 640;
@@ -265,10 +265,12 @@ export default class App extends Controller {
 
   onUserMenu(event: Event): void {
     const chosen = String((event.getSource() as any).getValue());
-    if (chosen.startsWith('mode:')) { const mode = chosen.slice(5) as Mode; this.set('/mode', mode); this.component().applyMode(mode); }
-    else if (chosen === 'admin') window.open('/admin', '_blank', 'noopener');
+    if (chosen === 'admin') window.open('/admin', '_blank', 'noopener');
     else if (chosen === 'classic') window.location.assign('/chat');
   }
+
+  onLook(event: Event): void { this.component().setLook((event.getSource() as any).getValue() as Look); }
+  onMode(event: Event): void { this.component().setMode((event.getSource() as any).getValue() as Mode); }
 
   // ---------------------------------------------------------------- conversation
 

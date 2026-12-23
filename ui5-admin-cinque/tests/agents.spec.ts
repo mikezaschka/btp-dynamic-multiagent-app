@@ -248,7 +248,7 @@ test('the places are reached on every size, in dark too', async ({page}, info) =
 test('the look and the mode are chosen in the user menu, which stays open', async ({page}, info) => {
   await page.emulateMedia({colorScheme: 'dark'}); await fake(page); await page.goto('index.html#/agents'); await openSide(page); await account(page).click();
   const menu = page.locator('cq-menu').filter({has: page.locator('cq-theme-toggle')}), root = page.locator('html'), pick = (name: string) => menu.getByRole('radio', {name}).click();
-  await pick('Light'); await expect(root).toHaveAttribute('data-mode', 'light'); await pick('SAP Fiori'); await expect(root).toHaveAttribute('data-look', 'fiori'); await expect(root).toHaveAttribute('data-mode', 'light');
+  await pick('Light'); await expect(root).toHaveAttribute('data-mode', 'light'); await pick('Quartz'); await expect(root).toHaveAttribute('data-fiori', 'quartz'); await expect(root).toHaveAttribute('data-mode', 'light');
   await pick('Dark'); await expect(root).toHaveAttribute('data-mode', 'dark'); await pick('Cinque'); await pick('Light'); await pick('System'); await expect(root).toHaveAttribute('data-mode', 'dark');
   await expect(menu.getByRole('radio', {name: 'System'})).toBeChecked(); await expect(menu.getByRole('radio', {name: 'Cinque'})).toBeChecked(); await shot(page, 'menu', info.project.name);
   await page.emulateMedia({colorScheme: 'light'}); await expect(root).toHaveAttribute('data-mode', 'light'); await page.reload();
@@ -323,21 +323,22 @@ test('in a narrow window the sidebar lies behind the menu button, and comes back
   await page.setViewportSize({width: 1440, height: 900}); await expect(account(page)).toBeInViewport();
 });
 
-for (const look of ['Evergreen', 'SAP Fiori', 'Cinque']) test(`the theme ${look} is chosen, kept, and leaves the pages whole`, async ({page}, info) => {
+const LOOKS: Record<string, {key: string; fiori?: string; high: number}> = {Evergreen: {key: 'evergreen', high: 36}, Cinque: {key: 'cinque', high: 36}, Horizon: {key: 'horizon', fiori: 'horizon', high: 40}, Quartz: {key: 'quartz', fiori: 'quartz', high: 44}, 'High contrast': {key: 'contrast', fiori: 'contrast', high: 40}};
+for (const [look, {key, fiori, high: size}] of Object.entries(LOOKS)) test(`the theme ${look} is chosen, kept, and leaves the pages whole`, async ({page}, info) => {
   const errors: string[] = []; page.on('pageerror', e => errors.push(e.message));
   await fake(page); await page.goto('index.html#/agents'); await openSide(page);
   await account(page).click(); await page.locator('cq-menu').getByRole('radio', {name: look}).click(); await page.keyboard.press('Escape');
-  const key = {Evergreen: 'evergreen', 'SAP Fiori': 'fiori', Cinque: 'cinque'}[look]!, root = page.locator('html');
-  await expect(root).toHaveAttribute('data-look', key); await page.reload(); await expect(root).toHaveAttribute('data-look', key);
+  const root = page.locator('html'), on = async () => { await expect(root).toHaveAttribute('data-look', fiori ? 'fiori' : key); if (fiori) await expect(root).toHaveAttribute('data-fiori', fiori); };
+  await on(); await page.reload(); await on();
   await expect(page.getByRole('link', {name: 'invoice-agent'})).toBeVisible(); await noOverflow(page);
-  // With a pointer an entry is 36px high as in the library, and 40px in Fiori as in SAP; a finger gets 44 in each.
+  // With a pointer an entry is 36px high as in the library, and in Fiori as in SAP: 40px in Horizon, 44px in Quartz; a finger gets 44 in each.
   await openSide(page); const high = (await page.locator('cq-sidebar-item[value="runs"]').getByRole('button').boundingBox())!.height;
   const touch = await page.evaluate(() => matchMedia('(pointer: coarse)').matches);
-  expect(high).toBe(touch ? 44 : key === 'fiori' ? 40 : 36);
+  expect(high).toBe(touch ? 44 : size);
   await expect(page.locator('cq-sidebar-item[data-here]')).toHaveAttribute('value', 'agents');
   // Fiori has the icons of SAP, also those a component draws itself; the other two have Tabler's.
   const entry = page.locator('cq-sidebar-item[value="agents"] cq-icon').first(), drawn = page.locator('cq-select cq-icon').first();
-  for (const icon of [entry, drawn]) { await expect(icon.locator('.glyph')).toHaveCount(key === 'fiori' ? 1 : 0); await expect(icon.locator('svg')).toHaveCount(key === 'fiori' ? 0 : 1); }
+  for (const icon of [entry, drawn]) { await expect(icon.locator('.glyph')).toHaveCount(fiori ? 1 : 0); await expect(icon.locator('svg')).toHaveCount(fiori ? 0 : 1); }
   await shot(page, `look-${key}`, info.project.name);
   if (small(page)) await page.locator('cq-sidebar').getByText('Agents').click();
   await page.goto('index.html#/agents/1'); await expect(page.getByText('Hands tasks to', {exact: true})).toBeVisible(); await noOverflow(page); await shot(page, `look-${key}-agent`, info.project.name);

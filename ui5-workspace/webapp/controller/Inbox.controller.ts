@@ -3,7 +3,7 @@ import JSONModel from 'sap/ui/model/json/JSONModel';
 import UIComponent from 'sap/ui/core/UIComponent';
 import Event from 'sap/ui/base/Event';
 import Control from 'sap/ui/core/Control';
-import { toast } from 'cinque/dist/toast';
+import { toast } from '@cinque/ui/dist/toast';
 import { ApiError, request } from '../service/Api';
 import Beat from '../model/Beat';
 import {

@@ -1,4 +1,4 @@
-<mvc:View controllerName="agent.workspace.controller.Inbox" xmlns:mvc="sap.ui.core.mvc" xmlns:cq="cinque/dist" displayBlock="true" height="100%">
+<mvc:View controllerName="agent.workspace.controller.Inbox" xmlns:mvc="sap.ui.core.mvc" xmlns:cq="@cinque/ui/dist" displayBlock="true" height="100%">
 	<!-- What waits for a person's decision: the list, and the item that is open. -->
 	<cq:Stack id="stage" direction="row" gap="0" class="wsStage">
 		<cq:Stack id="listColumn" gap="4" class="wsInboxList" visible="{= !${/inbox/narrow} || !${/inbox/selected} }">

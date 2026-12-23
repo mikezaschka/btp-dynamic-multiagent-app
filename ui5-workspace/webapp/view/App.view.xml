@@ -1,4 +1,4 @@
-<mvc:View controllerName="agent.workspace.controller.App" xmlns:mvc="sap.ui.core.mvc" xmlns:core="sap.ui.core" xmlns:cq="cinque/dist" xmlns:html="sap.html" xmlns:ws="agent.workspace.control" displayBlock="true" height="100%">
+<mvc:View controllerName="agent.workspace.controller.App" xmlns:mvc="sap.ui.core.mvc" xmlns:core="sap.ui.core" xmlns:cq="@cinque/ui/dist" xmlns:html="sap.html" xmlns:ws="agent.workspace.control" displayBlock="true" height="100%">
 	<cq:Stack id="shell" direction="row" gap="0" class="wsApp">
 		<!-- The rail: the mark, the places of the workspace, and what belongs to the reader. -->
 		<cq:Stack id="rail" gap="0" alignItems="center" justifyContent="between" class="wsRail">
@@ -29,13 +29,21 @@
 							<cq:Avatar id="userAvatar" name="{/principal}" size="sm" />
 						</cq:Button>
 					</cq:trigger>
-					<cq:MenuLabel id="userName" text="{/principal}" />
-					<cq:MenuGroup id="modeGroup" label="Appearance">
-						<cq:MenuItem id="modeLight" value="mode:light" icon="sun" type="radio" name="mode" checked="{= ${/mode} === 'light' }" text="Light" />
-						<cq:MenuItem id="modeDark" value="mode:dark" icon="moon" type="radio" name="mode" checked="{= ${/mode} === 'dark' }" text="Dark" />
-						<cq:MenuItem id="modeSystem" value="mode:system" icon="device-desktop" type="radio" name="mode" checked="{= ${/mode} === 'system' }" text="System" />
-					</cq:MenuGroup>
-					<cq:MenuSeparator id="userLine" />
+					<cq:header>
+						<cq:Stack id="userHead" gap="3">
+							<cq:Stack id="userRow" direction="row" gap="3" alignItems="center">
+								<cq:Text id="userName" variant="muted" lines="1" text="{/principal}" />
+								<cq:ThemeToggle id="modes" value="{/mode}" variant="group" system="true" accessibleName="Light or dark" change=".onMode" />
+							</cq:Stack>
+							<cq:OptionGroup id="looks" value="{/look}" accessibleName="Theme" change=".onLook" class="lookChoice">
+								<cq:Option id="looksEvergreen" value="evergreen" text="Evergreen" class="lookEvergreen" />
+								<cq:Option id="looksCinque" value="cinque" text="Cinque" class="lookCinque" />
+								<cq:Option id="looksHorizon" value="horizon" text="Horizon" class="lookHorizon" />
+								<cq:Option id="looksQuartz" value="quartz" text="Quartz" class="lookQuartz" />
+								<cq:Option id="looksContrast" value="contrast" text="High contrast" class="lookContrast" />
+							</cq:OptionGroup>
+						</cq:Stack>
+					</cq:header>
 					<cq:MenuItem id="userAdmin" value="admin" icon="settings" text="Administration" visible="{/admin}" />
 					<cq:MenuItem id="userClassic" value="classic" icon="external-link" text="Classic chat" />
 				</cq:Menu>
