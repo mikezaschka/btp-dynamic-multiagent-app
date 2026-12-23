@@ -82,6 +82,8 @@ modules:
         - "CLAUDE.local.md"
         - "README.md"
         - "JOULE_A2A.md"
+        # The mock of SAP and other systems for local use (mock/start.sh).
+        - "mock/"
         # The Docker stack (deploy/local) and its generated secrets, and the
         # hub's deliverables folder: never part of the app on Cloud Foundry.
         - "deploy/"

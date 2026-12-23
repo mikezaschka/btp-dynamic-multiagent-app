@@ -1,0 +1,9 @@
+{
+  "destinations": [
+    {"Name": "MOCK_S4", "Description": "Mock SAP system: OData and analytical queries", "URL": "${MOCK_URL}", "Authentication": "BasicAuthentication", "User": "mock", "Password": "mock", "AllowPlainHttp": "true", "URL.queries.sap-client": "100"},
+    {"Name": "MOCK_REST", "Description": "Mock HTTP endpoints for workflow steps", "URL": "${MOCK_URL}/rest", "Authentication": "BasicAuthentication", "User": "mock", "Password": "mock", "AllowPlainHttp": "true"},
+    {"Name": "MOCK_MCP", "Description": "Mock tool server (MCP): policies, stock, notes", "URL": "${MOCK_URL}", "Authentication": "BasicAuthentication", "User": "mock", "Password": "mock", "AllowPlainHttp": "true"},
+    {"Name": "MOCK_WRONG_LOGIN", "Description": "The mock SAP system with a wrong password", "URL": "${MOCK_URL}", "Authentication": "BasicAuthentication", "User": "mock", "Password": "wrong", "AllowPlainHttp": "true"},
+    {"Name": "MOCK_OFFLINE", "Description": "A system that does not answer", "URL": "http://127.0.0.1:9", "Authentication": "BasicAuthentication", "User": "mock", "Password": "mock", "AllowPlainHttp": "true"}
+  ]
+}

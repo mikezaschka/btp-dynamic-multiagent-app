@@ -1,0 +1,490 @@
+{
+  "skills": [
+    {
+      "name": "invoice-check",
+      "description": "How a supplier invoice is checked against its order.",
+      "content": "# Checking an invoice\n\n1. Compare the amount with the amount of the purchase order.\n2. A difference of up to 5 percent is fine. More needs a person.\n3. An invoice without an order needs a person.\n4. An invoice of a blocked supplier is blocked, whatever its amount.\n\nAlways name the invoice, the supplier and both amounts."
+    },
+    {
+      "name": "cost-analysis",
+      "description": "How a cost report is built and what belongs into it.",
+      "content": "# Cost report\n\n- Start with the total: actual, plan and the difference in percent.\n- Then the three largest differences, with cost centre and account.\n- Use the analytical query for totals and the postings only for single documents.\n- Say which period the figures cover."
+    }
+  ],
+  "agents": [
+    {
+      "name": "finance-analyst",
+      "description": "Answers questions about costs, budgets and plan against actual.",
+      "instructions": "You answer questions about costs and budgets.\n\n- Totals and comparisons come from the analytical queries. `plan-actual` needs a year.\n- Single documents come from the OData service `finance`.\n- Always say the period and the source of a figure. Never estimate a figure.",
+      "mcp_servers": [
+        {
+          "url": "builtin:odata",
+          "auth_mode": "destination",
+          "oauth": {
+            "services": [
+              "finance"
+            ],
+            "allow_write": false
+          }
+        },
+        {
+          "url": "builtin:ina",
+          "auth_mode": "destination",
+          "oauth": {
+            "queries": [
+              "plan-actual",
+              "purchase-spend"
+            ]
+          }
+        }
+      ],
+      "enabled": true,
+      "expose_chat": true,
+      "skills": [
+        "cost-analysis"
+      ]
+    },
+    {
+      "name": "purchasing-assistant",
+      "description": "Looks up suppliers, orders and invoices, and releases or blocks invoices.",
+      "instructions": "You help the purchasing department with suppliers, purchase orders and invoices.\n\n- Look a record up before you change it.\n- Release or block an invoice only when you were asked to, and name it in your answer.\n- Report a refusal of SAP in its own words.",
+      "mcp_servers": [
+        {
+          "url": "builtin:odata",
+          "auth_mode": "destination",
+          "oauth": {
+            "services": [
+              "purchasing"
+            ],
+            "allow_write": true
+          }
+        },
+        {
+          "url": "https://mock.example/mcp",
+          "auth_mode": "destination",
+          "oauth": {
+            "destination": "MOCK_MCP"
+          }
+        }
+      ],
+      "enabled": true,
+      "expose_chat": true,
+      "skills": [
+        "invoice-check"
+      ]
+    },
+    {
+      "name": "invoice-checker",
+      "description": "Checks new supplier invoices against their orders. Reads only.",
+      "instructions": "You check supplier invoices. Load the skill `invoice-check` and follow it. You never change anything.",
+      "mcp_servers": [
+        {
+          "url": "builtin:odata",
+          "auth_mode": "destination",
+          "oauth": {
+            "services": [
+              "purchasing"
+            ],
+            "allow_write": false
+          }
+        },
+        {
+          "url": "https://mock.example/mcp",
+          "auth_mode": "destination",
+          "oauth": {
+            "destination": "MOCK_MCP"
+          }
+        }
+      ],
+      "enabled": true,
+      "expose_chat": false,
+      "skills": [
+        "invoice-check"
+      ]
+    },
+    {
+      "name": "supplier-reviewer",
+      "description": "Reviews suppliers: certificate, rating and open orders. Reads only.",
+      "instructions": "You review suppliers with the OData service `purchasing` and the company policies. You never change anything. Keep every review to a few lines.",
+      "mcp_servers": [
+        {
+          "url": "builtin:odata",
+          "auth_mode": "destination",
+          "oauth": {
+            "services": [
+              "purchasing"
+            ],
+            "allow_write": false
+          }
+        },
+        {
+          "url": "https://mock.example/mcp",
+          "auth_mode": "destination",
+          "oauth": {
+            "destination": "MOCK_MCP"
+          }
+        }
+      ],
+      "enabled": true,
+      "expose_chat": true
+    },
+    {
+      "name": "report-writer",
+      "description": "Turns findings into a short report.",
+      "instructions": "You write short reports in plain language from what you are given. Start with the result, then the details as a list. Add nothing that is not in the text.",
+      "mcp_servers": [
+        {
+          "url": "https://mock.example/mcp",
+          "auth_mode": "destination",
+          "oauth": {
+            "destination": "MOCK_MCP"
+          }
+        }
+      ],
+      "enabled": true,
+      "expose_chat": false
+    },
+    {
+      "name": "connection-trouble",
+      "description": "Has data sources that do not work, to see what errors look like.",
+      "instructions": "You read the finance services you have. When one cannot be read, say which one and why.",
+      "mcp_servers": [
+        {
+          "url": "builtin:odata",
+          "auth_mode": "destination",
+          "oauth": {
+            "services": [
+              "finance-wrong-login",
+              "finance-offline"
+            ],
+            "allow_write": false
+          }
+        }
+      ],
+      "enabled": true,
+      "expose_chat": true
+    },
+    {
+      "name": "month-end-deep",
+      "description": "Works on larger finance questions with a plan and sub-agents.",
+      "instructions": "You work on larger questions about costs and purchasing. Make a plan first, hand parts of it to sub-agents and put the results together.",
+      "mcp_servers": [
+        {
+          "url": "builtin:odata",
+          "auth_mode": "destination",
+          "oauth": {
+            "services": [
+              "finance",
+              "purchasing"
+            ],
+            "allow_write": false
+          }
+        },
+        {
+          "url": "builtin:ina",
+          "auth_mode": "destination",
+          "oauth": {
+            "queries": [
+              "plan-actual",
+              "purchase-spend"
+            ]
+          }
+        }
+      ],
+      "enabled": true,
+      "expose_chat": true,
+      "skills": [
+        "cost-analysis"
+      ],
+      "peers": [
+        "supplier-reviewer"
+      ],
+      "deep": {
+        "enabled": true
+      },
+      "tier": "advanced"
+    }
+  ],
+  "workflows": [
+    {
+      "name": "Invoice check",
+      "description": "Checks every new invoice. What fits is released, a difference waits for an approval, a blocked supplier is blocked.",
+      "api_slug": "invoice-check",
+      "max_parallel_items": 2,
+      "skip_seen_items": false,
+      "run_timeout_seconds": 1800,
+      "on_unknown_branch": "fail",
+      "branches": [
+        {
+          "key": "clean",
+          "position": 1,
+          "description": "The amount fits the purchase order and the supplier is not blocked."
+        },
+        {
+          "key": "difference",
+          "position": 2,
+          "description": "The amount differs by more than 5 percent, or there is no purchase order."
+        },
+        {
+          "key": "blocked",
+          "position": 3,
+          "description": "The supplier is blocked."
+        }
+      ],
+      "steps": [
+        {
+          "position": 1,
+          "branch_key": null,
+          "kind": "http",
+          "config": {
+            "destination": "MOCK_REST",
+            "method": "GET",
+            "path": "/invoices/new"
+          }
+        },
+        {
+          "position": 2,
+          "branch_key": null,
+          "kind": "condition",
+          "config": {
+            "rules": [
+              {
+                "when": {
+                  "source": "json",
+                  "field": "count",
+                  "op": "equals",
+                  "value": "0"
+                },
+                "then": {
+                  "action": "stop",
+                  "output": "No new invoices."
+                }
+              }
+            ],
+            "else": {
+              "action": "continue"
+            }
+          }
+        },
+        {
+          "position": 3,
+          "branch_key": null,
+          "kind": "agent",
+          "agent_name": "invoice-checker",
+          "instructions": "List every invoice you are given as one item. Its id is the invoice number, its title the supplier and the amount. Choose exactly one branch. Put all facts of the invoice into the text.",
+          "fan_out": true
+        },
+        {
+          "position": 1,
+          "branch_key": "clean",
+          "kind": "agent",
+          "agent_name": "purchasing-assistant",
+          "instructions": "Release this invoice in SAP. Answer in one sentence what you did."
+        },
+        {
+          "position": 1,
+          "branch_key": "difference",
+          "kind": "agent",
+          "agent_name": "invoice-checker",
+          "instructions": "Explain in at most four lines why this invoice needs a decision. Name both amounts and the difference in percent."
+        },
+        {
+          "position": 2,
+          "branch_key": "difference",
+          "kind": "approval",
+          "config": {
+            "title": "Release this invoice in spite of the difference?",
+            "expires_after_hours": 72
+          }
+        },
+        {
+          "position": 3,
+          "branch_key": "difference",
+          "kind": "agent",
+          "agent_name": "purchasing-assistant",
+          "instructions": "The invoice was approved. Release it in SAP. Answer in one sentence what you did."
+        },
+        {
+          "position": 1,
+          "branch_key": "blocked",
+          "kind": "agent",
+          "agent_name": "purchasing-assistant",
+          "instructions": "Block this invoice in SAP. The reason is that the supplier is blocked. Answer in one sentence what you did."
+        },
+        {
+          "position": 4,
+          "branch_key": null,
+          "kind": "http",
+          "config": {
+            "destination": "MOCK_REST",
+            "method": "POST",
+            "path": "/messages",
+            "body": "{{text}}",
+            "content_type": "text/plain"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Supplier review",
+      "description": "Reviews suppliers whose certificate ends, with a credit check for each, three for each run.",
+      "max_parallel_items": 3,
+      "skip_seen_items": true,
+      "run_timeout_seconds": 1800,
+      "on_unknown_branch": "skip",
+      "branches": [
+        {
+          "key": "certificate",
+          "position": 1,
+          "description": "The certificate has ended or ends within 30 days."
+        },
+        {
+          "key": "rating",
+          "position": 2,
+          "description": "The rating is 3 or lower."
+        }
+      ],
+      "steps": [
+        {
+          "position": 1,
+          "branch_key": null,
+          "kind": "agent",
+          "agent_name": "supplier-reviewer",
+          "instructions": "List the suppliers that are not blocked and whose certificate has ended or ends within 90 days, or whose rating is 3 or lower. One item for each supplier: its id is the supplier number, its title the name. Choose every branch that fits.",
+          "fan_out": true,
+          "config": {
+            "max_new_items": 3
+          }
+        },
+        {
+          "position": 1,
+          "branch_key": "certificate",
+          "kind": "agent",
+          "agent_name": "supplier-reviewer",
+          "instructions": "Write the reminder about the certificate to this supplier, at most five lines, following the company policy."
+        },
+        {
+          "position": 1,
+          "branch_key": "rating",
+          "kind": "http",
+          "config": {
+            "destination": "MOCK_REST",
+            "method": "GET",
+            "path": "/credit/{{item.id}}"
+          }
+        },
+        {
+          "position": 2,
+          "branch_key": "rating",
+          "kind": "transform",
+          "config": {
+            "template": "Credit check of {{item.title}}: score {{json.score}}, risk {{json.risk}}."
+          }
+        },
+        {
+          "position": 2,
+          "branch_key": null,
+          "kind": "agent",
+          "agent_name": "report-writer",
+          "instructions": "Write a review of this supplier in at most five lines."
+        }
+      ]
+    },
+    {
+      "name": "Month-end report",
+      "description": "Asks for the year, compares plan and actual, computes the difference and waits for an approval before the report is sent.",
+      "max_parallel_items": 1,
+      "skip_seen_items": false,
+      "run_timeout_seconds": 1800,
+      "on_unknown_branch": "fail",
+      "branches": [],
+      "steps": [
+        {
+          "position": 1,
+          "branch_key": null,
+          "kind": "input",
+          "config": {
+            "title": "Year of the report",
+            "question": "For which year should the cost report be written? Four digits, for example 2026.",
+            "expires_after_hours": 48
+          }
+        },
+        {
+          "position": 2,
+          "branch_key": null,
+          "kind": "agent",
+          "agent_name": "finance-analyst",
+          "instructions": "Read actual and planned costs by cost centre for the year in the answer. Answer with a JSON list only, without any other text: [{\"center\": name, \"actual\": number, \"plan\": number}]."
+        },
+        {
+          "position": 3,
+          "branch_key": null,
+          "kind": "python",
+          "config": {
+            "code": "import json, re\nrows = json.loads(re.search(r'\\[.*\\]', text, re.S).group(0))\nrows.sort(key=lambda r: r['plan'] - r['actual'])\nlines = [f\"{r['center']}: actual {r['actual']:,.0f}, plan {r['plan']:,.0f}, difference {(r['actual'] / r['plan'] - 1) * 100:+.1f} %\" for r in rows]\nactual, plan = sum(r['actual'] for r in rows), sum(r['plan'] for r in rows)\nlines.append(f'Total: actual {actual:,.0f}, plan {plan:,.0f}, difference {(actual / plan - 1) * 100:+.1f} %')\noutput = '\\n'.join(lines)\n",
+            "timeout_seconds": 10
+          }
+        },
+        {
+          "position": 4,
+          "branch_key": null,
+          "kind": "agent",
+          "agent_name": "report-writer",
+          "instructions": "Write the cost report from these figures. At most twelve lines."
+        },
+        {
+          "position": 5,
+          "branch_key": null,
+          "kind": "approval",
+          "config": {
+            "title": "Send this cost report?",
+            "expires_after_hours": 48
+          }
+        },
+        {
+          "position": 6,
+          "branch_key": null,
+          "kind": "http",
+          "config": {
+            "destination": "MOCK_REST",
+            "method": "POST",
+            "path": "/messages",
+            "body": "{{text}}",
+            "content_type": "text/plain"
+          }
+        }
+      ]
+    },
+    {
+      "name": "A run that fails",
+      "description": "Calls a system that answers with an error, to see what a failed run looks like.",
+      "max_parallel_items": 1,
+      "skip_seen_items": false,
+      "run_timeout_seconds": 120,
+      "on_unknown_branch": "fail",
+      "branches": [],
+      "steps": [
+        {
+          "position": 1,
+          "branch_key": null,
+          "kind": "http",
+          "config": {
+            "destination": "MOCK_REST",
+            "method": "GET",
+            "path": "/exchange-rates"
+          }
+        },
+        {
+          "position": 2,
+          "branch_key": null,
+          "kind": "http",
+          "config": {
+            "destination": "MOCK_REST",
+            "method": "GET",
+            "path": "/status/500"
+          }
+        }
+      ]
+    }
+  ]
+}

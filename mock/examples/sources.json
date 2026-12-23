@@ -1,0 +1,38 @@
+{
+  "odata_services": [
+    {
+      "name": "finance", "title": "Finance", "destination": "MOCK_S4", "odata_version": "v2", "service_path": "/odata/v2/finance",
+      "purpose": "Cost centres with their budget, and every single posting with plan and actual amount.",
+      "not_for": "Totals over many postings: use the analytical query plan-actual.",
+      "sets": {
+        "CostCenters": {"title": "Cost centres", "description": "One row for each cost centre, with the budget of the current year.", "operations": ["list", "get"], "personal": ["manager"]},
+        "Postings": {"title": "Postings", "description": "One row for each document. month is YYYYMM.", "operations": ["list", "get"]}
+      },
+      "operations": {"remainingBudget": {"title": "Remaining budget", "description": "What a cost centre has left of its budget this year.", "reads": true}}
+    },
+    {
+      "name": "purchasing", "title": "Purchasing", "destination": "MOCK_S4", "odata_version": "v4", "service_path": "/odata/v4/purchasing",
+      "purpose": "Suppliers, purchase orders and supplier invoices, and releasing or blocking an invoice.",
+      "not_for": "Costs and budgets: use finance.",
+      "sets": {
+        "Suppliers": {"title": "Suppliers", "description": "Rating is 1 (bad) to 5 (good).", "operations": ["list", "get", "update"], "write": ["note"], "personal": ["email"]},
+        "PurchaseOrders": {"title": "Purchase orders", "description": "status is ORDERED, PARTIAL or DELIVERED.", "operations": ["list", "get"]},
+        "PurchaseOrderItems": {"title": "Items of purchase orders", "operations": ["list", "get"]},
+        "Invoices": {"title": "Supplier invoices", "description": "status is NEW, OPEN, RELEASED, BLOCKED or PAID. An invoice that arrived and that nobody checked is NEW.", "operations": ["list", "get", "update"], "write": ["note"]}
+      },
+      "operations": {
+        "releaseInvoice": {"title": "Release an invoice", "description": "Releases it for payment. Refused when its supplier is blocked."},
+        "blockInvoice": {"title": "Block an invoice", "description": "Blocks it and writes the reason into its note."},
+        "openAmount": {"title": "Open amount of a supplier", "description": "The sum of the invoices that are not paid.", "reads": true}
+      }
+    }
+  ],
+  "broken_services": [
+    {"name": "finance-wrong-login", "title": "Finance, wrong password", "destination": "MOCK_WRONG_LOGIN", "like": "finance", "purpose": "Shows what a refused sign-in looks like."},
+    {"name": "finance-offline", "title": "Finance, system down", "destination": "MOCK_OFFLINE", "like": "finance", "purpose": "Shows what an unreachable system looks like."}
+  ],
+  "ina_queries": [
+    {"name": "plan-actual", "title": "Plan against actual costs", "destination": "MOCK_S4", "query": "2CPLANACTUAL", "purpose": "Actual and planned costs and their difference, by cost centre, region, account and month.", "not_for": "Single documents: use the service finance."},
+    {"name": "purchase-spend", "title": "Purchase spend", "destination": "MOCK_S4", "query": "2CSPEND", "purpose": "What was ordered, invoiced and paid, by supplier, country, cost centre and month.", "not_for": "The state of one invoice: use the service purchasing."}
+  ]
+}

@@ -47,6 +47,12 @@ User  -->  Approuter (XSUAA)  -->  FastAPI app
 - **Import / export**: Full configuration can be dumped as JSON and
   re-imported, either merging or fully replacing the current set.
 
+## Try it without SAP
+
+`mock/start.sh` starts the application beside a mock of the systems it talks
+to, with example agents, OData services, analytical queries and workflows. It
+uses its own database and port. See `mock/README.md`.
+
 ## Prerequisites
 
 - Python 3.11+ (`runtime.txt` deploys 3.13 on Cloud Foundry; the suites
