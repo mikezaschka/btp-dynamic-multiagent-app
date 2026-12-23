@@ -113,8 +113,18 @@
           "target": "odataServices"
         },
         {
+          "name": "odataService",
+          "pattern": "odata-services/{id}:?query:",
+          "target": "odataServices"
+        },
+        {
           "name": "inaQueries",
           "pattern": "ina-queries",
+          "target": "inaQueries"
+        },
+        {
+          "name": "inaQuery",
+          "pattern": "ina-queries/{id}:?query:",
           "target": "inaQueries"
         },
         {

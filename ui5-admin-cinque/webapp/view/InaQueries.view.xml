@@ -1,6 +1,28 @@
-<mvc:View xmlns:mvc="sap.ui.core.mvc" xmlns:cq="@cinque/ui/dist" displayBlock="true">
-	<cq:Stack gap="5" class="csPage">
-		<cq:Stack direction="row" alignItems="center" class="csHead"><cq:Heading level="1" size="3" text="Analytical queries" /></cq:Stack>
-		<cq:Empty icon="chart-histogram" heading="Nothing here yet" text="Analytical queries will be managed here." />
-	</cq:Stack>
+<mvc:View controllerName="agent.console.controller.InaQueries" xmlns:mvc="sap.ui.core.mvc" xmlns:cq="@cinque/ui/dist" displayBlock="true" height="100%">
+	<cq:Columns id="columns" height="100%" layout="{= ${app>/desk/wide} ? (${app>/desk/full} ? 'second-full' : 'two') : (${app>/desk/open} ? 'second-full' : 'one') }" resizable="true" sizes="{app>/desk/sizes}" resize=".onResize" firstLabel="Analytical queries" secondLabel="Query">
+		<cq:Stack gap="0" class="csList">
+			<cq:Stack gap="3" class="csListHead">
+				<cq:Stack direction="row" gap="3" alignItems="center">
+					<cq:Heading level="1" size="3" text="Analytical queries" class="csGrow" />
+					<cq:Button id="create" variant="outline" size="icon" accessibleName="New query" click=".onCreate"><cq:Icon name="plus" /></cq:Button>
+				</cq:Stack>
+				<cq:Search id="search" value="{/query}" placeholder="Search" accessibleName="Search analytical queries" input=".onFilter" class="csFull" />
+			</cq:Stack>
+			<cq:Alert variant="destructive" icon="alert-circle" text="{/error}" dismissible="true" visible="{= !!${/error} }" close=".onDismissError" />
+			<cq:Skeleton class="csSkeleton" visible="{/loading}" />
+			<cq:Stack gap="4" visible="{= !${/loading} }" content="{path: '/groups', key: 'name', templateShareable: false}">
+				<cq:Stack gap="1">
+					<cq:Text variant="caption" text="{name} ({count})" class="csListGroup" />
+					<cq:ItemGroup compact="true" accessibleName="{name}" content="{path: 'rows', key: 'name', templateShareable: false}">
+						<cq:Item href="#/ina-queries/{name}" heading="{title}" description="{detail}" selected="{= ${app>/desk/open} === ${name} }" class="csEntry" />
+					</cq:ItemGroup>
+				</cq:Stack>
+			</cq:Stack>
+			<cq:Empty icon="chart-histogram" heading="{= ${/total} ? 'Nothing matches' : 'Nothing registered yet' }" text="{= ${/total} ? 'Change the search.' : 'Register the first SAP query agents may run.' }" visible="{= !${/loading} &amp;&amp; !${/error} &amp;&amp; ${/groups}.length === 0 }" />
+		</cq:Stack>
+		<cq:second>
+			<cq:Empty id="none" icon="chart-histogram" heading="Choose a query" text="Agents run a registered SAP query and get its totals. Here you say which queries they may run, and through which destination." visible="{= ${app>/desk/wide} &amp;&amp; !${app>/desk/open} }" class="csNone" />
+			<mvc:XMLView id="detail" viewName="agent.console.view.InaQuery" displayBlock="true" height="100%" visible="{= !${app>/desk/wide} || !!${app>/desk/open} }" class="csDesk" />
+		</cq:second>
+	</cq:Columns>
 </mvc:View>

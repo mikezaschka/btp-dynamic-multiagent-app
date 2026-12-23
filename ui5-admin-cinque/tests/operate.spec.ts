@@ -99,9 +99,9 @@ test('settings leave what is typed on the page beneath', async ({page}) => {
 
 test('the pages under Data sources', async ({page}, info) => {
   await fake(page); await page.goto('index.html');
-  for (const [name, hash] of [['OData services', 'odata-services'], ['Analytical queries', 'ina-queries'], ['Data catalogue', 'data-catalog']]) {
+  for (const [name, hash, there] of [['OData services', 'odata-services', 'Old orders'], ['Analytical queries', 'ina-queries', 'Plan against actual'], ['Data catalogue', 'data-catalog', 'Nothing here yet']]) {
     await openSide(page); await page.locator('cq-app-shell cq-sidebar').first().getByRole('button', {name, exact: true}).or(page.locator('cq-app-shell cq-sidebar').first().getByRole('link', {name, exact: true})).click();
-    await expect(page).toHaveURL(new RegExp(`#/${hash}$`)); await expect(heading(page, name)).toBeVisible(); await expect(page.getByText('Nothing here yet').filter({visible: true})).toBeVisible(); await noOverflow(page); await shot(page, hash, info.project.name);
+    await expect(page).toHaveURL(new RegExp(`#/${hash}$`)); await expect(heading(page, name)).toBeVisible(); await expect(page.getByText(there).filter({visible: true}).first()).toBeVisible(); await noOverflow(page); await shot(page, hash, info.project.name);
   }
 });
 

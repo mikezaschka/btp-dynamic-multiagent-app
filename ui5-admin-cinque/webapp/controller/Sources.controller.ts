@@ -10,8 +10,8 @@ export default class Sources extends Base {
       if (!current()) return;
       const users = (key: 'services' | 'queries', name: string) => agents.filter(a => a.mcp_servers.some(s => ((s.oauth as any)?.[key] || []).includes(name))).map(a => a.name).join(', ');
       this.set('/rows', [
-        ...services.map(s => ({key: `o:${s.name}`, name: s.name, ina: false, title: s.title || s.name, kindText: s.kind === 'generic' ? 'SAP data service' : 'OData service', destination: s.destination, user_context: s.user_context, enabled: s.enabled, users: users('services', s.name)})),
-        ...queries.map(q => ({key: `i:${q.name}`, name: q.name, ina: true, title: q.title || q.name, kindText: q.described ? 'Analytical query' : 'Analytical query, not described yet', destination: q.destination, user_context: q.user_context, enabled: q.enabled, users: users('queries', q.name)}))
+        ...services.map(s => ({key: `o:${s.name}`, name: s.name, ina: false, href: `#/odata-services/${s.name}`, title: s.title || s.name, kindText: s.kind === 'generic' ? 'SAP data service' : 'OData service', destination: s.destination, user_context: s.user_context, enabled: s.enabled, users: users('services', s.name)})),
+        ...queries.map(q => ({key: `i:${q.name}`, name: q.name, ina: true, href: `#/ina-queries/${q.name}`, title: q.title || q.name, kindText: q.described ? 'Analytical query' : 'Analytical query, not described yet', destination: q.destination, user_context: q.user_context, enabled: q.enabled, users: users('queries', q.name)}))
       ].map(r => ({...r, testing: false, ok: true, result: ''})).sort((a, b) => a.title.localeCompare(b.title)));
     }, this.get('/rows').length > 0);
   }
@@ -33,5 +33,4 @@ export default class Sources extends Base {
       this.set('/found', candidates.map(c => ({title: c.label || c.name, detail: [c.source_name, c.purpose, c.not_for && `Not for: ${c.not_for}`].filter(Boolean).join('. ')})));
     } catch (e) { this.report(e); } finally { this.set('/asking', false); }
   }
-  onEditor(): void { this.openEditor('#/odata-services'); }
 }

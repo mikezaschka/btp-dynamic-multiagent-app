@@ -71,3 +71,12 @@ Found while building it (2026-12-22) and worked around here at first. Cinque has
 Skills use the same page since 2026-12-23: list and detail in Columns, Card, SaveBar and the Editor, with the shared base `webapp/controller/Desk.ts`. No new gap came up.
 
 Still open: AppShell and Tabs do not keep the focus in a nested view when UI5 draws them again.
+
+## Found with the data sources (2026-12-23)
+
+OData services and Analytical queries use the same page as agents and skills. Two gaps, both worked around here:
+
+| Gap | Here |
+|---|---|
+| No field takes free text and offers suggestions: Combobox accepts only its entries. A destination may be typed when the list cannot be read | An Input with a Popover and Command, "Choose a destination" |
+| An Item in an AccordionItem inside a Card reaches to the edge of the card, and the accordion cuts off its first letters | `.csFactItem::part(base)` has no margin |

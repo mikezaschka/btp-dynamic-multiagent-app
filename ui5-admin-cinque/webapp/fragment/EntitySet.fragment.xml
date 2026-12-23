@@ -1,0 +1,96 @@
+<core:FragmentDefinition xmlns:core="sap.ui.core" xmlns:cq="@cinque/ui/dist">
+	<cq:Dialog id="entityDialog" heading="{/entity/heading}" open="{/entity/open}" size="xl" whenNarrow="fill" close=".entity.onClose" class="csWideDialog">
+		<cq:Stack gap="5">
+			<cq:Alert id="entityIssues" variant="destructive" icon="alert-circle" text="{/entity/issues}" visible="{= !!${/entity/issues} }" />
+			<cq:Field label="Title" error="{/entity/errors/title}"><cq:Input id="entityTitle" value="{/entity/title}" input=".entity.onEdit" class="csFull" /></cq:Field>
+			<cq:Field label="Technical name" required="true" error="{/entity/errors/name}" description="{/entity/keys}"><cq:Input id="entityName" value="{/entity/name}" readonly="{= !${/entity/added} }" input=".entity.onEdit" class="csFull" /></cq:Field>
+			<cq:Field label="Description for the agent" error="{/entity/errors/description}"><cq:Textarea id="entityDescription" value="{/entity/description}" rows="2" input=".entity.onEdit" class="csFull" /></cq:Field>
+			<cq:FormGroup heading="What agents may do" headingLevel="3" description="Create, update and delete change data in SAP. Only agents with “Allow writes” can use them, and every call is recorded.">
+				<cq:Stack direction="row" gap="5" wrap="true">
+					<cq:Checkbox id="opList" value="list" text="List" checked="{/entity/ops/list}" change=".entity.onOp" />
+					<cq:Checkbox id="opGet" value="get" text="Get" checked="{/entity/ops/get}" change=".entity.onOp" />
+					<cq:Checkbox id="opCreate" value="create" text="Create" checked="{/entity/ops/create}" change=".entity.onOp" />
+					<cq:Checkbox id="opUpdate" value="update" text="Update" checked="{/entity/ops/update}" change=".entity.onOp" />
+					<cq:Checkbox id="opDelete" value="delete" text="Delete" checked="{/entity/ops/delete}" change=".entity.onOp" />
+				</cq:Stack>
+				<cq:Text id="opNote" text="{/entity/opNote}" class="csNegative" visible="{= !!${/entity/opNote} }" />
+				<cq:Alert variant="critical" text="{/entity/keyNote}" visible="{= !!${/entity/keyNote} }" />
+			</cq:FormGroup>
+			<cq:Tabs id="entityTabs" value="{/entity/tab}" accessibleName="Parts of the entity set">
+				<cq:Tab value="fields" label="{= 'Fields (' + ${/entity/reads} + ' of ' + ${/entity/rows}.length + ')' }">
+					<cq:Stack gap="4" class="csEntityTab">
+						<cq:Stack direction="row" gap="2" wrap="true">
+							<cq:Search id="fieldQuery" value="{/entity/query}" placeholder="Search" accessibleName="Search fields" input=".entity.onFind" class="csGrow" />
+							<cq:Select id="fieldFilter" value="{/entity/filter}" accessibleName="Show" change=".entity.onFind" class="csShortSelect">
+								<cq:SelectOption value="all" text="All fields" /><cq:SelectOption value="ticked" text="Switched on" /><cq:SelectOption value="unticked" text="Switched off" /><cq:SelectOption value="write" text="Writable" /><cq:SelectOption value="personal" text="Personal data" />
+							</cq:Select>
+							<cq:Button id="readAll" variant="outline" text="{= ${/entity/unread} === 1 ? 'Read this 1 field' : 'Read these ' + ${/entity/unread} + ' fields' }" visible="{= ${/entity/unread} > 0 }" click=".entity.onReadAll" />
+						</cq:Stack>
+						<cq:Alert text="{/entity/undo}" visible="{= !!${/entity/undo} }"><cq:action><cq:Button size="sm" variant="outline" text="Undo" click=".entity.onUndo" /></cq:action></cq:Alert>
+						<cq:Stack id="fields" gap="0" content="{path: '/entity/shown', key: 'index', templateShareable: false}">
+							<cq:Stack gap="3" class="csFieldRow">
+								<cq:Stack direction="row" gap="4" alignItems="center" wrap="true">
+									<cq:Stack gap="0" class="csFieldName">
+										<cq:Stack direction="row" gap="2" alignItems="center"><cq:Text weight="semibold" text="{= ${label} || ${name} }" /><cq:Badge size="sm" variant="outline" text="Key" visible="{key}" /><cq:Badge size="sm" variant="{= ${selectable} ? 'critical' : 'outline' }" text="Personal data" visible="{personal_data}" /></cq:Stack>
+										<cq:Text variant="muted" text="{= (${label} &amp;&amp; ${label} !== ${name} ? ${name} + ', ' : '') + ${type} }" />
+									</cq:Stack>
+									<cq:Checkbox text="Read" checked="{selectable}" change=".entity.onRead" />
+									<cq:Checkbox text="Filter" checked="{filterable}" change=".entity.onSort" />
+									<cq:Checkbox text="Write" checked="{writable}" change=".entity.onEdit" />
+									<cq:Button variant="ghost" size="icon-sm" accessibleName="{= (${open} ? 'Close details of ' : 'Details of ') + ${name} }" click=".entity.onDetails"><cq:Icon name="{= ${open} ? 'chevron-up' : 'chevron-down' }" /></cq:Button>
+								</cq:Stack>
+								<cq:Text variant="muted" text="{note}" visible="{= !!${note} }" />
+								<cq:Stack gap="3" visible="{open}" class="csFieldMore">
+									<cq:Field label="Label"><cq:Input value="{label}" input=".entity.onEdit" class="csFull" /></cq:Field>
+									<cq:Field label="Hint for the agent" description="For example the unit."><cq:Input value="{hint}" input=".entity.onEdit" class="csFull" /></cq:Field>
+									<cq:Field label="What its values mean" error="{error}" description="B = awaiting release; 05 = released"><cq:Input value="{meanings}" input=".entity.onMeanings" class="csFull" /></cq:Field>
+									<cq:Checkbox text="Personal data" description="Marked by hand; nothing detects it. Leave it unread unless the agent needs it." checked="{personal_data}" change=".entity.onRead" />
+								</cq:Stack>
+							</cq:Stack>
+						</cq:Stack>
+						<cq:Text variant="muted" text="{= ${/entity/rows}.length ? 'No field matches.' : 'No fields. An import from SAP brings them.' }" visible="{= ${/entity/count} === 0 }" />
+						<cq:Button variant="outline" text="{= 'Show more (' + ${/entity/more} + ')' }" visible="{= ${/entity/more} > 0 }" click=".entity.onMore" class="csStart" />
+					</cq:Stack>
+				</cq:Tab>
+				<cq:Tab value="navigations" label="{= 'Navigations (' + ${/entity/navigations}.length + ')' }">
+					<cq:Stack gap="4" class="csEntityTab">
+						<cq:Text variant="muted" text="An agent follows one with Get here, and with List (many) or Get (one) on the target." />
+						<cq:Stack gap="4" content="{path: '/entity/navigations', key: 'name', templateShareable: false}">
+							<cq:Stack gap="2">
+								<cq:Stack direction="row" gap="2" alignItems="center" wrap="true"><cq:Text weight="semibold" text="{name}" /><cq:Text variant="muted" text="{detail}" class="csGrow" /><cq:Status variant="{= ${ok} ? 'positive' : 'neutral' }" text="{= ${ok} ? 'Agents can follow it' : ${follow} }" /></cq:Stack>
+								<cq:Input value="{description}" placeholder="Description for the agent" accessibleName="Description of {name}" input=".entity.onEdit" class="csFull" />
+							</cq:Stack>
+						</cq:Stack>
+						<cq:Text variant="muted" text="It has none." visible="{= ${/entity/navigations}.length === 0 }" />
+					</cq:Stack>
+				</cq:Tab>
+				<cq:Tab value="examples" label="{= 'Examples (' + ${/entity/examples}.length + ')' }">
+					<cq:Stack gap="4" class="csEntityTab">
+						<cq:Text variant="muted" text="Queries an agent can start from. It sees one only when it may read every field in it." />
+						<cq:Stack gap="4" content="{path: '/entity/examples', templateShareable: false}">
+							<cq:Card heading="Example {number}" headingLevel="4">
+								<cq:actions><cq:Button variant="ghost" size="icon-sm" accessibleName="Remove example {number}" click=".entity.onRemoveExample"><cq:Icon name="trash" /></cq:Button></cq:actions>
+								<cq:Stack gap="3">
+									<cq:Alert variant="critical" text="{warning}" visible="{= !!${warning} }" />
+									<cq:Field label="What it answers" required="true"><cq:Input value="{description}" input=".entity.onEdit" class="csFull" /></cq:Field>
+									<cq:Field label="$filter"><cq:Input value="{filter}" input=".entity.onEdit" class="csFull csCode" /></cq:Field>
+									<cq:Field label="$select" description="Field names, separated by commas."><cq:Input value="{select}" input=".entity.onEdit" class="csFull csCode" /></cq:Field>
+									<cq:Stack direction="row" gap="3" wrap="true">
+										<cq:Field label="$orderby" class="csGrow"><cq:Input value="{orderby}" input=".entity.onEdit" class="csFull csCode" /></cq:Field>
+										<cq:Field label="$top"><cq:Input value="{top}" input=".entity.onEdit" class="csShort csCode" /></cq:Field>
+									</cq:Stack>
+								</cq:Stack>
+							</cq:Card>
+						</cq:Stack>
+						<cq:Button id="addExample" variant="outline" text="Add example" click=".entity.onAddExample" class="csStart"><cq:start><cq:Icon name="plus" /></cq:start></cq:Button>
+					</cq:Stack>
+				</cq:Tab>
+			</cq:Tabs>
+		</cq:Stack>
+		<cq:footer>
+			<cq:Button id="removeSet" variant="ghost" text="Remove" visible="{= !${/entity/added} }" click=".entity.onRemove" class="csFootStart" />
+			<cq:Button variant="outline" text="Cancel" click=".entity.onClose" />
+			<cq:Button id="applySet" text="{= ${/entity/added} ? 'Add' : 'Apply' }" click=".entity.onApply" />
+		</cq:footer>
+	</cq:Dialog>
+</core:FragmentDefinition>

@@ -1,0 +1,17 @@
+<core:FragmentDefinition xmlns:core="sap.ui.core" xmlns:cq="@cinque/ui/dist">
+	<cq:Field label="Destination" required="true" error="{/errors/destination}" description="{= ${/dest/notice} || ${/dest/hint} || 'It says which SAP system is called, and how the application signs in there.' }">
+		<cq:Input id="destination" value="{/form/destination}" required="true" input=".onEdit" class="csFull">
+			<cq:end>
+				<cq:Popover id="destinations" heading="Destinations" placement="bottom-end" open="{/dest/open}" visible="{= ${/dest/choices}.length > 0 }">
+					<cq:trigger><cq:Button variant="ghost" size="icon-xs" accessibleName="Choose a destination"><cq:Icon name="chevron-down" /></cq:Button></cq:trigger>
+					<cq:Command borderless="true" placeholder="Search" accessibleName="Destinations" emptyText="No destination matches. Any name can be typed in the field." select=".onDestinations" class="csPicker" content="{path: '/dest/choices', key: 'name', templateShareable: false}">
+						<cq:CommandItem value="{name}" text="{name}" description="{info}" />
+					</cq:Command>
+				</cq:Popover>
+			</cq:end>
+		</cq:Input>
+	</cq:Field>
+	<cq:Field label="Reads as" description="{= ${/as} === 'user' ? 'Calls run with each person’s own SAP authorizations. Runs without a signed-in user are refused.' : 'Works in chats, scheduled runs and workflows. Everybody who uses the agent sees what this SAP user may see.' }">
+		<cq:RadioGroup id="as" value="{/as}" orientation="horizontal" change=".onEdit"><cq:Radio value="technical" text="Technical user of the destination" /><cq:Radio value="user" text="Signed-in user" /></cq:RadioGroup>
+	</cq:Field>
+</core:FragmentDefinition>

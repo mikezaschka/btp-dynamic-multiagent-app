@@ -48,12 +48,14 @@ at the end of `css/console.css` are the page frame of this application.
 | Skills | create, edit, delete |
 | Workflows | built as a picture: steps on the main line, for each item, in branches and after them, all step kinds, undo, limits, run now; a run is shown on the same picture |
 | Runs | runs of agents and workflows, their report, tokens and cost, decisions of approval and input steps, taken at the step that waits |
-| Data sources | Overview: state, a test call and the search agents use. OData services, Analytical queries and Data catalogue are empty pages for now |
+| Data sources | Overview: state, a test call and the search agents use. Data catalogue is an empty page for now |
+| OData services | list and detail: connection, entity sets with their fields, operations, import from `$metadata`, who uses it, test call, duplicate, delete. A save that lets agents write, or read more, names what it opens and asks |
+| Analytical queries | list and detail: connection, reading measures, dimensions and variables from SAP, who uses it, test call, duplicate, delete |
 | Settings | A dialog over the page, opened from the user menu or by `#/settings?tab=…`. Every change is saved at once, a text when its field is left: model, appearance, orchestrator, reload, providers, prices and billed cost, source search, import and export |
 
-Left to the SAPUI5 administration, which "Open the source editor" opens:
+Left to the SAPUI5 administration:
 
-- registering, describing and editing OData services and analytical queries
+- creating one OData service from a configuration file (Settings imports bundles)
 - hints, links and the graph of the data catalogue
 - deploying an embedding model
 - the credential list across all agents (an agent's overview shows its own)

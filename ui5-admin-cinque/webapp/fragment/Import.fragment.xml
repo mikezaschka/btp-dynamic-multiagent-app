@@ -1,0 +1,42 @@
+<core:FragmentDefinition xmlns:core="sap.ui.core" xmlns:cq="@cinque/ui/dist">
+	<cq:Dialog id="importDialog" heading="Import from SAP" description="{/import/where}" open="{/import/open}" size="xl" whenNarrow="fill" close=".importer.onClose" class="csWideDialog">
+		<cq:Stack gap="4">
+			<cq:Stack direction="row" gap="3" alignItems="center" visible="{/import/reading}"><cq:Spinner /><cq:Text text="Reading $metadata…" /></cq:Stack>
+			<cq:Alert id="importError" variant="destructive" icon="alert-circle" text="{/import/error}" visible="{= !!${/import/error} }" />
+			<cq:Stack gap="4" visible="{= !!${/import/summary} }">
+				<cq:Text text="{/import/summary}" />
+				<cq:Alert variant="critical" text="{/import/notes}" visible="{= !!${/import/notes} }" class="csPre" />
+				<cq:Alert variant="default" text="{/import/skipped}" visible="{= !!${/import/skipped} }" class="csPre" />
+				<cq:Stack direction="row" gap="2" wrap="true">
+					<cq:Search id="importQuery" value="{/import/query}" placeholder="Search" accessibleName="Search what SAP offers" input=".importer.onFind" class="csGrow" />
+					<cq:Select id="importFilter" value="{/import/filter}" accessibleName="Show" change=".importer.onFind" class="csShortSelect">
+						<cq:SelectOption value="all" text="Everything" /><cq:SelectOption value="new" text="New" /><cq:SelectOption value="changed" text="Changed" /><cq:SelectOption value="in_service" text="Already here" /><cq:SelectOption value="removed" text="Gone from SAP" />
+					</cq:Select>
+					<cq:Button id="importNew" variant="outline" text="Choose all new" click=".importer.onNew" />
+					<cq:Button variant="outline" text="Remove all gone" visible="{= ${/import/removable} > 0 }" click=".importer.onRemoved" />
+				</cq:Stack>
+				<cq:Stack id="importRows" gap="0" content="{path: '/import/shown', key: 'id', templateShareable: false}">
+					<cq:Stack direction="row" gap="3" alignItems="start" class="csFieldRow">
+						<cq:Stack visible="{= !!${parent} }" class="csIndent" />
+						<cq:Checkbox checked="{on}" enabled="{selectable}" accessibleName="{title}" change=".importer.onTick" />
+						<cq:Stack gap="0" class="csGrow">
+							<cq:Stack direction="row" gap="2" wrap="true" alignItems="center"><cq:Text weight="semibold" text="{title}" /><cq:Badge variant="{variant}" text="{state}" /></cq:Stack>
+							<cq:Text variant="muted" text="{hint}" />
+							<cq:Text text="{note}" visible="{= !!${note} }" class="csNoted" />
+						</cq:Stack>
+						<cq:Button variant="ghost" size="icon-sm" accessibleName="{= (${open} ? 'Hide' : 'Show') + ' the differences of ' + ${title} }" visible="{= ${children} > 0 }" click=".importer.onToggle"><cq:Icon name="{= ${open} ? 'chevron-up' : 'chevron-down' }" /></cq:Button>
+					</cq:Stack>
+				</cq:Stack>
+				<cq:Text variant="muted" text="Nothing matches." visible="{= ${/import/shown}.length === 0 }" />
+				<cq:Button variant="outline" text="{= 'Show more (' + ${/import/more} + ')' }" visible="{= ${/import/more} > 0 }" click=".importer.onMore" class="csStart" />
+				<cq:Text variant="muted" text="Everything arrives switched off, whatever SAP declares. Titles, descriptions and ticks you made stay as they are." />
+				<cq:Alert id="importBlocked" variant="destructive" text="{/import/blocked}" visible="{= !!${/import/blocked} }" class="csPre" />
+			</cq:Stack>
+		</cq:Stack>
+		<cq:footer>
+			<cq:Text variant="muted" text="{/import/selection}" class="csFootStart" />
+			<cq:Button variant="outline" text="Cancel" click=".importer.onClose" />
+			<cq:Button id="applyImport" text="Import" enabled="{/import/ready}" click=".importer.onApply" />
+		</cq:footer>
+	</cq:Dialog>
+</core:FragmentDefinition>

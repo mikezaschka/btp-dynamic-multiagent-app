@@ -138,7 +138,7 @@ test('a tool is added, edited and removed; a stored secret stays', async ({page}
   await expect(dialog(page)).toHaveCount(0);
   await button(page, 'Save').click();
   // More rights are asked about, with what exactly they open.
-  await expect(question(page)).toContainText('Cost centres: Centres (create)');
+  await expect(question(page)).toContainText('Cost centres: Forecast');
   await shot(page, 'agent-rights', info.project.name);
   expect(s.sent('PUT', '/agents/2')).toHaveLength(0);
   await question(page).getByRole('button', {name: 'Save'}).click();
