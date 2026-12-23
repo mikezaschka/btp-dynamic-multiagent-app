@@ -1,27 +1,31 @@
 <mvc:View controllerName="agent.console.controller.ODataServices" xmlns:mvc="sap.ui.core.mvc" xmlns:cq="@cinque/ui/dist" displayBlock="true" height="100%">
 	<cq:Columns id="columns" height="100%" layout="{= ${app>/desk/wide} ? (${app>/desk/full} ? 'second-full' : 'two') : (${app>/desk/open} ? 'second-full' : 'one') }" resizable="true" sizes="{app>/desk/sizes}" resize=".onResize" firstLabel="OData services" secondLabel="Service">
-		<cq:Stack gap="0" class="csList">
-			<cq:Stack gap="3" class="csListHead">
-				<cq:Stack direction="row" gap="3" alignItems="center">
-					<cq:Heading level="1" size="3" text="OData services" class="csGrow" />
+		<cq:Page embedded="true" stickyHeader="true" plain="true" class="csList">
+			<cq:title><cq:Heading level="1" size="3" lines="1" text="OData services" /></cq:title>
+			<cq:actions>
 					<cq:Button id="create" variant="outline" size="icon" accessibleName="New service" click=".onCreate"><cq:Icon name="plus" /></cq:Button>
-				</cq:Stack>
-				<cq:Search id="search" value="{/query}" placeholder="Search" accessibleName="Search OData services" input=".onFilter" class="csFull" />
-			</cq:Stack>
+					<cq:Menu id="more" accessibleName="More ways to add a service" placement="bottom-end" select=".onFile">
+						<cq:trigger><cq:Button variant="ghost" size="icon" accessibleName="More ways to add a service"><cq:Icon name="dots" /></cq:Button></cq:trigger>
+						<cq:MenuItem value="file" icon="upload" text="New service from a file" />
+					</cq:Menu>
+			</cq:actions>
+			<cq:toolbar>
+				<cq:Search id="search" value="{/query}" placeholder="Search" accessibleName="Search OData services" input=".onFilter" />
+			</cq:toolbar>
 			<cq:Alert variant="destructive" icon="alert-circle" text="{/error}" dismissible="true" visible="{= !!${/error} }" close=".onDismissError" />
-			<cq:Skeleton class="csSkeleton" visible="{/loading}" />
+			<cq:Skeleton visible="{/loading}" height="12rem" />
 			<cq:Stack gap="4" visible="{= !${/loading} }" content="{path: '/groups', key: 'name', templateShareable: false}">
 				<cq:Stack gap="1">
-					<cq:Text variant="caption" text="{name} ({count})" class="csListGroup" />
-					<cq:ItemGroup compact="true" accessibleName="{name}" content="{path: 'rows', key: 'name', templateShareable: false}">
-						<cq:Item href="#/odata-services/{name}" heading="{title}" description="{detail}" selected="{= ${app>/desk/open} === ${name} }" class="csEntry" />
+					<cq:Text variant="caption" text="{name} ({count})" />
+					<cq:ItemGroup compact="true" flush="true" accessibleName="{name}" content="{path: 'rows', key: 'name', templateShareable: false}">
+						<cq:Item href="#/odata-services/{name}" heading="{title}" description="{detail}" selected="{= ${app>/desk/open} === ${name} }" lines="1" />
 					</cq:ItemGroup>
 				</cq:Stack>
 			</cq:Stack>
 			<cq:Empty icon="plug-connected" heading="{= ${/total} ? 'Nothing matches' : 'Nothing registered yet' }" text="{= ${/total} ? 'Change the search.' : 'Register the first service agents may read.' }" visible="{= !${/loading} &amp;&amp; !${/error} &amp;&amp; ${/groups}.length === 0 }" />
-		</cq:Stack>
+		</cq:Page>
 		<cq:second>
-			<cq:Empty id="none" icon="plug-connected" heading="Choose a service" text="A service offers agents only what is switched on here: which entity sets, which fields, and what may change data in SAP." visible="{= ${app>/desk/wide} &amp;&amp; !${app>/desk/open} }" class="csNone" />
+			<cq:Empty id="none" icon="plug-connected" heading="Choose a service" text="A service offers agents only what is switched on here: which entity sets, which fields, and what may change data in SAP." visible="{= ${app>/desk/wide} &amp;&amp; !${app>/desk/open} }" height="100%" />
 			<mvc:XMLView id="detail" viewName="agent.console.view.ODataService" displayBlock="true" height="100%" visible="{= !${app>/desk/wide} || !!${app>/desk/open} }" class="csDesk" />
 		</cq:second>
 	</cq:Columns>

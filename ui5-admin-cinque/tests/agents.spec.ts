@@ -2,7 +2,7 @@ import {test, expect} from '@playwright/test';
 import {account, agent, box, button, choose, dialog, fake, heading, noOverflow, openSide, question, shot, small, part, toList} from './fake';
 
 test('the list shows, searches and filters agents', async ({page}, info) => {
-  await fake(page); await page.goto('index.html');
+  await fake(page); await page.goto('index.html#/agents');
   await expect(page.getByRole('link', {name: 'invoice-agent'})).toBeVisible();
   await expect(page.getByRole('link', {name: 'reviewer'})).toBeVisible();
   await noOverflow(page); await shot(page, 'agents', info.project.name);
@@ -17,7 +17,7 @@ test('the list shows, searches and filters agents', async ({page}, info) => {
 });
 
 test('the list stays beside the agent, says which one is open, and gives way', async ({page}, info) => {
-  const s = await fake(page); await page.goto('index.html');
+  const s = await fake(page); await page.goto('index.html#/agents');
   const one = page.getByRole('link', {name: 'invoice-agent'}), two = page.getByRole('link', {name: 'reviewer'});
   await expect(page.getByText('Enabled (1)')).toBeVisible(); await expect(page.getByText('Disabled (1)')).toBeVisible();
   if (small(page)) { // One after the other.
@@ -42,7 +42,7 @@ test('the overview tells what the agent is, and leads to where it is changed', a
   await fake(page); await page.goto('index.html#/agents/1');
   for (const text of ['tools.hana.ondemand.com', 'How we write.', 'Workflow RFP review, 2 steps', 'Run endpoint', 'Succeeded']) await expect(page.getByText(text).filter({visible: true}).first()).toBeVisible();
   await button(page, 'Change model').click(); await expect(page.getByRole('combobox', {name: 'Model'})).toBeVisible();
-  await box(page, 'Description').fill('Not saved yet.'); await part(page, 'Overview'); await expect(page.locator('.csLead')).toHaveText('Not saved yet.');
+  await box(page, 'Description').fill('Not saved yet.'); await part(page, 'Overview'); await expect(page.locator('[id$="--lead"]')).toHaveText('Not saved yet.');
 });
 
 test('the instructions scroll in their box, and open large', async ({page}, info) => {
@@ -56,7 +56,7 @@ test('the instructions scroll in their box, and open large', async ({page}, info
 
 test('the footer comes with the first change; Discard gives back what is saved', async ({page}, info) => {
   const s = await fake(page); await page.goto('index.html#/agents/1'); await part(page, 'Basics');
-  await expect(button(page, 'Save')).toHaveCount(0); await expect(page.locator('cq-page').locator('footer')).toBeHidden();
+  await expect(button(page, 'Save')).toHaveCount(0); await expect(page.locator('[id$="detail--page"] footer')).toBeHidden();
   await box(page, 'Description').fill('Something else.'); await expect(page.getByText('Unsaved changes')).toBeVisible();
   await part(page, 'Skills and peers'); await page.getByRole('checkbox', {name: 'tone'}).click(); await noOverflow(page); await shot(page, 'agent-footer', info.project.name);
   await expect(button(page, 'Save')).toBeInViewport({ratio: 1}); await button(page, 'Discard').click();
@@ -68,11 +68,11 @@ test('the footer comes with the first change; Discard gives back what is saved',
 });
 
 test('Close and Cancel lead back to the list, and ask when something is typed', async ({page}) => {
-  await fake(page); await page.goto('index.html'); await button(page, 'New agent').click();
-  await expect(button(page, 'Create')).toBeInViewport({ratio: 1}); await button(page, 'Cancel').click(); await expect(page).toHaveURL(/index\.html(#\/?)?$/);
+  await fake(page); await page.goto('index.html#/agents'); await button(page, 'New agent').click();
+  await expect(button(page, 'Create')).toBeInViewport({ratio: 1}); await button(page, 'Cancel').click(); await expect(page).toHaveURL(/#\/agents$/);
   await page.getByRole('link', {name: 'invoice-agent'}).click(); await part(page, 'Basics'); await box(page, 'Name').fill('other');
   await button(page, small(page) ? 'Back to agents' : 'Close').click(); await question(page).getByRole('button', {name: 'Discard'}).click();
-  await expect(page).toHaveURL(/index\.html(#\/?)?$/); await expect(page.getByRole('link', {name: 'invoice-agent'})).toBeVisible();
+  await expect(page).toHaveURL(/#\/agents$/); await expect(page.getByRole('link', {name: 'invoice-agent'})).toBeVisible();
 });
 
 test('the sections are one page, and the navigation says which one is in view', async ({page}) => {
@@ -110,7 +110,7 @@ test('every tab fits and shows what is stored', async ({page}, info) => {
 });
 
 test('unsaved changes are kept unless the reader discards them', async ({page}) => {
-  await fake(page); await page.goto('index.html'); await page.getByRole('link', {name: 'invoice-agent'}).click();
+  await fake(page); await page.goto('index.html#/agents'); await page.getByRole('link', {name: 'invoice-agent'}).click();
   await part(page, 'Basics'); await box(page, 'Name').fill('renamed'); await page.goBack();
   await expect(question(page)).toBeVisible();
   await button(page, 'Cancel').click();
@@ -182,7 +182,7 @@ test('every kind of tool opens its form', async ({page}) => {
 });
 
 test('a new agent needs a name and a tool, and a refusal shows its place', async ({page}) => {
-  const s = await fake(page); await page.goto('index.html'); await button(page, 'New agent').click();
+  const s = await fake(page); await page.goto('index.html#/agents'); await button(page, 'New agent').click();
   await button(page, 'Create').click(); await expect(page.getByText('Give the agent a name.').first()).toBeVisible();
   await box(page, 'Name').fill('new-one'); await box(page, 'Description').fill('Tries things.'); await button(page, 'Create').click();
   await expect(page.getByText('Write instructions for the agent.').filter({visible: true}).first()).toBeVisible(); await box(page, 'Instructions').fill('Be brief.'); await button(page, 'Create').click();
@@ -196,7 +196,7 @@ test('a new agent needs a name and a tool, and a refusal shows its place', async
 });
 
 test('duplicate leaves out the slug; delete asks first', async ({page}) => {
-  const s = await fake(page); await page.goto('index.html');
+  const s = await fake(page); await page.goto('index.html#/agents');
   await page.getByRole('link', {name: 'invoice-agent'}).click(); await button(page, 'Actions for invoice-agent').click(); await page.getByRole('menuitem', {name: 'Duplicate'}).click();
   await expect(box(page, 'Name')).toHaveValue('invoice-agent-copy');
   await button(page, 'Create').click(); await expect.poll(() => s.sent('POST', '/agents')[0]?.body).toMatchObject({name: 'invoice-agent-copy', api_slug: '', expose_api: false});
@@ -231,14 +231,14 @@ test('skills: the list stays beside the skill, which is made, changed, copied an
 
 test('from a skill to the agent that uses it, and back', async ({page}) => {
   await fake(page, d => { d.agents[0].description = 'A long line about what it does. '.repeat(12); }); await page.goto('index.html#/skills/1'); await expect(page.getByRole('link', {name: 'invoice-agent'})).toBeVisible();
-  const cards = await page.locator('.csCards:visible').boundingBox(); expect(cards!.x + cards!.width).toBeLessThanOrEqual(page.viewportSize()!.width);
+  const cards = await page.locator('[id$="--part-users"]').boundingBox(); expect(cards!.x + cards!.width).toBeLessThanOrEqual(page.viewportSize()!.width);
   await page.getByRole('link', {name: 'invoice-agent'}).click(); await expect(heading(page, 'invoice-agent')).toBeVisible();
   await page.goBack(); await expect(heading(page, 'tone')).toBeVisible(); await expect(box(page, 'Instructions')).toHaveText('Write short.');
   if (!small(page)) { await button(page, 'Use the full width').click(); await expect(page.getByRole('link', {name: 'review'})).toHaveCount(0); await expect(button(page, 'Show the list')).toBeFocused(); await button(page, 'Close').click(); await expect(page.getByText('Choose a skill')).toBeVisible(); await expect(page.getByRole('link', {name: 'review'})).toBeVisible(); }
 });
 
 test('the places are reached on every size, in dark too', async ({page}, info) => {
-  await fake(page); await page.goto('index.html');
+  await fake(page); await page.goto('index.html#/agents');
   await openSide(page); await page.locator('cq-sidebar').getByText('Workflows').click();
   await expect(heading(page, 'Workflows')).toBeVisible();
   await openSide(page); await account(page).click(); await page.locator('cq-menu').getByRole('radio', {name: 'Dark'}).click();
@@ -246,7 +246,7 @@ test('the places are reached on every size, in dark too', async ({page}, info) =
 });
 
 test('the look and the mode are chosen in the user menu, which stays open', async ({page}, info) => {
-  await page.emulateMedia({colorScheme: 'dark'}); await fake(page); await page.goto('index.html'); await openSide(page); await account(page).click();
+  await page.emulateMedia({colorScheme: 'dark'}); await fake(page); await page.goto('index.html#/agents'); await openSide(page); await account(page).click();
   const menu = page.locator('cq-menu').filter({has: page.locator('cq-theme-toggle')}), root = page.locator('html'), pick = (name: string) => menu.getByRole('radio', {name}).click();
   await pick('Light'); await expect(root).toHaveAttribute('data-mode', 'light'); await pick('SAP Fiori'); await expect(root).toHaveAttribute('data-look', 'fiori'); await expect(root).toHaveAttribute('data-mode', 'light');
   await pick('Dark'); await expect(root).toHaveAttribute('data-mode', 'dark'); await pick('Cinque'); await pick('Light'); await pick('System'); await expect(root).toHaveAttribute('data-mode', 'dark');
@@ -274,23 +274,23 @@ test('a list that is opened again shows no old rows, so nothing moves under the 
 });
 
 test('the browser\'s Back closes a dialog with its page', async ({page}) => {
-  await fake(page); await page.goto('index.html'); await page.getByRole('link', {name: 'invoice-agent'}).click();
+  await fake(page); await page.goto('index.html#/agents'); await page.getByRole('link', {name: 'invoice-agent'}).click();
   await part(page, 'Tools'); await button(page, 'Add tool').click();
   await expect(page.locator('cq-dialog[open]')).toBeVisible(); await page.goBack();
   await expect(page.locator('cq-dialog[open]')).toHaveCount(0);
   await page.getByRole('link', {name: 'reviewer'}).click(); await button(page, 'Actions for reviewer').click(); await expect(page.getByRole('menuitem', {name: 'Delete'})).toBeVisible();
 });
 
-test('an unknown address opens the list of agents', async ({page}) => {
+test('an unknown address opens Home', async ({page}) => {
   await fake(page); await page.goto('index.html#/agents'); await expect(page.getByRole('link', {name: 'invoice-agent'})).toBeVisible();
   await page.goto('index.html#/settings'); await expect(page.getByRole('dialog', {name: 'Settings'})).toBeVisible(); await expect(page.getByRole('link', {name: 'invoice-agent'})).toBeAttached();
-  await page.goto('index.html#/nowhere/at/all'); await expect(page.getByRole('link', {name: 'invoice-agent'})).toBeVisible();
+  await page.goto('index.html#/nowhere/at/all'); await expect(heading(page, 'Home')).toBeVisible();
 });
 
 test('account and finished runs stand at the foot of the sidebar, on every size', async ({page}, info) => {
   const errors: string[] = []; page.on('pageerror', e => errors.push(e.message)); page.on('console', m => { if (m.text().includes('beforetoggle')) errors.push(m.text()); });
   const name = 'ann.example-with-a-long-name@subsidiary.example.com';
-  await fake(page, d => { d.label = name; }); await page.goto('index.html'); await openSide(page);
+  await fake(page, d => { d.label = name; }); await page.goto('index.html#/agents'); await openSide(page);
   const user = account(page), bell = page.getByRole('button', {name: /^Finished runs/});
   await expect(user).toHaveAccessibleName(name); // Named once: the picture adds nothing.
   await expect.poll(async () => (await page.locator('cq-sidebar').boundingBox())!.x).toBeGreaterThanOrEqual(0); // It slides in.
@@ -305,7 +305,7 @@ test('account and finished runs stand at the foot of the sidebar, on every size'
 });
 
 test('the sidebar folds with the button beside the name, and stays folded', async ({page}, info) => {
-  test.skip(small(page)); await fake(page); await page.goto('index.html');
+  test.skip(small(page)); await fake(page); await page.goto('index.html#/agents');
   const side = page.locator('cq-sidebar'), width = async () => (await side.boundingBox())!.width, fold = side.getByRole('button', {name: /sidebar/i});
   await expect(side.getByText('Agent console')).toBeVisible(); await fold.click(); await expect.poll(width).toBeLessThan(60);
   await shot(page, 'folded', info.project.name);
@@ -316,7 +316,7 @@ test('the sidebar folds with the button beside the name, and stays folded', asyn
 });
 
 test('in a narrow window the sidebar lies behind the menu button, and comes back', async ({page}) => {
-  test.skip(small(page)); await fake(page); await page.goto('index.html'); await expect(account(page)).toBeVisible();
+  test.skip(small(page)); await fake(page); await page.goto('index.html#/agents'); await expect(account(page)).toBeVisible();
   await page.setViewportSize({width: 600, height: 800}); await expect(account(page)).not.toBeInViewport();
   await openSide(page); await expect(account(page)).toBeInViewport(); await page.locator('cq-sidebar').getByText('Skills').click();
   await expect(heading(page, 'Skills')).toBeVisible(); await expect(account(page)).not.toBeInViewport();
@@ -325,7 +325,7 @@ test('in a narrow window the sidebar lies behind the menu button, and comes back
 
 for (const look of ['Evergreen', 'SAP Fiori', 'Cinque']) test(`the theme ${look} is chosen, kept, and leaves the pages whole`, async ({page}, info) => {
   const errors: string[] = []; page.on('pageerror', e => errors.push(e.message));
-  await fake(page); await page.goto('index.html'); await openSide(page);
+  await fake(page); await page.goto('index.html#/agents'); await openSide(page);
   await account(page).click(); await page.locator('cq-menu').getByRole('radio', {name: look}).click(); await page.keyboard.press('Escape');
   const key = {Evergreen: 'evergreen', 'SAP Fiori': 'fiori', Cinque: 'cinque'}[look]!, root = page.locator('html');
   await expect(root).toHaveAttribute('data-look', key); await page.reload(); await expect(root).toHaveAttribute('data-look', key);
@@ -345,7 +345,7 @@ for (const look of ['Evergreen', 'SAP Fiori', 'Cinque']) test(`the theme ${look}
 });
 
 test('every icon of SAP the theme names is one UI5 has, and leaving Fiori gives the own icons back', async ({page}) => {
-  await fake(page); await page.addInitScript(() => localStorage.setItem('agent-look', 'fiori')); await page.goto('index.html');
+  await fake(page); await page.addInitScript(() => localStorage.setItem('agent-look', 'fiori')); await page.goto('index.html#/agents');
   await expect(page.getByRole('link', {name: 'invoice-agent'})).toBeVisible();
   const unknown = await page.evaluate(() => {
     const require = (window as unknown as {sap: {ui: {require: (name: string) => any}}}).sap.ui.require;

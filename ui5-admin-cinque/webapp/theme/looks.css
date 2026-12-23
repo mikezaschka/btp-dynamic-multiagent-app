@@ -59,7 +59,39 @@
 	letter-spacing: -0.02em;
 }
 
+/* What is open in a list has a little of the accent. */
+:root[data-look="evergreen"],
+:root[data-look="cinque"] {
+	--cq-item-selected-background: color-mix(in oklab, var(--cq-color-primary) 12%, var(--cq-color-background));
+}
+
 /* ---------- Fiori ---------- */
+
+/* The page of a Fiori application: a white bar with the title over the grey page, in a panel of its own beside the navigation. */
+:root[data-look="fiori"] {
+	--cq-page-header-background: var(--sapObjectHeader_Background);
+	/* The bar goes on for 0.75rem under the choice. */
+	--cq-tabs-gap: 2rem;
+}
+[data-look="fiori"] :is(body, cq-app-shell) {
+	background: var(--sapShell_Background);
+}
+@media (min-width: 833px) {
+	[data-look="fiori"] .csColumn {
+		height: calc(100dvh - 1rem);
+		margin: 0.5rem;
+		overflow: hidden;
+		border-radius: 0.5rem;
+		background: var(--sapBackgroundColor);
+		box-shadow: var(--sapContent_Shadow0);
+	}
+}
+/* The choice between two views belongs to the title: the white of the bar goes on under it, from edge to edge. */
+[data-look="fiori"] .csStrip::part(header) {
+	background: var(--sapObjectHeader_Background);
+	box-shadow: 0 0 0 100vmax var(--sapObjectHeader_Background);
+	clip-path: inset(-1.5rem -100vmax -0.75rem);
+}
 
 /* The side navigation of sap.tnt in Horizon, cozy: 40px entries 4px apart, bold, on a panel of its own. */
 :root[data-look="fiori"] {

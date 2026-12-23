@@ -10,7 +10,7 @@ import type Settings from './Settings.controller';
 import Beat from '../model/Beat';
 import { statusText, variant } from '../model/show';
 
-const NAV: Record<string, string> = {odataService: 'odataServices', inaQuery: 'inaQueries', agent: 'agents', skill: 'skills', workflow: 'workflows', run: 'runs', workflowRun: 'runs', workflowRuns: 'runs'};
+const NAV: Record<string, string> = {dataSource: 'dataCatalog', odataService: 'odataServices', inaQuery: 'inaQueries', agent: 'agents', skill: 'skills', workflow: 'workflows', run: 'runs', workflowRun: 'runs', workflowRuns: 'runs'};
 
 /** @namespace agent.console.controller */
 export default class App extends Controller {
@@ -118,6 +118,7 @@ export default class App extends Controller {
   onMenu(event: Event): void {
     const source = event.getSource() as any, value = String(source.getValue());
     if (value === 'settings') void this.openSettings();
+    else if (value === 'tour') { const app = this.component().app(); app.setProperty('/navOpen', false); app.setProperty('/tour/open', true); }
     else if (value.startsWith('open:')) window.open(value.slice(5), '_blank', 'noopener');
   }
   onLook(event: Event): void { this.component().setLook((event.getSource() as any).getValue() as Look); }

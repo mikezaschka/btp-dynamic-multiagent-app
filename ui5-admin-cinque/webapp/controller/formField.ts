@@ -10,8 +10,6 @@ import Switch from '@cinque/ui/dist/Switch';
 import Select from '@cinque/ui/dist/Select';
 import MultiSelect from '@cinque/ui/dist/MultiSelect';
 import SelectOption from '@cinque/ui/dist/SelectOption';
-import Stack from '@cinque/ui/dist/Stack';
-import Text from '@cinque/ui/dist/Text';
 import type { Field as FieldData } from '../model/form';
 
 /** The control of one described field, bound to its place in the unnamed model. */
@@ -20,10 +18,7 @@ export function formField(id: string, context: Context, changed: () => void): Co
   const enabled = '{= ${enabled} !== false }';
   const visible = '{= ${visible} !== false }';
   if (f.type === 'switch') {
-    return new (Stack as any)(id, {gap: '1', visible, content: [
-      new (Switch as any)({text: '{label}', checked: '{value}', enabled, change: changed}),
-      new (Text as any)({variant: 'caption', text: '{hint}', visible: '{= !!${hint} }'}).addStyleClass('csSwitchHint')
-    ]});
+    return new (Switch as any)(id, {visible, text: '{label}', description: '{hint}', checked: '{value}', enabled, change: changed});
   }
   const common = {value: '{value}', enabled, required: !!f.required, change: changed};
   const typed = {...common, input: changed, placeholder: '{placeholder}'};
@@ -36,7 +31,6 @@ export function formField(id: string, context: Context, changed: () => void): Co
     f.type === 'select' ? new (Select as any)({...common, content: options}) :
     f.type === 'multi' ? new (MultiSelect as any)({...common, placeholder: '{placeholder}', content: options}) :
     new (Input as any)(typed);
-  control.addStyleClass('csFull');
   if (f.type === 'code') control.addStyleClass('csCode');
   return new (Field as any)(id, {visible, label: '{label}', description: '{hint}', error: '{error}', required: !!f.required, content: [control]});
 }

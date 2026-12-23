@@ -1,10 +1,10 @@
 <core:FragmentDefinition xmlns:core="sap.ui.core" xmlns:cq="@cinque/ui/dist">
 	<cq:Field label="Destination" required="true" error="{/errors/destination}" description="{= ${/dest/notice} || ${/dest/hint} || 'It says which SAP system is called, and how the application signs in there.' }">
-		<cq:Input id="destination" value="{/form/destination}" required="true" input=".onEdit" class="csFull">
+		<cq:Input id="destination" value="{/form/destination}" required="true" input=".onEdit">
 			<cq:end>
 				<cq:Popover id="destinations" heading="Destinations" placement="bottom-end" open="{/dest/open}" visible="{= ${/dest/choices}.length > 0 }">
 					<cq:trigger><cq:Button variant="ghost" size="icon-xs" accessibleName="Choose a destination"><cq:Icon name="chevron-down" /></cq:Button></cq:trigger>
-					<cq:Command borderless="true" placeholder="Search" accessibleName="Destinations" emptyText="No destination matches. Any name can be typed in the field." select=".onDestinations" class="csPicker" content="{path: '/dest/choices', key: 'name', templateShareable: false}">
+					<cq:Command borderless="true" placeholder="Search" accessibleName="Destinations" emptyText="No destination matches. Any name can be typed in the field." select=".onDestinations" content="{path: '/dest/choices', key: 'name', templateShareable: false}" width="20rem">
 						<cq:CommandItem value="{name}" text="{name}" description="{info}" />
 					</cq:Command>
 				</cq:Popover>

@@ -36,34 +36,31 @@ touch sizes: entries and controls of 44 px.
 `webapp/theme` knows nothing of the console: another UI5 application with Cinque
 takes the folder, links `evergreen.css` and `looks.css`, and calls `applyLook`.
 Colours are changed in `evergreen.theme.json`; `npm run theme` writes the
-stylesheet and measures the contrast of every pair. The rules `[data-look="fiori"]`
-at the end of `css/console.css` are the page frame of this application.
+stylesheet and measures the contrast of every pair. `css/console.css` holds the frame of the window and the tokens this application sets;
+pages, lists, forms and tables have no rules of their own. Set a token there before you write a rule.
 
 ## What it covers
 
 | Page | What you do there |
 |---|---|
+| Home | what waits for a person, runs of the last 7 days, cost of the month, what needs attention, the latest runs, and the first steps on a new system. The tour starts here and in the user menu |
 | Agents | the list, grouped by enabled and disabled, with search and filter; the agent that is open stands beside it, or takes the full width. In a narrow window one after the other |
 | Agent | an overview to read, with recent runs and sign-ins, and the configuration on one page in sections: basics, instructions (also large), tools (MCP servers and every built-in), skills and peers, access, automation (run endpoint, invoke API), deep work. Save and Discard come with the first change; run, duplicate, delete |
 | Skills | create, edit, delete |
 | Workflows | built as a picture: steps on the main line, for each item, in branches and after them, all step kinds, undo, limits, run now; a run is shown on the same picture |
 | Runs | runs of agents and workflows, their report, tokens and cost, decisions of approval and input steps, taken at the step that waits |
-| Data sources | Overview: state, a test call and the search agents use. Data catalogue is an empty page for now |
+| Data sources | Overview: state, a test call and the search agents use |
+| Data catalogue | list and detail: what agents are told about a source and its contents, hints, links to other sources, trying a question, reading again. It opens with the map of all sources, where links are drawn from block to block, changed, removed and taken back; where a source stands is kept in the browser |
 | OData services | list and detail: connection, entity sets with their fields, operations, import from `$metadata`, who uses it, test call, duplicate, delete. A save that lets agents write, or read more, names what it opens and asks |
 | Analytical queries | list and detail: connection, reading measures, dimensions and variables from SAP, who uses it, test call, duplicate, delete |
 | Settings | A dialog over the page, opened from the user menu or by `#/settings?tab=…`. Every change is saved at once, a text when its field is left: model, appearance, orchestrator, reload, providers, prices and billed cost, source search, import and export |
 
-Left to the SAPUI5 administration:
-
-- creating one OData service from a configuration file (Settings imports bundles)
-- hints, links and the graph of the data catalogue
-- deploying an embedding model
-- the credential list across all agents (an agent's overview shows its own)
+Left to the SAPUI5 administration: the 3D view of the catalogue graph. It shows the same data as the map.
 
 ## Shared code
 
 `webapp/shared/` is a copy of the rules and the API client of
-`ui5-admin/webapp` (29 files), so both administrations check the same things.
+`ui5-admin/webapp` (33 files), so both administrations check the same things.
 Do not edit it: change the original, then `npm run sync`. The build fails when
 the two differ.
 

@@ -1,9 +1,9 @@
 <mvc:View controllerName="agent.console.controller.InaQuery" xmlns:mvc="sap.ui.core.mvc" xmlns:core="sap.ui.core" xmlns:cq="@cinque/ui/dist" displayBlock="true">
-	<cq:Page id="page" embedded="true" stickyHeader="true" class="csAgent">
+	<cq:Page id="page" embedded="true" stickyHeader="true">
 		<cq:media><cq:Button id="back" variant="ghost" size="icon" accessibleName="Back to analytical queries" visible="{= !${app>/desk/wide} }" click=".onBack"><cq:Icon name="arrow-left" /></cq:Button></cq:media>
 		<cq:title>
 			<cq:Stack direction="row" gap="3" alignItems="center">
-				<cq:Heading level="2" size="3" lines="1" text="{= ${/fresh} ? 'New query' : ${/title} }" class="csTitle" />
+				<cq:Heading level="2" size="3" lines="1" text="{= ${/fresh} ? 'New query' : ${/title} }" />
 				<cq:Status variant="{= ${/stored/enabled} ? 'positive' : 'neutral' }" text="{= ${/stored/enabled} ? 'Enabled' : 'Disabled' }" visible="{= !!${/id} &amp;&amp; ${app>/desk/wide} }" />
 			</cq:Stack>
 		</cq:title>
@@ -18,30 +18,30 @@
 			<cq:Button id="full" variant="ghost" size="icon" accessibleName="{= ${app>/desk/full} ? 'Show the list' : 'Use the full width' }" visible="{app>/desk/wide}" click=".onFull"><cq:Icon name="{= ${app>/desk/full} ? 'arrows-minimize' : 'arrows-maximize' }" /></cq:Button>
 			<cq:Button id="close" variant="ghost" size="icon" accessibleName="Close" visible="{app>/desk/wide}" click=".onBack"><cq:Icon name="x" /></cq:Button>
 		</cq:actions>
-		<cq:Alert id="loadError" variant="destructive" icon="alert-circle" dismissible="true" visible="{= !!${/error} &amp;&amp; !(${/fresh} || ${app>/dirty}) }" close=".onDismissError" class="csAgentNote csPre" text="{/error}" />
-		<cq:Alert variant="default" icon="info-circle" text="{/notice}" visible="{= !!${/notice} }" class="csAgentNote" />
-		<cq:Alert id="testResult" variant="{= ${/test/variant} || 'default' }" text="{/test/text}" dismissible="true" close=".onDismissTest" visible="{= !!${/test} }" class="csAgentNote csPre" />
-		<cq:Alert id="stale" variant="critical" icon="alert-circle" visible="{= !!${/stale} }" class="csAgentNote" text="{= ${/stale} === 'changed' ? 'Somebody else saved it while it was open here. Nothing of yours was saved. Reload to see it as it is now; what you typed is lost then.' : 'It was deleted in the meantime. You can save what is on this page as a new query.' }">
+		<cq:Alert id="loadError" variant="destructive" icon="alert-circle" dismissible="true" visible="{= !!${/error} &amp;&amp; !(${/fresh} || ${app>/dirty}) }" close=".onDismissError" text="{/error}" wrap="lines" />
+		<cq:Alert variant="default" icon="info-circle" text="{/notice}" visible="{= !!${/notice} }" />
+		<cq:Alert id="testResult" variant="{= ${/test/variant} || 'default' }" text="{/test/text}" dismissible="true" close=".onDismissTest" visible="{= !!${/test} }" wrap="lines" />
+		<cq:Alert id="stale" variant="critical" icon="alert-circle" visible="{= !!${/stale} }" text="{= ${/stale} === 'changed' ? 'Somebody else saved it while it was open here. Nothing of yours was saved. Reload to see it as it is now; what you typed is lost then.' : 'It was deleted in the meantime. You can save what is on this page as a new query.' }">
 			<cq:action>
 				<cq:Button size="sm" variant="outline" text="Reload" visible="{= ${/stale} === 'changed' }" click=".onReload" />
 				<cq:Button size="sm" variant="outline" text="Save as new" visible="{= ${/stale} === 'deleted' }" click=".onSaveAsNew" />
 			</cq:action>
 		</cq:Alert>
-		<cq:Skeleton class="csSkeleton csAgentNote" visible="{/loading}" />
-		<cq:Stack gap="4" visible="{= !${/loading} &amp;&amp; ${/ready} }" class="csCards">
+		<cq:Skeleton visible="{/loading}" height="12rem" />
+		<cq:Stack gap="4" visible="{= !${/loading} &amp;&amp; ${/ready} }">
 			<cq:Card id="part-basics" heading="Basics" headingLevel="3" description="What an agent reads to decide whether this is the right source.">
 				<cq:Stack gap="4">
 					<cq:Switch id="enabled" text="Enabled" checked="{/form/enabled}" change=".onEdit" />
-					<cq:Field label="Title" required="true" error="{/errors/title}"><cq:Input id="title" value="{/form/title}" required="true" input=".onEdit" class="csFull" /></cq:Field>
-					<cq:Field label="Name" required="true" error="{/errors/name}" description="{= ${/fresh} ? 'Lower-case letters, digits and hyphens. Agents call it by this name, so it cannot be changed later.' : 'Agents call it by this name. It cannot be changed; duplicate it to give it another one.' }"><cq:Input id="name" value="{/form/name}" required="true" readonly="{= !${/fresh} }" input=".onEdit" class="csFull" /></cq:Field>
-					<cq:Field label="Use it for" required="true" error="{/errors/purpose}" description="One line, at most 200 characters: the questions it answers."><cq:Input id="purpose" value="{/form/purpose}" required="true" input=".onEdit" class="csFull" /></cq:Field>
-					<cq:Field label="Not for" error="{/errors/not_for}" description="What it looks right for but is not, and what to use instead."><cq:Input id="not_for" value="{/form/not_for}" input=".onEdit" class="csFull" /></cq:Field>
+					<cq:Field label="Title" required="true" error="{/errors/title}"><cq:Input id="title" value="{/form/title}" required="true" input=".onEdit" /></cq:Field>
+					<cq:Field label="Name" required="true" error="{/errors/name}" description="{= ${/fresh} ? 'Lower-case letters, digits and hyphens. Agents call it by this name, so it cannot be changed later.' : 'Agents call it by this name. It cannot be changed; duplicate it to give it another one.' }"><cq:Input id="name" value="{/form/name}" required="true" readonly="{= !${/fresh} }" input=".onEdit" /></cq:Field>
+					<cq:Field label="Use it for" required="true" error="{/errors/purpose}" description="One line, at most 200 characters: the questions it answers."><cq:Input id="purpose" value="{/form/purpose}" required="true" input=".onEdit" /></cq:Field>
+					<cq:Field label="Not for" error="{/errors/not_for}" description="What it looks right for but is not, and what to use instead."><cq:Input id="not_for" value="{/form/not_for}" input=".onEdit" /></cq:Field>
 				</cq:Stack>
 			</cq:Card>
 			<cq:Card id="part-connection" heading="Connection" headingLevel="3">
 				<cq:Stack gap="4">
-					<cq:Field label="Query in SAP" required="true" error="{/errors/query}" description="Its technical name, for example 0CCA_C11_Q0001. For a CDS view: 2C and the name of the view."><cq:Input id="query" value="{/form/query}" required="true" input=".onEdit" class="csFull" /></cq:Field>
-					<cq:Field label="Package" error="{/errors/package}" description="Usually empty."><cq:Input id="package" value="{/form/package}" input=".onEdit" class="csFull" /></cq:Field>
+					<cq:Field label="Query in SAP" required="true" error="{/errors/query}" description="Its technical name, for example 0CCA_C11_Q0001. For a CDS view: 2C and the name of the view."><cq:Input id="query" value="{/form/query}" required="true" input=".onEdit" /></cq:Field>
+					<cq:Field label="Package" error="{/errors/package}" description="Usually empty."><cq:Input id="package" value="{/form/package}" input=".onEdit" /></cq:Field>
 					<core:Fragment fragmentName="agent.console.fragment.Connection" type="XML" />
 				</cq:Stack>
 			</cq:Card>
@@ -51,7 +51,7 @@
 					<cq:Stack direction="row" gap="1" visible="{= !!${/readAt} }"><cq:Text variant="muted" text="Read from SAP" /><cq:RelativeTime datetime="{= ${/readAt} || '' }" /></cq:Stack>
 					<cq:Accordion multiple="true" content="{path: '/parts', key: 'name', templateShareable: false}" visible="{= ${/parts}.length > 0 }">
 						<cq:AccordionItem heading="{name} ({count})">
-							<cq:ItemGroup accessibleName="{name}" content="{path: 'rows', templateShareable: false}"><cq:Item size="sm" heading="{title}" description="{detail}" class="csFactItem" /></cq:ItemGroup>
+							<cq:ItemGroup accessibleName="{name}" content="{path: 'rows', templateShareable: false}"><cq:Item size="sm" heading="{title}" description="{detail}" lines="2" /></cq:ItemGroup>
 						</cq:AccordionItem>
 					</cq:Accordion>
 					<cq:Empty icon="chart-histogram" heading="Not described yet" text="Read it from SAP so that agents know what they can ask it." visible="{= ${/parts}.length === 0 }" />
@@ -61,14 +61,14 @@
 				<cq:Stack gap="3">
 					<cq:Alert variant="critical" text="{/userNote}" visible="{= !!${/userNote} }" />
 					<cq:ItemGroup compact="true" accessibleName="Used by" visible="{= ${/users}.length > 0 }" content="{path: '/users', key: 'agent_id', templateShareable: false}">
-						<cq:Item href="#/agents/{agent_id}" heading="{agent}" class="csEntry"><cq:media><cq:Status variant="{= ${enabled} ? 'positive' : 'neutral' }" accessibleName="{= ${enabled} ? 'Enabled' : 'Disabled' }" /></cq:media></cq:Item>
+						<cq:Item href="#/agents/{agent_id}" heading="{agent}" lines="1"><cq:media><cq:Status variant="{= ${enabled} ? 'positive' : 'neutral' }" accessibleName="{= ${enabled} ? 'Enabled' : 'Disabled' }" /></cq:media></cq:Item>
 					</cq:ItemGroup>
 				</cq:Stack>
 			</cq:Card>
 		</cq:Stack>
 		<cq:footer>
 			<cq:SaveBar id="saveBar" open="{= !!${/fresh} || !!${app>/dirty} }" saving="{/saving}" saveDisabled="{/loading}" text="{= ${/fresh} ? 'Not created yet' : '' }" saveText="{= ${/fresh} ? 'Create' : '' }" discardText="{= ${/fresh} ? 'Cancel' : '' }" save=".onSave" discard=".onDiscard">
-				<cq:Alert id="error" variant="destructive" icon="alert-circle" dismissible="true" visible="{= !!${/error} &amp;&amp; (${/fresh} || ${app>/dirty}) }" close=".onDismissError" text="{/error}" class="csPre" />
+				<cq:Alert id="error" variant="destructive" icon="alert-circle" dismissible="true" visible="{= !!${/error} &amp;&amp; (${/fresh} || ${app>/dirty}) }" close=".onDismissError" text="{/error}" wrap="lines" />
 			</cq:SaveBar>
 		</cq:footer>
 	</cq:Page>

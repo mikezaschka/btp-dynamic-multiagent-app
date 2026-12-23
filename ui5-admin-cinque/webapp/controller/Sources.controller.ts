@@ -1,5 +1,6 @@
 import type Event from 'sap/ui/base/Event';
 import Base from './Base';
+import { found } from '../model/found';
 
 /** @namespace agent.console.controller */
 export default class Sources extends Base {
@@ -26,11 +27,11 @@ export default class Sources extends Base {
     finally { put({testing: false}); }
   }
   async onSearch(): Promise<void> {
+    if (!String(this.get('/question')).trim() || this.get('/asking')) return;
     this.set('/asking', true);
     try {
-      const {candidates, mode} = await this.service().searchDataCatalog(String(this.get('/question')).trim());
-      this.set('/mode', candidates.length ? `Ranked by ${mode === 'vector' ? 'meaning' : 'words'}, best first.` : 'No source fits this question.');
-      this.set('/found', candidates.map(c => ({title: c.label || c.name, detail: [c.source_name, c.purpose, c.not_for && `Not for: ${c.not_for}`].filter(Boolean).join('. ')})));
+      const answer = await this.service().searchDataCatalog(String(this.get('/question')).trim());
+      this.set('/mode', found.said(answer)); this.set('/found', found.rows(answer));
     } catch (e) { this.report(e); } finally { this.set('/asking', false); }
   }
 }

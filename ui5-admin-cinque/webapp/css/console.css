@@ -1,16 +1,40 @@
 /*
- * The console: the frame and the parts of its pages. It has no colour of its
- * own: they are the tokens of the look (theme/looks.ts), so that a look
- * changes in one place. A rule here is in no cascade layer and goes before
- * the tokens of the library.
+ * The console has no layout of its own: pages, lists, forms and tables are
+ * those of Cinque, and what they look like is set here by its tokens. What
+ * differs from look to look is in theme/looks.css.
  */
 :root {
-	--cs-quiet: var(--cq-color-muted-foreground);
-	--cs-line: var(--cq-color-border);
-	--cs-ground: var(--cq-color-background);
-	--cs-pane: var(--cq-color-card);
-	--cs-negative: var(--cq-color-destructive);
+	--cq-line-height: 1.5;
+	/* A field is as wide as its place, a flow fills its page from edge to edge. */
+	--cq-field-width: 100%;
+	--cq-flow-border-width: 0px;
+	--cq-flow-radius: 0;
+	--cq-tabs-gap: 1.25rem;
+	--cq-form-group-heading-size: var(--cq-font-size-lg);
+	/* The headings of a list and of what is open beside it stand on one line. */
+	--cq-page-header-height: 3.5rem;
+	--cq-page-header-padding: 0.5rem;
+	--cq-page-padding: 2rem;
+	--cq-page-gap: 1rem;
+	--cq-page-heading-size: var(--cq-font-size-xl);
+	--cq-page-width: 76rem;
 }
+.csDesk {
+	--cq-page-width: 60rem;
+}
+.csList {
+	--cq-page-padding: 1.25rem;
+	--cq-page-width: 100%;
+}
+.csCode {
+	--cq-font-family: var(--cq-font-family-mono);
+}
+.csFlowPanel {
+	--cq-color-background: var(--cq-color-card);
+}
+
+/* ---------- The frame: as high as the window, and each part scrolls itself ---------- */
+
 html,
 body,
 #console,
@@ -21,639 +45,47 @@ body,
 }
 body {
 	overflow: hidden;
-	background: var(--cs-ground);
+	background: var(--cq-color-background);
 }
-.csApp {
-	--cq-line-height: 1.5;
-	height: 100dvh;
-	width: 100%;
-	overflow: hidden;
-	color: var(--cq-color-foreground);
-	background: var(--cs-ground);
-}
-.csApp,
-.csApp * {
-	box-sizing: border-box;
-}
-
-/* ---------- The frame ---------- */
-
 .csColumn {
 	/* Under the header of the narrow frame. */
 	height: calc(100dvh - var(--cq-sticky-top, 0px));
 }
-.csApp cq-app-header {
-	--cq-color-background: var(--cs-ground);
+.csPages {
+	flex: 1;
+	min-height: 0;
+}
+.csPages,
+.csDesk,
+.csPane {
+	overflow: auto;
 }
 .csBrand {
 	padding: 0.25rem 0.625rem;
 }
 .csBellList {
-	width: 16rem;
-	max-width: 100%;
 	max-height: 24rem;
 }
-.csNotice {
-	flex: none;
-	margin: 1rem 2rem 0;
-}
-.csPages {
-	flex: 1;
-	min-height: 0;
-	overflow: auto;
-}
-.csPage {
-	width: 100%;
-	max-width: 76rem;
-	margin: 0 auto;
-	padding: 1rem 2rem 4rem;
-}
 
-/* ---------- The parts of a page ---------- */
-
-.csPage cq-tab {
-	padding-top: 1.25rem;
-}
-.csPage > cq-table,
-.csPage cq-item[variant="outline"] {
-	background: var(--cs-pane);
-}
-.csPage > cq-table {
-	border: 1px solid var(--cs-line);
-	border-radius: var(--cq-radius-container);
-}
-
-.csGrow {
-	flex: 1;
-	min-width: 0;
-}
-.csStart {
-	align-self: flex-start;
-}
-.csFull {
-	width: 100%;
-}
-.csShort {
-	width: 8rem;
-}
-.csHead {
-	min-height: 3.5rem;
-}
-.csSticky {
-	position: sticky;
-	top: 0;
-	z-index: 5;
-	background: var(--cs-ground);
-}
-.csSearch {
-	width: 20rem;
-	max-width: 100%;
-}
-.csSkeleton {
-	height: 12rem;
-	width: 100%;
-}
-.csForm {
-	max-width: 46rem;
-}
-.csCode {
-	--cq-font-body: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-	font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-}
-.csSwitchHint {
-	padding-inline-start: 2.75rem;
-	color: var(--cs-quiet);
-}
-.csPre {
-	white-space: pre-line;
-	overflow-wrap: anywhere;
-}
-/* What a model wrote or a system answered: its lines are kept. */
-.csPlain {
-	white-space: pre-wrap;
-	overflow-wrap: anywhere;
-}
+/* What a model wrote or a system answered: in a box of its own, however long it is. */
 .csQuoted {
 	max-height: 20rem;
 	overflow: auto;
 	padding: 1rem;
-	border: 1px solid var(--cs-line);
+	border: 1px solid var(--cq-color-border);
 	border-radius: var(--cq-radius);
-	background: var(--cs-ground);
-}
-.csNegative {
-	color: var(--cs-negative);
-}
-.csName {
-	font-weight: 600;
-}
-.csNameCell {
-	min-width: 12rem;
-}
-.csRowEnd {
-	width: 3rem;
-	text-align: end;
-}
-.csChecks {
-	display: grid;
-	grid-template-columns: repeat(auto-fill, minmax(18rem, 1fr));
-	gap: 1rem 2rem;
-}
-.csCheckHint {
-	padding-inline-start: 1.625rem;
-}
-.csStepRun + .csStepRun {
-	padding-top: 1rem;
-	border-top: 1px solid var(--cs-line);
-}
-.csDialog {
-	--cq-dialog-width: 40rem;
-}
-
-cq-table-cell > cq-text {
-	display: block;
-}
-.csPrice cq-field {
-	max-width: 100%;
-}
-.csPrice cq-field:not(.csGrow) {
-	width: 8rem;
-}
-.csPriceEnd {
-	margin-top: 1.625rem;
-}
-.csPrice .csGrow {
-	flex: 1 1 14rem;
-}
-
-/* ---------- A list and what is open beside it ---------- */
-
-.csList {
-	padding: 0 0.75rem 2rem;
-}
-.csListHead {
-	position: sticky;
-	top: 0;
-	z-index: 5;
-	margin: 0 -0.75rem;
-	/* Its title is level with the one of the agent. */
-	padding: 0.625rem 1.25rem 0.75rem;
-	background: var(--cs-ground);
-}
-.csListFilter {
-	flex: none;
-	width: 8.5rem;
-}
-.csListGroup {
-	padding: 0 0.75rem;
-}
-.csEntry::part(heading),
-.csEntry::part(description) {
-	overflow: hidden;
-	text-overflow: ellipsis;
-	white-space: nowrap;
-}
-.csEntryMark {
-	color: var(--cs-quiet);
-}
-.csNone {
-	margin: auto;
-}
-/* It scrolls itself, and what is in it can ask for its size. */
-.csDesk {
-	overflow: auto;
-	container-type: size;
-}
-.csTitle {
-	min-width: 0;
-}
-/* The page of an agent: the header stays, the tabs go, and the sections stay under the header. */
-.csAgent {
-	min-height: 100%;
-	--cq-color-background: var(--cs-ground);
-}
-.csAgent::part(header) {
-	flex-wrap: nowrap;
-	height: 3.5rem;
-	padding: 0 1.25rem 0 2rem;
-}
-.csAgent::part(body) {
-	gap: 0;
-	padding: 0;
-}
-.csAgent::part(footer) {
-	padding: 0.75rem 2rem;
-}
-.csAgentNote {
-	width: auto;
-	margin: 1.25rem 2rem 0;
-}
-.csAgentTabs::part(header) {
-	box-sizing: border-box;
-	padding: 1.25rem 2rem 0;
+	background: var(--cq-color-background);
 }
 /* A new agent has nothing to read yet: one tab is none. */
-.csAgentTabs:not(:has(> cq-tab[value="overview"]))::part(header) {
+.csStrip:not(:has(> cq-tab[value="overview"]))::part(header) {
 	display: none;
 }
-.csAgentTabs > cq-tab {
-	padding: 0;
-}
-.csAgentTabs > cq-tab > .csForm {
-	padding: 1.25rem 2rem 2rem;
-	max-width: 60rem;
-}
-.csSections {
-	padding: 0.5rem 1.25rem 0;
-}
-.csCards {
-	box-sizing: border-box;
-	width: 100%;
-	max-width: 60rem;
-	margin: 0 auto;
-	padding: 1.5rem 2rem 3rem;
-}
-/* A long text scrolls in its box, so that the sections after it stay near. */
-.csInstructions {
-	height: 24rem;
-}
-/* The text is what a skill is: it takes the room the page has. */
-.csInstructions.csSkillText {
-	height: max(20rem, 100cqh - 30rem);
-}
-.csLead {
-	padding-bottom: 1rem;
-}
-.csFact {
-	padding: 0.875rem 0;
-	border-top: 1px solid var(--cs-line);
-}
-.csFactName {
-	flex: none;
-	width: 8rem;
-}
-.csFactItem {
-	--cq-item-align: start;
-}
-.csFactItem::part(base) {
-	margin-inline: 0;
-	padding: 0;
-}
-.csFactItem::part(description) {
-	display: -webkit-box;
-	overflow: hidden;
-	-webkit-box-orient: vertical;
-	-webkit-line-clamp: 2;
-}
-.csFactItem + .csFactItem {
-	margin-top: 0.5rem;
-}
-/* As high as the line it stands beside. */
-.csPart {
-	margin-block: -0.375rem;
-}
-/* The facts stand under their names. */
-@container (max-width: 34rem) {
-	.csFact {
-		flex-wrap: wrap;
-		row-gap: 0.375rem;
-	}
-	.csFactName {
-		flex: 1;
-	}
-	.csFact > .csGrow {
-		order: 3;
-		flex: 1 0 100%;
-	}
-}
-:root:not([data-look="fiori"]) .csEntry {
-	--cq-item-selected-background: color-mix(in oklab, var(--cq-color-primary) 12%, var(--cs-ground));
-}
-
-/* ---------- A workflow: the picture, and beside it what is chosen ---------- */
-.csFlowPage {
-	display: flex;
-	flex-direction: column;
-	height: 100%;
-	min-height: 0;
-}
-.csFlowPage::part(body) {
-	flex: 1;
-	min-height: 0;
-	overflow: auto;
-}
-.csFlowRow {
-	flex: 1;
-	flex-wrap: nowrap;
-	align-items: stretch;
-	min-height: 0;
-}
-.csFlow {
-	flex: 1;
-	min-width: 0;
-	height: auto;
-	border: 0;
-	border-radius: 0;
-}
-.csFlowPanel {
-	--cq-color-background: var(--cs-pane);
-}
-.csPanelError {
-	margin-bottom: 1.25rem;
-}
-.csAddress {
-	overflow-wrap: anywhere;
-}
-.csPicker {
-	width: 20rem;
-	max-width: 100%;
-}
-/* ---------- A data source: entity sets, their fields, and what SAP offers ---------- */
-.csWideDialog {
-	--cq-dialog-width: 56rem;
-}
-.csFootStart {
-	margin-inline-end: auto;
-	align-self: center;
-}
-.csShortSelect {
-	width: 11rem;
-}
-.csEntityTab {
-	padding-top: 1rem;
-}
-.csFieldRow {
-	padding: 0.75rem 0;
-	border-top: 1px solid var(--cs-line);
-}
-.csFieldRow:first-child {
-	border-top: 0;
-}
-.csFieldName {
-	flex: 1 1 14rem;
-	min-width: 0;
-	overflow-wrap: anywhere;
-}
-.csFieldMore {
-	padding: 0.25rem 0 0.75rem;
-}
-.csIndent {
-	flex: none;
-	width: 1rem;
-}
-.csNoted {
-	padding-top: 0.25rem;
-}
-
-/* ---------- The settings: a dialog with sections ---------- */
-
-.csSettings::part(header) {
-	padding-block: 0.375rem;
-	border-bottom: 1px solid var(--cs-line);
-}
-.csSettings::part(body) {
-	margin: 0;
-	padding: 0;
-	overflow: hidden;
-}
-.csSettings > * {
-	flex: 1;
-	min-height: 0;
-}
-.csSet {
-	height: 100%;
-	flex-wrap: nowrap;
-}
-/* The colours of the dialog, not those of the panel at the side of the window. */
+/* The sections of the settings have the colours of the dialog, not those of the panel at the side of the window. */
 .csSetNav {
 	--cq-sidebar-width: 15rem;
 	--cq-color-sidebar: color-mix(in oklab, var(--cq-color-muted) 45%, var(--cq-color-popover));
 	--cq-color-sidebar-foreground: var(--cq-color-popover-foreground);
 	--cq-color-sidebar-accent: color-mix(in oklab, var(--cq-color-popover-foreground) 10%, transparent);
 	--cq-color-sidebar-accent-foreground: var(--cq-color-popover-foreground);
-	--cq-color-sidebar-border: var(--cs-line);
-}
-.csSetNav > cq-sidebar-group + cq-sidebar-group {
-	padding-top: 0.75rem;
-	border-top: 1px solid var(--cs-line);
-}
-.csSetNone {
-	padding: 0.5rem 1rem;
-}
-.csSetPick {
-	display: none;
-}
-.csSetMain {
-	flex: 1;
-	flex-wrap: nowrap;
-	min-width: 0;
-	min-height: 0;
-}
-.csSetError {
-	flex: none;
-	margin: 1rem 2rem 0;
-}
-.csProviders {
-	margin-top: 1rem;
-}
-.csSetPane {
-	flex: 1;
-	flex-wrap: nowrap;
-	min-height: 0;
-	padding: 0.5rem 2rem 2rem;
-	overflow: auto;
-}
-.csSetHead {
-	padding: 1.25rem 0 0.75rem;
-}
-* + .csSetHead {
-	padding-top: 2.5rem;
-}
-/* A setting: what it is, and at the end of the line how it is. */
-.csRow {
-	min-height: 3.75rem;
-	padding: 0.75rem 0;
-	border-bottom: 1px solid var(--cs-line);
-}
-.csRow:last-child,
-.csProviders .csRow:nth-last-child(1 of .csRow),
-.csRow:has(+ .csSetHead) {
-	border-bottom: 0;
-}
-.csControl {
-	flex: none;
-	width: 18rem;
-	max-width: 100%;
-}
-.csSetInfo {
-	padding-top: 1.25rem;
-}
-.csSetSave {
-	align-self: flex-start;
-	margin-top: 1rem;
-}
-.csSetRows {
-	padding: 1rem 0;
-}
-.csSetLine {
-	padding-bottom: 1rem;
-}
-
-/* ---------- Less room ---------- */
-
-@media (max-width: 75rem) {
-	.csWidest {
-		display: none;
-	}
-}
-@media (max-width: 52rem) {
-	/* A wide control stands under its name. */
-	.csRow:has(> .csControl) {
-		flex-direction: column;
-		align-items: stretch;
-		gap: 0.5rem;
-	}
-	.csRow > .csControl {
-		width: 100%;
-	}
-	.csRow:has(> .csControl) > .csGrow {
-		flex: none;
-	}
-	.csWide {
-		display: none;
-	}
-	.csPage {
-		padding: 0 1rem 3rem;
-	}
-	.csNotice {
-		margin: 0 1rem 1rem;
-	}
-	.csNameCell {
-		min-width: 0;
-	}
-	.csChecks {
-		grid-template-columns: 1fr;
-	}
-	.csTools > *,
-	.csSearch {
-		width: 100%;
-	}
-}
-
-/* The account takes the room beside the bell. */
-.csUser {
-	flex: 1;
-}
-
-/* ---------- What a look changes in the frame ---------- */
-
-/* The page of a Fiori application: a white bar with the title over the grey page, as wide as the window. */
-[data-look="fiori"] :is(body, .csApp) {
-	background: var(--sapShell_Background);
-}
-/* A panel of its own beside the navigation, as the page of a sap.tnt.ToolPage. */
-[data-look="fiori"] .csColumn {
-	height: calc(100dvh - 1rem - var(--cq-sticky-top, 0px));
-	margin: 0.5rem;
-	overflow: hidden;
-	border-radius: 0.5rem;
-	background: var(--sapBackgroundColor);
-	box-shadow: var(--sapContent_Shadow0);
-}
-[data-look="fiori"] .csPage {
-	max-width: none;
-}
-/* The tabs lie directly under the title, over the whole width. */
-[data-look="fiori"] .csHead:has(~ cq-tabs) {
-	border-bottom: 0;
-}
-[data-look="fiori"] .csHead ~ cq-tabs {
-	margin: -1.25rem -2rem 0;
-}
-[data-look="fiori"] .csHead ~ cq-tabs::part(list) {
-	padding-inline: 1.25rem;
-}
-[data-look="fiori"] .csHead ~ cq-tabs > cq-tab {
-	padding-inline: 2rem;
-}
-[data-look="fiori"] .csHead {
-	margin: -1rem -2rem 0;
-	padding: 0 2rem;
-	background: var(--sapObjectHeader_Background);
-	border-bottom: 1px solid var(--sapGroup_TitleBorderColor);
-}
-[data-look="fiori"] .csSticky {
-	top: 0;
-}
-[data-look="fiori"] .csAgent {
-	--cq-color-background: var(--sapObjectHeader_Background);
-}
-[data-look="fiori"] .csSections {
-	background: var(--sapObjectHeader_Background);
-}
-/* Header, choice and sections are one white area, without the page between them. */
-[data-look="fiori"] .csAgentTabs {
-	gap: 0;
-}
-[data-look="fiori"] .csAgentTabs::part(header) {
-	background: var(--sapObjectHeader_Background);
-	padding-block: 0.75rem;
-}
-[data-look="fiori"] .csAgent::part(body) {
-	--cq-color-background: var(--sapBackgroundColor);
-	background: var(--sapBackgroundColor);
-}
-[data-look="fiori"] .csListHead {
-	background: var(--sapBackgroundColor);
-}
-@media (max-width: 52rem) {
-	.csAgent::part(header) {
-		gap: 0.5rem;
-		padding: 0 1rem 0 0.5rem;
-	}
-	.csAgent::part(footer),
-	.csAgentTabs::part(header),
-	.csAgentTabs > cq-tab > .csForm,
-	.csCards {
-		padding-inline: 1rem;
-	}
-	.csSections {
-		padding-inline: 0.25rem;
-	}
-	.csAgentNote {
-		margin-inline: 1rem;
-	}
-	[data-look="fiori"] .csHead {
-		margin: 0 -1rem;
-		padding: 0 1rem;
-	}
-	[data-look="fiori"] .csColumn {
-		height: calc(100dvh - var(--cq-sticky-top, 0px));
-		margin: 0;
-		border-radius: 0;
-	}
-	[data-look="fiori"] .csHead ~ cq-tabs {
-		margin-inline: -1rem;
-	}
-	[data-look="fiori"] .csHead ~ cq-tabs::part(list) {
-		padding-inline: 0.25rem;
-	}
-	[data-look="fiori"] .csHead ~ cq-tabs > cq-tab {
-		padding-inline: 1rem;
-	}
-}
-
-@media (max-width: 599px) {
-	.csSetNav {
-		display: none;
-	}
-	.csSetPick {
-		display: inline-flex;
-		flex: none;
-		width: 100%;
-		margin-top: 0.5rem;
-	}
-	.csSetPane {
-		padding: 0.5rem 1.5rem 2rem;
-	}
+	--cq-color-sidebar-border: var(--cq-color-border);
 }

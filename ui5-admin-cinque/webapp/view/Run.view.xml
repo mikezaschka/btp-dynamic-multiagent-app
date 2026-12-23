@@ -1,12 +1,12 @@
 <mvc:View controllerName="agent.console.controller.Run" xmlns:mvc="sap.ui.core.mvc" xmlns:cq="@cinque/ui/dist" displayBlock="true">
-	<cq:Stack gap="5" class="csPage">
-		<cq:Stack direction="row" gap="3" alignItems="center" class="csHead csSticky">
-			<cq:Button variant="ghost" size="icon" accessibleName="Back to runs" click=".onBack"><cq:Icon name="arrow-left" /></cq:Button>
-			<cq:Heading level="1" size="3" lines="1" text="{/title}" class="csGrow" />
+	<cq:Page id="page" embedded="true" stickyHeader="true">
+		<cq:title><cq:Heading level="1" size="3" lines="1" text="{/title}" /></cq:title>
+		<cq:media><cq:Button variant="ghost" size="icon" accessibleName="Back to runs" click=".onBack"><cq:Icon name="arrow-left" /></cq:Button></cq:media>
+		<cq:actions>
 			<cq:Button variant="outline" text="Agent" visible="{= !!${/agentId} }" click=".onAgent"><cq:start><cq:Icon name="robot" /></cq:start></cq:Button>
-		</cq:Stack>
+		</cq:actions>
 		<cq:Alert variant="destructive" icon="alert-circle" text="{/error}" dismissible="true" visible="{= !!${/error} }" close=".onDismissError" />
-		<cq:Skeleton class="csSkeleton" visible="{/loading}" />
+		<cq:Skeleton visible="{/loading}" height="12rem" />
 		<cq:Stack gap="6" visible="{= !${/loading} &amp;&amp; !!${/title} }">
 			<cq:Stack gap="3">
 				<cq:Status id="status" variant="{= ${/variant} || 'neutral' }" text="{/statusText}" />
@@ -29,12 +29,12 @@
 					<cq:Text variant="muted" text="{/dropped}" visible="{= !!${/dropped} }" />
 					<cq:Timeline id="events" content="{path: '/events', templateShareable: false}">
 						<cq:TimelineItem heading="{heading}" time="{time}" icon="{icon}" variant="{variant}">
-							<cq:Text variant="muted" text="{detail}" class="csPlain" visible="{= !!${detail} }" />
-							<cq:Text text="{output}" class="csPlain" visible="{= !!${output} }" />
+							<cq:Text variant="muted" text="{detail}" visible="{= !!${detail} }" wrap="preserve" />
+							<cq:Text text="{output}" visible="{= !!${output} }" wrap="preserve" />
 						</cq:TimelineItem>
 					</cq:Timeline>
 				</cq:Stack>
 			</cq:Card>
 		</cq:Stack>
-	</cq:Stack>
+	</cq:Page>
 </mvc:View>

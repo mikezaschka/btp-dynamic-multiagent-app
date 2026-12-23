@@ -1,30 +1,27 @@
 <mvc:View controllerName="agent.console.controller.Workflows" xmlns:mvc="sap.ui.core.mvc" xmlns:cq="@cinque/ui/dist" displayBlock="true">
-	<cq:Stack gap="5" class="csPage">
-		<cq:Stack direction="row" gap="3" alignItems="center" wrap="true" class="csHead">
-			<cq:Heading level="1" size="3" text="Workflows" class="csGrow" />
+	<cq:Page id="page" embedded="true" stickyHeader="true">
+		<cq:title><cq:Heading level="1" size="3" lines="1" text="Workflows" /></cq:title>
+		<cq:actions>
 			<cq:Button id="create" text="New workflow" click=".onCreate"><cq:start><cq:Icon name="plus" /></cq:start></cq:Button>
-		</cq:Stack>
+		</cq:actions>
 		<cq:Alert variant="destructive" icon="alert-circle" text="{/error}" dismissible="true" visible="{= !!${/error} }" close=".onDismissError" />
-		<cq:Skeleton class="csSkeleton" visible="{/loading}" />
-		<cq:Table visible="{= !${/loading} &amp;&amp; ${/rows}.length > 0 }">
+		<cq:Skeleton visible="{/loading}" height="12rem" />
+		<cq:Table variant="outline" visible="{= !${/loading} &amp;&amp; ${/rows}.length > 0 }">
 			<cq:TableHeader>
-				<cq:TableRow><cq:TableHead text="Workflow" /><cq:TableHead text="Last run" class="csWide" /><cq:TableHead text="Status" /><cq:TableHead text="" /></cq:TableRow>
+				<cq:TableRow><cq:TableHead text="Workflow" width="55%" /><cq:TableHead text="Last run" hideBelow="600" /><cq:TableHead text="Status" /><cq:TableHead text="" /></cq:TableRow>
 			</cq:TableHeader>
 			<cq:TableBody id="rows" content="{path: '/rows', key: 'id', templateShareable: false}">
 				<cq:TableRow>
-					<cq:TableCell wrap="true" class="csNameCell">
-						<cq:Link href="#/workflows/{id}" text="{name}" class="csName" />
-						<cq:Text variant="muted" lines="2" text="{description}" />
-					</cq:TableCell>
-					<cq:TableCell class="csWide">
+					<cq:TableCell wrap="true"><cq:Stack gap="0"><cq:Text weight="semibold"><cq:Link href="#/workflows/{id}" text="{name}" /></cq:Text><cq:Text variant="muted" lines="2" text="{description}" /></cq:Stack></cq:TableCell>
+					<cq:TableCell>
 						<cq:Stack gap="1" visible="{= !!${last} }">
 							<cq:Status variant="{last/variant}" text="{last/text}" />
 							<cq:Link href="#/workflow-runs/{last/id}" text="{last/when}" />
 						</cq:Stack>
-						<cq:Text variant="muted" text="None in the last 200" visible="{= !${last} }" />
+						<cq:Text variant="muted" text="Not run lately" visible="{= !${last} }" />
 					</cq:TableCell>
 					<cq:TableCell><cq:Status variant="{= ${enabled} ? 'positive' : 'neutral' }" text="{= ${enabled} ? 'Enabled' : 'Disabled' }" /></cq:TableCell>
-					<cq:TableCell class="csRowEnd">
+					<cq:TableCell justify="end">
 						<cq:Menu accessibleName="Actions for {name}" placement="bottom-end" select=".onRowMenu">
 							<cq:trigger><cq:Button variant="ghost" size="icon-sm" accessibleName="Actions for {name}"><cq:Icon name="dots" /></cq:Button></cq:trigger>
 							<cq:MenuItem value="run" icon="player-play" text="Run now" visible="{enabled}" />
@@ -36,5 +33,5 @@
 			</cq:TableBody>
 		</cq:Table>
 		<cq:Empty icon="sitemap" heading="No workflows yet" text="A workflow runs agents one after the other, with checks and people in between." visible="{= !${/loading} &amp;&amp; !${/error} &amp;&amp; ${/rows}.length === 0 }" />
-	</cq:Stack>
+	</cq:Page>
 </mvc:View>

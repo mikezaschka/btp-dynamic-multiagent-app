@@ -7,6 +7,8 @@ import type { ReloadOutcome } from '../shared/service/types';
 
 /** The address of an entry that is not created yet: no name can look like it. */
 export const NEW = '~new';
+/** In place of the entry a new one is copied from: it was read from a file. */
+export const FILE = '~file';
 
 export interface Form { name: string; title: string; destination: string; user_context: boolean; enabled: boolean }
 interface UsedBy { agent_id: number; agent: string; enabled: boolean; expose_api: boolean; api_slug: string | null; allow_write?: boolean }
@@ -52,7 +54,7 @@ export default abstract class SourcePage<R extends Stored, F extends Form> exten
   }
 
   protected read(id: string, from?: string): Promise<void> {
-    const fresh = id === NEW, source = fresh ? from : id;
+    const fresh = id === NEW, file = fresh && from === FILE, source = file ? undefined : fresh ? from : id, draft = file ? this.component().draft as F | undefined : undefined; this.component().draft = undefined;
     for (const [key, value] of Object.entries({fresh, ready: false, id: '', title: '', notice: '', stamp: null, stale: '', errors: {}, users: [], userNote: '', test: null})) this.set(`/${key}`, value);
     this.getView()!.getDomRef()?.scrollTo(0, 0);
     void this.readDestinations();
@@ -60,7 +62,8 @@ export default abstract class SourcePage<R extends Stored, F extends Form> exten
       const record = source ? await this.one(source) : undefined;
       if (!current()) return;
       if (!fresh) return this.show(record!);
-      const form = record ? {...this.formOf(record), name: ''} : this.empty();
+      const form = record ? {...this.formOf(record), name: ''} : draft || this.empty();
+      if (draft) this.set('/notice', 'Read from the file, not saved yet. Look at what it lets agents do, then create it.');
       if (record) this.set('/notice', `A copy of ${record.name}, not saved yet. Give it a name of its own; no agent uses it.`);
       this.fill(form); this.shown(); this.set('/ready', true);
     });

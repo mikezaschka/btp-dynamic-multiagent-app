@@ -1,15 +1,15 @@
 <core:FragmentDefinition xmlns:core="sap.ui.core" xmlns:cq="@cinque/ui/dist">
-	<cq:Dialog id="operationDialog" heading="{/operation/heading}" open="{/operation/open}" whenNarrow="fill" close=".operation.onClose" class="csDialog">
+	<cq:Dialog id="operationDialog" heading="{/operation/heading}" open="{/operation/open}" whenNarrow="fill" close=".operation.onClose" width="40rem">
 		<cq:Stack gap="5">
 			<cq:Alert variant="critical" text="{/operation/uncallable}" visible="{= !!${/operation/uncallable} }" />
 			<cq:Switch id="operationEnabled" text="Agents may call it" checked="{/operation/enabled}" change=".operation.onEdit" />
 			<cq:Checkbox id="operationChanges" text="Changes data" description="{/operation/why}" checked="{/operation/changes}" enabled="{/operation/free}" change=".operation.onChanges" />
-			<cq:Field label="Title" error="{/operation/errors/title}"><cq:Input id="operationTitle" value="{/operation/title}" input=".operation.onEdit" class="csFull" /></cq:Field>
-			<cq:Field label="Description for the agent" error="{/operation/errors/description}" description="What it does and when to call it."><cq:Textarea id="operationDescription" value="{/operation/description}" rows="3" input=".operation.onEdit" class="csFull" /></cq:Field>
+			<cq:Field label="Title" error="{/operation/errors/title}"><cq:Input id="operationTitle" value="{/operation/title}" input=".operation.onEdit" /></cq:Field>
+			<cq:Field label="Description for the agent" error="{/operation/errors/description}" description="What it does and when to call it."><cq:Textarea id="operationDescription" value="{/operation/description}" rows="3" input=".operation.onEdit" /></cq:Field>
 			<cq:DetailList columns="1" content="{path: '/operation/facts', key: 'label', templateShareable: false}"><cq:Detail label="{label}" value="{value}" /></cq:DetailList>
 		</cq:Stack>
 		<cq:footer>
-			<cq:Button id="removeOperation" variant="ghost" text="Remove" click=".operation.onRemove" class="csFootStart" />
+			<cq:Stack grow="true" direction="row" alignItems="center"><cq:Button id="removeOperation" variant="ghost" text="Remove" click=".operation.onRemove" /></cq:Stack>
 			<cq:Button variant="outline" text="Cancel" click=".operation.onClose" />
 			<cq:Button id="applyOperation" text="Apply" click=".operation.onApply" />
 		</cq:footer>

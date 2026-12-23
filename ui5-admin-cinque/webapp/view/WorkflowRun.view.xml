@@ -1,9 +1,9 @@
 <mvc:View controllerName="agent.console.controller.WorkflowRun" xmlns:mvc="sap.ui.core.mvc" xmlns:cq="@cinque/ui/dist" displayBlock="true" height="100%">
-	<cq:Page id="page" embedded="true" class="csAgent csFlowPage">
+	<cq:Page id="page" embedded="true" fill="true">
 		<cq:media><cq:Button variant="ghost" size="icon" accessibleName="Back to runs" click=".onBack"><cq:Icon name="arrow-left" /></cq:Button></cq:media>
 		<cq:title>
 			<cq:Stack direction="row" gap="3" alignItems="center">
-				<cq:Heading level="1" size="3" lines="1" text="{/title}" class="csTitle" />
+				<cq:Heading level="1" size="3" lines="1" text="{/title}" />
 				<cq:Status id="status" variant="{= ${/variant} || 'neutral' }" text="{/statusText}" visible="{= !!${/statusText} &amp;&amp; !${app>/narrow} }" />
 			</cq:Stack>
 		</cq:title>
@@ -15,15 +15,16 @@
 			<cq:Button id="details" variant="ghost" size="icon" accessibleName="About this run" tooltip="About this run" visible="{/ready}" click=".onDetails"><cq:Icon name="info-circle" /></cq:Button>
 			<cq:Button variant="ghost" size="icon" accessibleName="Edit the workflow" visible="{= !!${/workflowId} &amp;&amp; ${app>/narrow} }" click=".onWorkflow"><cq:Icon name="pencil" /></cq:Button>
 		</cq:actions>
-		<cq:Alert id="error" variant="destructive" icon="alert-circle" text="{/error}" dismissible="true" visible="{= !!${/error} }" close=".onDismissError" class="csAgentNote" />
-		<cq:Skeleton class="csSkeleton csAgentNote" visible="{/loading}" />
-		<cq:Alert id="changed" variant="default" icon="info-circle" text="The workflow was changed since. This is what ran then." visible="{= ${/ready} &amp;&amp; ${/changed} }" class="csAgentNote" />
-		<cq:Alert id="waits" variant="default" icon="user-check" heading="{/waits/0/title}" text="{/waits/0/where}" visible="{= ${/ready} &amp;&amp; ${/waits}.length > 0 &amp;&amp; !${/open} }" class="csAgentNote">
-			<cq:action><cq:Button size="sm" text="{= ${/waits/0/input} ? 'Answer' : 'Decide' }" click=".onFirstWait" /></cq:action>
-		</cq:Alert>
-		<cq:Stack direction="row" gap="0" class="csFlowRow" visible="{= ${/ready} &amp;&amp; !${/loading} }">
-			<cq:Flow id="flow" class="csFlow" layout="down" controls="true" autofit="true" minFitZoom="0.7" blockWidth="264" accessibleName="What the run did" selectionChange=".onSelect"
-				content="{path: '/nodes', key: 'key', templateShareable: false}" links="{path: '/links', key: 'key', templateShareable: false}" groups="{path: '/groups', key: 'key', templateShareable: false}">
+		<cq:toolbar>
+			<cq:Alert id="error" variant="destructive" icon="alert-circle" text="{/error}" dismissible="true" visible="{= !!${/error} }" close=".onDismissError" />
+			<cq:Alert id="changed" variant="default" icon="info-circle" text="The workflow was changed since. This is what ran then." visible="{= ${/ready} &amp;&amp; ${/changed} }" />
+			<cq:Alert id="waits" variant="default" icon="user-check" heading="{/waits/0/title}" text="{/waits/0/where}" visible="{= ${/ready} &amp;&amp; ${/waits}.length > 0 &amp;&amp; !${/open} }">
+				<cq:action><cq:Button size="sm" text="{= ${/waits/0/input} ? 'Answer' : 'Decide' }" click=".onFirstWait" /></cq:action>
+			</cq:Alert>
+		</cq:toolbar>
+		<cq:Stack padding="6" visible="{/loading}"><cq:Skeleton height="12rem" /></cq:Stack>
+		<cq:Stack direction="row" gap="0" visible="{= ${/ready} &amp;&amp; !${/loading} }" height="100%">
+			<cq:Flow id="flow" layout="down" controls="true" autofit="true" minFitZoom="0.7" blockWidth="264" accessibleName="What the run did" selectionChange=".onSelect" content="{path: '/nodes', key: 'key', templateShareable: false}" links="{path: '/links', key: 'key', templateShareable: false}" groups="{path: '/groups', key: 'key', templateShareable: false}" height="100%">
 				<cq:FlowNode key="{key}" group="{group}" heading="{heading}" description="{description}" icon="{icon}" fixed="true" noAdd="true" selected="{selected}" state="{state}" dimmed="{dimmed}" />
 				<cq:links><cq:FlowLink from="{from}" to="{to}" noAdd="true" state="{state}" dimmed="{dimmed}" /></cq:links>
 				<cq:groups><cq:FlowGroup key="{key}" group="{group}" heading="{heading}" description="{description}" variant="{variant}" noAdd="true" selected="{selected}" dimmed="{dimmed}" /></cq:groups>
@@ -56,20 +57,20 @@
 					</cq:Stack>
 				</cq:Stack>
 				<cq:Stack id="step" gap="5" visible="{= !!${/panel/key} }">
-					<cq:Field label="Item" visible="{= ${/panel/each} &amp;&amp; ${/items}.length > 1 }"><cq:Select id="item" value="{/item}" change=".onItemChange" class="csFull" content="{path: '/items', templateShareable: false}"><cq:SelectOption value="{id}" text="{title}" description="{statusText}" /></cq:Select></cq:Field>
+					<cq:Field label="Item" visible="{= ${/panel/each} &amp;&amp; ${/items}.length > 1 }"><cq:Select id="item" value="{/item}" change=".onItemChange" content="{path: '/items', templateShareable: false}"><cq:SelectOption value="{id}" text="{title}" description="{statusText}" /></cq:Select></cq:Field>
 					<cq:Text variant="muted" text="{/panel/none}" visible="{= !!${/panel/none} }" />
 					<cq:ItemGroup id="stepRuns" compact="true" accessibleName="This step for each item" visible="{= ${/panel/rows}.length > 0 }" content="{path: '/panel/rows', key: 'id', templateShareable: false}">
 						<cq:Item size="sm" interactive="true" heading="{title}" description="{meta}" press=".onItem"><cq:actions><cq:Status variant="{variant}" text="{statusText}" /></cq:actions></cq:Item>
 					</cq:ItemGroup>
 					<cq:Stack gap="1" visible="{= !!${/panel/statusText} }"><cq:Status id="stepStatus" variant="{= ${/panel/variant} || 'neutral' }" text="{/panel/statusText}" /><cq:Text variant="muted" text="{/panel/meta}" visible="{= !!${/panel/meta} }" /></cq:Stack>
-					<cq:Alert variant="destructive" icon="alert-circle" text="{/panel/error}" visible="{= !!${/panel/error} }" class="csPre" />
+					<cq:Alert variant="destructive" icon="alert-circle" text="{/panel/error}" visible="{= !!${/panel/error} }" wrap="lines" />
 					<!-- Written by a model or read from a system: text, never markup. -->
-					<cq:Text id="output" text="{/panel/output}" class="csPlain csQuoted" visible="{= !!${/panel/output} &amp;&amp; !${/approval/id} }" />
+					<cq:Text id="output" text="{/panel/output}" visible="{= !!${/panel/output} &amp;&amp; !${/approval/id} }" wrap="preserve" class="csQuoted" />
 					<cq:Stack id="approval" gap="4" visible="{= !!${/approval/id} }">
 						<cq:Text variant="muted" text="{/approval/decided}" visible="{= !!${/approval/decided} }" />
-						<cq:Text id="approvalText" text="{/approval/text}" class="csPlain csQuoted" />
-						<cq:Field label="Your answer" required="true" error="{/approval/answerError}" visible="{= !!${/approval/waiting} &amp;&amp; !!${/approval/input} }"><cq:Textarea id="answer" value="{/approval/answer}" rows="4" required="true" class="csFull" /></cq:Field>
-						<cq:Field label="Note" description="Optional. Kept with the decision." error="{/approval/noteError}" visible="{= !!${/approval/waiting} }"><cq:Textarea id="note" value="{/approval/note}" rows="2" class="csFull" /></cq:Field>
+						<cq:Text id="approvalText" text="{/approval/text}" wrap="preserve" class="csQuoted" />
+						<cq:Field label="Your answer" required="true" error="{/approval/answerError}" visible="{= !!${/approval/waiting} &amp;&amp; !!${/approval/input} }"><cq:Textarea id="answer" value="{/approval/answer}" rows="4" required="true" /></cq:Field>
+						<cq:Field label="Note" description="Optional. Kept with the decision." error="{/approval/noteError}" visible="{= !!${/approval/waiting} }"><cq:Textarea id="note" value="{/approval/note}" rows="2" /></cq:Field>
 						<cq:Detail label="Answer" value="{/approval/answer}" visible="{= !${/approval/waiting} &amp;&amp; !!${/approval/answer} }" />
 						<cq:Detail label="Note" value="{/approval/note}" visible="{= !${/approval/waiting} &amp;&amp; !!${/approval/note} }" />
 						<cq:Alert variant="destructive" icon="alert-circle" text="{/approval/error}" visible="{= !!${/approval/error} }" />

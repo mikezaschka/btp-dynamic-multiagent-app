@@ -44,6 +44,8 @@ export const query = (over: any = {}) => ({id: 1, name: 'plan-actual', title: 'P
 const offered = (name: string, fields: any[], over: any = {}) => ({name, path: name, entity_type: `COSTS.${name}`, label: name, keys: [{name: fields[0], type: 'Edm.String'}], keys_total: 1, fields: fields.map(f => ({name: f, type: 'Edm.String', label: f, declared: {filterable: true, creatable: false, updatable: false}})), fields_total: fields.length, navigations: [], navigations_total: 0, declared: {creatable: true, updatable: false, deletable: false}, status: 'new', new_fields: [], new_fields_total: 0, removed_fields: [], changed_keys: false, changed_types: [], truncated: false, ...over});
 export const preview = () => ({fetched_at: ago(0), entity_sets: [offered('Items', ['ItemId', 'Amount', 'Text'], {label: 'Cost items'})], operations: [{name: 'Close', qualified_name: '', kind: 'function_import', http_method: 'POST', bound_to: null, parameters: [], parameters_total: 0, label: 'Close a period', status: 'new', suggested: {changes_data: true, known: true, returns: null}, truncated: false}], skipped: [], removed_entity_sets: [], removed_operations: [], removed_complete: true, skipped_stored_entity_sets: [], summary: {}, truncated: false, totals: {entity_sets: 1, operations: 1, skipped: 0}, warnings: []});
 
+const node = (id: number, kind: string, name: string, over: any = {}) => ({id, kind, source_kind: 'odata', source_name: 'cost-centers', name, label: '', purpose: '', not_for: '', synonyms: [], examples: [], unit: null, readable: true, writable: false, is_key: false, type_name: null, parent_id: null, updated_at: ago(90), curated_at: null, ...over});
+
 export function data() {
   return {
     label: 'Ann Example',
@@ -65,6 +67,11 @@ export function data() {
     ina: [query(), query({id: 2, name: 'spend', title: 'Spend', query: '2CSPEND', definition: null, metadata_fetched_at: null, used_by: []})] as any[],
     destinations: {items: [{name: 'S4', description: 'Finance system', type: 'HTTP', proxy_type: 'Internet', authentication: 'BasicAuthentication', level: 'subaccount', user_propagating: false, usable: true, reason: null, notes: [], shadows_subaccount: false}, {name: 'S4_USER', description: '', type: 'HTTP', proxy_type: 'OnPremise', authentication: 'PrincipalPropagation', level: 'subaccount', user_propagating: true, usable: true, reason: null, notes: [], shadows_subaccount: false}], truncated: false, skipped: 0, warnings: []} as any,
     metadata: preview() as any,
+    catalog: {sources: [{kind: 'odata', name: 'cost-centers', title: 'Cost centres', destination: 'S4', user_context: false, enabled: true, used_by: ['invoice-agent'], nodes: 4, last_import: ago(90), hint_completeness: 0.5}, {kind: 'ina', name: 'plan-actual', title: 'Plan against actual', destination: 'S4', user_context: false, enabled: true, used_by: ['invoice-agent'], nodes: 3, last_import: ago(90), hint_completeness: 0}],
+      nodes: [node(1, 'source', 'cost-centers', {label: 'Cost centres', purpose: 'Budget and spend.'}), node(2, 'entity', 'Centers', {label: 'Centres'}), node(3, 'field', 'CostCenter', {parent_id: 2, is_key: true, type_name: 'Edm.String'}), node(4, 'field', 'Budget', {parent_id: 2, type_name: 'Edm.Decimal'}),
+        node(11, 'source', 'plan-actual', {source_kind: 'ina', source_name: 'plan-actual', label: 'Plan against actual'}), node(12, 'query', '2CPLANACTUAL', {source_kind: 'ina', source_name: 'plan-actual', label: 'Plan query'}), node(13, 'measure', 'ACTUAL', {source_kind: 'ina', source_name: 'plan-actual', parent_id: 12, unit: 'EUR'})] as any[],
+      edges: [{id: 1, from: 2, to: 12, kind: 'same_object', label: 'by name', curated: false}] as any[]},
+    health: {checked: 1, healthy: 1, problems: [], destinations: []} as any,
     prices: {currency: 'EUR', capacity_unit_price: '1.10', prices: [{model: 'gpt-5', input_rate: '0.5', output_rate: '2', cache_read_rate: null}], unpriced_models: ['claude-sonnet'], updated_at: ago(1000)} as any,
     embeddings: {setting: {enabled: true, model: null}, effective_model: null, source: 'none', env_override: false, deployed: [], available: [], nodes: 12, vectors: 0, stale: 12, running: false, progress: null, last_run: null, resource_group: 'default', aicore_error: null} as any,
     notifications: [{kind: 'agent', run_id: 'r2', name: 'invoice-agent', status: 'failed', trigger: 'manual', created_by: null, finished_at: ago(199), unread: true}] as any[]
@@ -103,6 +110,7 @@ export async function fake(page: Page, change: (d: Data) => void = () => {}) {
     if (area === 'workflows') return sub === 'run' ? json({run_id: 'w1'}, 202) : crud(d.workflows, {});
     if (area === 'runs') return id ? (find(d.runs) ? json(find(d.runs)) : json({detail: 'Run not found'}, 404)) : json(d.runs);
     if (area === 'workflow-runs') return id ? json(d.workflowRuns.find(r => r.run.id === id)) : json(d.workflowRuns.map(r => r.run));
+    if (area === 'workflow-approvals' && !id) return json(d.workflowRuns.flatMap(r => r.approvals).filter((a: any) => a.status === 'waiting').map((a: any) => ({...a, workflow_name: 'RFP review', item_title: 'Office chairs'})));
     if (area === 'workflow-approvals') {
       const a = d.workflowRuns[0].approvals.find((x: any) => x.id === id);
       if (method === 'POST') { Object.assign(a, {status: body.decision === 'reject' ? 'rejected' : 'approved', decided_by: 'ann@example.com', decided_by_name: 'Ann Example', decided_at: ago(0), note: body.note || null}); d.workflowRuns[0].run.status = 'success'; const at = d.workflowRuns[0].steps.find((x: any) => x.id === a.step_run_id); if (at) at.status = body.decision === 'reject' ? 'rejected' : 'success'; }
@@ -114,6 +122,18 @@ export async function fake(page: Page, change: (d: Data) => void = () => {}) {
     if (area === 'model-prices') { if (method === 'PUT') Object.assign(d.prices, {capacity_unit_price: body.capacity_unit_price, prices: body.prices, unpriced_models: [], updated_at: ago(0)}); return json(d.prices); }
     if (area === 'cost') return json({usage_service: 'off', currency: 'EUR', months: [{month: '2026-12', actual: null, actual_status: 'off', estimated: {amount: 3.2, currency: 'EUR', complete: true}, by_source: {}, by_model: []}]});
     if (path === '/data-catalog/embeddings') { if (method === 'PUT') d.embeddings.setting = body; return json(d.embeddings); }
+    if (path === '/data-catalog/embeddings/deploy') { d.embeddings.deployed = [{model: body.model, status: 'PENDING', deployment_id: 'd1'}]; d.embeddings.available = []; return json({deployment_id: 'd1', status: 'PENDING', created: true}, 202); }
+    if (path === '/credential-health') return json(d.health);
+    if (path === '/data-catalog/sources') return json({sources: d.catalog.sources});
+    if (path === '/data-catalog/rebuild') return json({imported: 1, removed: 0, vectors: 0});
+    if (path === '/data-catalog/graph') { const q = (url.searchParams.get('q') || '').toLowerCase(), kinds = url.searchParams.get('kind')?.split(','); return json({nodes: d.catalog.nodes.filter(n => (!kinds || kinds.includes(n.kind)) && (!q || `${n.name} ${n.label}`.toLowerCase().includes(q))).map(n => ({...n, group: `${n.source_kind}:${n.source_name}`})), edges: d.catalog.edges, truncated: false}); }
+    if (area === 'data-catalog' && id === 'sources') {
+      const [, , , kind, name] = path.split('/'), mine = d.catalog.nodes.filter(n => n.source_kind === kind && n.source_name === name), of = (k: string) => mine.filter(n => n.kind === k), brief = (i: number) => d.catalog.nodes.find(n => n.id === i);
+      return json({source: of('source')[0] || null, entities: of('entity').map(e => ({node: e, fields: mine.filter(n => n.parent_id === e.id)})), functions: of('function'), query: of('query')[0] ? {node: of('query')[0], dimensions: of('dimension'), measures: of('measure')} : null, edges: d.catalog.edges.map(e => ({...e, from_node: brief(e.from), to_node: brief(e.to)})), used_by: ['invoice-agent']});
+    }
+    if (area === 'data-catalog' && id === 'nodes') { const row = d.catalog.nodes.find(n => String(n.id) === sub); Object.assign(row, body, {curated_at: ago(0)}); return json(row); }
+    if (path === '/data-catalog/edges') { const e = {id: 50, from: body.from_id, to: body.to_id, kind: body.kind, label: '', curated: true}; d.catalog.edges.push(e); return json(e, 201); }
+    if (area === 'data-catalog' && id === 'edges') { d.catalog.edges = d.catalog.edges.filter(e => String(e.id) !== sub); return route.fulfill({status: 204}); }
     if (path === '/data-catalog/search') return json({candidates: [{source_kind: 'odata', source_name: 'cost-centers', kind: 'entity', name: 'Centers', label: 'Centres', purpose: 'Budget by cost centre', not_for: '', keys: [], relations: [], score: 1}], scope: 'all', mode: 'lexical'});
     if (path === '/odata/destinations') return json(d.destinations);
     if (path === '/odata/metadata') return json(d.metadata);

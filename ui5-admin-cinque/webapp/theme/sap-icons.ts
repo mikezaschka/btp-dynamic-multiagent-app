@@ -7,7 +7,7 @@ const names: Record<string, string> = {
   // The applications.
   'alert-circle': 'message-error', 'arrow-down': 'arrow-bottom', 'arrow-left': 'nav-back', 'arrow-up': 'arrow-top', 'arrows-split': 'split', bell: 'bell',
   'book-2': 'course-book', 'circle-check': 'message-success', clock: 'pending', code: 'source-code', 'copy-plus': 'duplicate', database: 'database',
-  'arrows-maximize': 'full-screen', 'arrows-minimize': 'exit-full-screen', 'device-desktop': 'sys-monitor', dots: 'overflow', download: 'download', 'external-link': 'action', 'help-circle': 'sys-help', history: 'history',
+  'arrows-maximize': 'full-screen', 'arrows-minimize': 'exit-full-screen', 'device-desktop': 'sys-monitor', dots: 'overflow', download: 'download', 'external-link': 'action', 'help-circle': 'sys-help', history: 'history', home: 'home',
   'info-circle': 'message-information', lock: 'locked', 'message-circle': 'discussion', moon: 'dark-mode', pencil: 'edit', 'plug-connected': 'connected', 'player-play': 'media-play', plus: 'add',
   refresh: 'refresh', repeat: 'synchronize', 'user-check': 'employee-approvals', 'arrow-right': 'navigation-right-arrow', robot: 'ai', search: 'search', settings: 'action-settings', 'shield-check': 'shield', sitemap: 'process', sun: 'light-mode', tool: 'wrench',
   transform: 'switch-views', trash: 'delete', upload: 'upload', user: 'employee', world: 'world',

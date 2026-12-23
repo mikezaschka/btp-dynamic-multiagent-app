@@ -1,6 +1,34 @@
-<mvc:View xmlns:mvc="sap.ui.core.mvc" xmlns:cq="@cinque/ui/dist" displayBlock="true">
-	<cq:Stack gap="5" class="csPage">
-		<cq:Stack direction="row" alignItems="center" class="csHead"><cq:Heading level="1" size="3" text="Data catalogue" /></cq:Stack>
-		<cq:Empty icon="topology-star-3" heading="Nothing here yet" text="The catalogue of all data sources will be shown here." />
-	</cq:Stack>
+<mvc:View controllerName="agent.console.controller.DataCatalog" xmlns:mvc="sap.ui.core.mvc" xmlns:cq="@cinque/ui/dist" displayBlock="true" height="100%">
+	<cq:Columns id="columns" height="100%" layout="{= ${app>/desk/wide} ? (${app>/desk/full} ? 'second-full' : 'two') : (${app>/desk/open} ? 'second-full' : 'one') }" resizable="true" sizes="{app>/desk/sizes}" resize=".onResize" firstLabel="Data catalogue" secondLabel="Map or source">
+		<cq:Page embedded="true" stickyHeader="true" plain="true" class="csList">
+			<cq:title><cq:Heading level="1" size="3" lines="1" text="Data catalogue" /></cq:title>
+			<cq:actions>
+					<cq:Button id="map" variant="outline" size="icon" accessibleName="Show the map" visible="{= !${app>/desk/wide} || (!!${app>/desk/open} &amp;&amp; ${app>/desk/open} !== 'map') }" click=".onMap"><cq:Icon name="topology-star-3" /></cq:Button>
+					<cq:Menu id="more" accessibleName="Actions for the catalogue" placement="bottom-end" select=".onMore">
+						<cq:trigger><cq:Button variant="ghost" size="icon" accessibleName="Actions for the catalogue" enabled="{= !${/busy} }"><cq:Icon name="dots" /></cq:Button></cq:trigger>
+						<cq:MenuItem value="rebuild" icon="refresh" text="Read all sources again" />
+					</cq:Menu>
+			</cq:actions>
+			<cq:toolbar>
+				<cq:Search id="search" value="{/query}" placeholder="Search" accessibleName="Search the data catalogue" input=".onFilter" />
+			</cq:toolbar>
+			<cq:Alert variant="destructive" icon="alert-circle" text="{/error}" dismissible="true" visible="{= !!${/error} }" close=".onDismissError" />
+			<cq:Skeleton visible="{/loading}" height="12rem" />
+			<cq:Stack gap="4" visible="{= !${/loading} }" content="{path: '/groups', key: 'name', templateShareable: false}">
+				<cq:Stack gap="1">
+					<cq:Text variant="caption" text="{name} ({count})" />
+					<cq:ItemGroup compact="true" flush="true" accessibleName="{name}" content="{path: 'rows', key: 'key', templateShareable: false}">
+						<cq:Item href="#/data-catalog/{key}" heading="{title}" description="{detail}" selected="{= ${app>/desk/open} === ${key} }" lines="1">
+							<cq:media><cq:Status variant="{= ${enabled} ? 'positive' : 'neutral' }" accessibleName="{= ${enabled} ? 'Enabled' : 'Disabled' }" /></cq:media>
+						</cq:Item>
+					</cq:ItemGroup>
+				</cq:Stack>
+			</cq:Stack>
+			<cq:Empty icon="topology-star-3" heading="{= ${/total} ? 'Nothing matches' : 'Nothing here yet' }" text="{= ${/total} ? 'Change the search.' : 'A source appears here once an enabled agent uses it.' }" visible="{= !${/loading} &amp;&amp; !${/error} &amp;&amp; ${/groups}.length === 0 }" />
+		</cq:Page>
+		<cq:second>
+			<mvc:XMLView id="detail" viewName="agent.console.view.DataSource" displayBlock="true" height="100%" visible="{= (!${app>/desk/wide} || !!${app>/desk/open}) &amp;&amp; ${app>/desk/open} !== 'map' }" class="csDesk" />
+			<mvc:XMLView id="mapView" viewName="agent.console.view.DataMap" displayBlock="true" height="100%" visible="{= ${app>/desk/open} === 'map' || (${app>/desk/wide} &amp;&amp; !${app>/desk/open}) }" class="csDesk" />
+		</cq:second>
+	</cq:Columns>
 </mvc:View>

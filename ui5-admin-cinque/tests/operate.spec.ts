@@ -23,7 +23,7 @@ test('a run that is not there, a failed one and none at all', async ({page}) => 
 });
 
 test('the bell shows finished runs and marks them seen', async ({page}, info) => {
-  const s = await fake(page); await page.goto('index.html'); await openSide(page);
+  const s = await fake(page); await page.goto('index.html#/agents'); await openSide(page);
   await button(page, 'Finished runs, 1').click();
   await expect(page.locator('.csBellList').getByText('invoice-agent')).toBeVisible(); await shot(page, 'bell', info.project.name);
   await expect.poll(() => s.sent('POST', '/notifications/seen')[0]?.body).toEqual({up_to: s.d.notifications[0].finished_at});
@@ -58,7 +58,7 @@ test('settings open from the user menu, over the page', async ({page}, info) => 
   await fake(page); await page.goto('index.html#/skills'); await openSide(page); await account(page).click();
   await page.getByRole('menuitem', {name: 'Settings'}).click(); await expect(box(page, 'Instructions')).toBeVisible();
   const size = () => dialog(page).locator('dialog').evaluate(async e => { await Promise.all(e.getAnimations().map(a => a.finished)); const {x, y, width, height} = e.getBoundingClientRect(); return {x, y, width, height}; }), before = await size();
-  await section(page, 'Appearance'); await expect(page.getByText('Light or dark')).toBeVisible(); await shot(page, 'settings-appearance', info.project.name);
+  await section(page, 'Appearance'); await expect(page.getByText('Light or dark', {exact: true})).toBeVisible(); await shot(page, 'settings-appearance', info.project.name);
   expect(await size()).toEqual(before); // The dialog does not jump from section to section.
   await dialog(page).getByRole('radio', {name: 'SAP Fiori'}).click(); await expect(page.locator('html')).toHaveAttribute('data-look', 'fiori');
   for (const mode of ['Dark', 'Light']) { await dialog(page).getByRole('radio', {name: mode}).click(); await expect(page.locator('html')).toHaveAttribute('data-mode', mode.toLowerCase()); }
@@ -98,8 +98,8 @@ test('settings leave what is typed on the page beneath', async ({page}) => {
 });
 
 test('the pages under Data sources', async ({page}, info) => {
-  await fake(page); await page.goto('index.html');
-  for (const [name, hash, there] of [['OData services', 'odata-services', 'Old orders'], ['Analytical queries', 'ina-queries', 'Plan against actual'], ['Data catalogue', 'data-catalog', 'Nothing here yet']]) {
+  await fake(page); await page.goto('index.html#/agents');
+  for (const [name, hash, there] of [['OData services', 'odata-services', 'Old orders'], ['Analytical queries', 'ina-queries', 'Plan against actual'], ['Data catalogue', 'data-catalog', 'Plan against actual']]) {
     await openSide(page); await page.locator('cq-app-shell cq-sidebar').first().getByRole('button', {name, exact: true}).or(page.locator('cq-app-shell cq-sidebar').first().getByRole('link', {name, exact: true})).click();
     await expect(page).toHaveURL(new RegExp(`#/${hash}$`)); await expect(heading(page, name)).toBeVisible(); await expect(page.getByText(there).filter({visible: true}).first()).toBeVisible(); await noOverflow(page); await shot(page, hash, info.project.name);
   }
@@ -117,7 +117,7 @@ test('settings: a provider key is sent once and never shown', async ({page}, inf
 
 test('settings: prices are checked, then saved with their stamp', async ({page}, info) => {
   const s = await fake(page), stamp = s.d.prices.updated_at; await page.goto('index.html#/settings?tab=cost');
-  await expect(page.getByText(/3[.,]20/)).toBeVisible();
+  await expect(dialog(page).getByText(/3[.,]20/)).toBeVisible();
   await box(page, 'Output').first().fill('abc'); await page.keyboard.press('Tab'); await expect(page.getByText(/A number from 0/)).toBeVisible(); expect(s.sent('PUT', '/model-prices')).toHaveLength(0);
   await noOverflow(page); await shot(page, 'settings-cost', info.project.name);
   await box(page, 'Output').first().fill('3'); await page.keyboard.press('Tab');
@@ -150,7 +150,7 @@ test('import says what it opens before it does anything', async ({page}, info) =
 });
 
 test('an ended session and a missing role say so', async ({page}) => {
-  const s = await fake(page); await page.goto('index.html'); await expect(page.getByRole('link', {name: 'invoice-agent'})).toBeVisible();
+  const s = await fake(page); await page.goto('index.html#/agents'); await expect(page.getByRole('link', {name: 'invoice-agent'})).toBeVisible();
   s.state.refuse = {path: '/skills', status: 401, detail: 'Not signed in'};
   await page.evaluate(() => { location.hash = '#/skills'; }); await expect(page.getByText('Your session has ended')).toBeVisible();
   s.state.refuse = {path: '/workflows', status: 403, detail: 'Admin scope required'};

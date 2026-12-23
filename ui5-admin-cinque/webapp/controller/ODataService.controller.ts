@@ -4,6 +4,7 @@ import type { Host } from './Part';
 import EntityPart from './EntityPart';
 import OperationPart from './OperationPart';
 import ImportPart from './ImportPart';
+import { save } from '../model/file';
 import { OPS, pendingNote, saveQuestion } from '../model/openings';
 import odataCatalog from '../shared/model/odataCatalog';
 import { AdminError } from '../shared/service/AdminService';
@@ -20,6 +21,11 @@ export default class ODataService extends SourcePage<Service, ODataServiceInput>
   private uncallable: Record<string, string> = {};
 
   onInit(): void { this.open('odataServices', 'odataService', {sets: [], setsShown: [], setQuery: '', operations: [], pending: '', readAt: null, entity: {open: false}, operation: {open: false}, import: {open: false}}); }
+
+  onMore(event: Event): void {
+    if (this.value(event) !== 'file') return super.onMore(event);
+    save(`${this.get('/id')}.json`, odataCatalog.payloadOf(this.get('/stored')));
+  }
 
   protected one(name: string): Promise<Service> { return this.service().getODataService(name); }
   protected empty(): ODataServiceInput { return odataCatalog.emptyService(); }

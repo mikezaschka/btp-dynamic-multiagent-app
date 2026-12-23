@@ -53,8 +53,13 @@
       },
       "routes": [
         {
-          "name": "agents",
+          "name": "home",
           "pattern": "",
+          "target": "home"
+        },
+        {
+          "name": "agents",
+          "pattern": "agents",
           "target": "agents"
         },
         {
@@ -131,9 +136,19 @@
           "name": "dataCatalog",
           "pattern": "data-catalog",
           "target": "dataCatalog"
+        },
+        {
+          "name": "dataSource",
+          "pattern": "data-catalog/{id}",
+          "target": "dataCatalog"
         }
       ],
       "targets": {
+        "home": {
+          "type": "View",
+          "id": "home",
+          "name": "Home"
+        },
         "agents": {
           "type": "View",
           "id": "agents",

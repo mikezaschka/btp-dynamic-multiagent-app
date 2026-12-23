@@ -1,0 +1,20 @@
+<core:FragmentDefinition xmlns:core="sap.ui.core" xmlns:cq="@cinque/ui/dist">
+	<cq:Dialog id="linkDialog" heading="Add a link" description="It helps an agent pick the right source. It gives no agent access to anything." open="{/link/open}" whenNarrow="fill" close=".link.onClose" width="40rem">
+		<cq:Stack gap="5">
+			<cq:Alert variant="destructive" icon="alert-circle" text="{/link/error}" visible="{= !!${/link/error} }" />
+			<cq:Field label="From"><cq:Select id="linkFrom" value="{/link/from}" content="{path: '/link/starts', key: 'key', templateShareable: false}"><cq:SelectOption value="{key}" text="{text}" /></cq:Select></cq:Field>
+			<cq:Field label="How they belong together"><cq:Select id="linkKind" value="{/link/kind}" content="{path: '/link/kinds', key: 'key', templateShareable: false}"><cq:SelectOption value="{key}" text="{text}" /></cq:Select></cq:Field>
+			<cq:Stack gap="2">
+				<cq:Field label="To"><cq:Search id="linkSearch" value="{/link/q}" placeholder="Search in the other sources" input=".link.onSearch" /></cq:Field>
+				<cq:ItemGroup id="linkTo" compact="true" accessibleName="Entries of other sources" content="{path: '/link/candidates', key: 'key', templateShareable: false}">
+					<cq:Item size="sm" interactive="true" heading="{title}" description="{detail}" selected="{on}" press=".link.onPick" />
+				</cq:ItemGroup>
+				<cq:Text variant="muted" text="{/link/note}" visible="{= !!${/link/note} }" />
+			</cq:Stack>
+		</cq:Stack>
+		<cq:footer>
+			<cq:Button variant="outline" text="Cancel" click=".link.onClose" />
+			<cq:Button id="saveLink" text="Add" enabled="{= !!${/link/to} &amp;&amp; !${/link/saving} }" click=".link.onApply" />
+		</cq:footer>
+	</cq:Dialog>
+</core:FragmentDefinition>

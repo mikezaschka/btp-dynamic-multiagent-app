@@ -1,0 +1,17 @@
+<core:FragmentDefinition xmlns:core="sap.ui.core" xmlns:cq="@cinque/ui/dist">
+	<cq:Dialog id="hintsDialog" heading="{/hints/heading}" description="{/hints/about}" open="{/hints/open}" whenNarrow="fill" close=".hints.onClose" width="40rem">
+		<cq:Stack gap="5">
+			<cq:Alert variant="destructive" icon="alert-circle" text="{/hints/error}" visible="{= !!${/hints/error} }" />
+			<cq:Switch id="hintReadable" text="Agents may read it" description="It can be closed here, but not opened further than it is registered." checked="{/hints/readable}" visible="{= !${/hints/isSource} }" />
+			<cq:Field label="Name for people" error="{/hints/errors/label}"><cq:Input id="hintLabel" value="{/hints/label}" /></cq:Field>
+			<cq:Field label="Use it for" error="{/hints/errors/purpose}" description="The questions it answers."><cq:Textarea id="hintPurpose" value="{/hints/purpose}" rows="2" /></cq:Field>
+			<cq:Field label="Not for" error="{/hints/errors/not_for}" description="What it looks right for but is not, and what to use instead."><cq:Textarea id="hintNotFor" value="{/hints/not_for}" rows="2" /></cq:Field>
+			<cq:Field label="Other words" error="{/hints/errors/synonyms}" description="What people call it. One in each line."><cq:Textarea id="hintSynonyms" value="{/hints/synonyms}" rows="3" /></cq:Field>
+			<cq:Field label="Example questions" error="{/hints/errors/examples}" description="One in each line."><cq:Textarea id="hintExamples" value="{/hints/examples}" rows="3" /></cq:Field>
+		</cq:Stack>
+		<cq:footer>
+			<cq:Button variant="outline" text="Cancel" click=".hints.onClose" />
+			<cq:Button id="saveHints" text="{= ${/hints/saving} ? 'Saving…' : 'Save' }" enabled="{= !${/hints/saving} }" click=".hints.onApply" />
+		</cq:footer>
+	</cq:Dialog>
+</core:FragmentDefinition>

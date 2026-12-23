@@ -1,0 +1,55 @@
+<mvc:View controllerName="agent.console.controller.DataMap" xmlns:mvc="sap.ui.core.mvc" xmlns:core="sap.ui.core" xmlns:cq="@cinque/ui/dist" displayBlock="true" height="100%">
+	<cq:Page id="page" embedded="true" stickyHeader="true" fill="true">
+		<cq:media><cq:Button id="back" variant="ghost" size="icon" accessibleName="Back to the data catalogue" visible="{= !${app>/desk/wide} }" click=".onBack"><cq:Icon name="arrow-left" /></cq:Button></cq:media>
+		<cq:title><cq:Heading level="2" size="3" lines="1" text="What belongs together" /></cq:title>
+		<cq:actions>
+			<cq:Button id="tidy" variant="ghost" text="Tidy up" tooltip="Put everything back in order" visible="{= ${/whole} &amp;&amp; ${/moved} }" click=".onTidy" />
+			<cq:Button id="full" variant="ghost" size="icon" accessibleName="{= ${app>/desk/full} ? 'Show the list' : 'Use the full width' }" visible="{app>/desk/wide}" click=".onFull"><cq:Icon name="{= ${app>/desk/full} ? 'arrows-minimize' : 'arrows-maximize' }" /></cq:Button>
+		</cq:actions>
+		<cq:toolbar>
+			<cq:Alert id="error" variant="destructive" icon="alert-circle" dismissible="true" visible="{= !!${/error} }" close=".onDismissError" text="{/error}" wrap="lines" />
+			<cq:Stack direction="row" gap="2" wrap="true">
+				<cq:Stack grow="true" minWidth="14rem"><cq:Search id="mapSearch" value="{/query}" placeholder="Search, also for fields" accessibleName="Search the map" input=".onFilter" /></cq:Stack>
+				<cq:Select id="mapAgent" value="{/agent}" accessibleName="Whose sources" change=".onFilter" content="{path: '/agents', key: 'key', templateShareable: false}" width="11rem"><cq:SelectOption value="{key}" text="{text}" /></cq:Select>
+			</cq:Stack>
+			<cq:Text variant="muted" text="{/note}" visible="{= !!${/note} }" />
+		</cq:toolbar>
+		<cq:Stack padding="6" visible="{/loading}"><cq:Skeleton height="12rem" /></cq:Stack>
+		<cq:Stack direction="row" gap="0" visible="{= !${/loading} &amp;&amp; ${/nodes}.length > 0 }" height="100%">
+			<cq:Flow id="flow" editable="true" controls="true" history="true" autofit="true" minFitZoom="0.2" blockWidth="232" accessibleName="Sources and what belongs together" canUndo="{= ${/canUndo} &amp;&amp; !${/busy} }" canRedo="{= ${/canRedo} &amp;&amp; !${/busy} }" connectFrom="{/from}" connectTo="{/to}" connect=".onConnect" selectionChange=".onSelect" layoutChange=".onArrange" removeRequest=".onRemove" undoRequest=".onUndo" redoRequest=".onRedo" content="{path: '/nodes', key: 'key', templateShareable: false}" links="{path: '/links', key: 'key', templateShareable: false}" groups="{path: '/groups', key: 'key', templateShareable: false}" height="100%">
+				<cq:FlowNode key="{key}" group="{group}" heading="{heading}" description="{description}" icon="{icon}" x="{x}" y="{y}" selected="{selected}" fixed="{= !${/whole} }" noAdd="true" />
+				<cq:links><cq:FlowLink from="{from}" to="{to}" label="{label}" arrow="{arrow}" quiet="{= !${drawn} }" selected="{selected}" noAdd="true" /></cq:links>
+				<cq:groups><cq:FlowGroup key="{key}" heading="{heading}" description="{description}" variant="lane" noAdd="true"><cq:actions><cq:Button size="sm" variant="ghost" text="Open" accessibleName="Open {heading}" click=".onOpen" /></cq:actions></cq:FlowGroup></cq:groups>
+			</cq:Flow>
+			<cq:Drawer id="panel" docked="true" overlayBelow="1200" side="right" open="{/panelOpen}" heading="{/panel/heading}" description="{/panel/about}" close=".onClosePanel" class="csFlowPanel">
+				<cq:Stack gap="5" visible="{= ${/panel/type} === 'node' }">
+					<cq:Skeleton height="6rem" visible="{= !${/panel/ready} }" />
+					<cq:Detail label="Use it for" value="{= ${/panel/purpose} || 'Nothing written yet' }" visible="{/panel/ready}" />
+					<cq:Stack direction="row" gap="2" wrap="true" visible="{/panel/ready}">
+						<cq:Button id="linkWith" variant="outline" text="Link to…" visible="{= !!${/panel/linkable} }" click=".onLinkTo" />
+						<cq:Button id="describe" variant="outline" text="Describe" click=".onDescribe" />
+						<cq:Button id="openSource" variant="outline" text="Open source" click=".onOpenSource" />
+					</cq:Stack>
+					<cq:Stack gap="2" visible="{/panel/ready}">
+						<cq:Text variant="label" text="Belongs together with" />
+						<cq:ItemGroup id="nodeLinks" compact="true" flush="true" accessibleName="Belongs together with" visible="{= ${/panel/links}.length > 0 }" content="{path: '/panel/links', key: 'id', templateShareable: false}"><cq:Item size="sm" interactive="{shown}" heading="{title}" description="{detail}" press=".onLine" /></cq:ItemGroup>
+						<cq:Text variant="muted" text="No link yet. Drag from the edge of its block to a block of another source." visible="{= ${/panel/links}.length === 0 }" />
+					</cq:Stack>
+				</cq:Stack>
+				<cq:Stack gap="5" visible="{= ${/panel/type} === 'link' }">
+					<cq:Detail label="From" value="{/panel/from}" />
+					<cq:Detail label="To" value="{/panel/to}" />
+					<cq:Field label="How they belong together" description="{/panel/says}"><cq:Select id="kind" value="{/panel/kind}" enabled="{= ${/panel/drawn} &amp;&amp; !${/busy} }" change=".onKind" content="{path: '/kinds', key: 'key', templateShareable: false}"><cq:SelectOption value="{key}" text="{text}" /></cq:Select></cq:Field>
+					<cq:Stack direction="row" gap="2" wrap="true" visible="{/panel/drawn}">
+						<cq:Button id="turn" variant="outline" text="Turn around" visible="{= ${/panel/kind} === 'aggregates' }" enabled="{= !${/busy} }" click=".onTurn"><cq:start><cq:Icon name="arrows-exchange" /></cq:start></cq:Button>
+						<cq:Button id="remove" variant="outline" text="Remove" enabled="{= !${/busy} }" click=".onRemove"><cq:start><cq:Icon name="trash" /></cq:start></cq:Button>
+					</cq:Stack>
+					<cq:Text variant="muted" text="It comes from the sources themselves, so it cannot be changed here." visible="{= !${/panel/drawn} }" />
+				</cq:Stack>
+			</cq:Drawer>
+		</cq:Stack>
+		<cq:Empty icon="topology-star-3" heading="{= ${/whole} ? 'Nothing here yet' : 'Nothing matches' }" text="{= ${/whole} ? 'A source appears here once an enabled agent uses it.' : 'Change the search or choose another agent.' }" visible="{= !${/loading} &amp;&amp; !${/error} &amp;&amp; ${/nodes}.length === 0 }" height="100%" />
+	</cq:Page>
+	<core:Fragment fragmentName="agent.console.fragment.Hints" type="XML" />
+	<core:Fragment fragmentName="agent.console.fragment.Link" type="XML" />
+</mvc:View>

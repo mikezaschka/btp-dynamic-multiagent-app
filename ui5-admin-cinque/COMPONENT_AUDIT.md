@@ -74,9 +74,29 @@ Still open: AppShell and Tabs do not keep the focus in a nested view when UI5 dr
 
 ## Found with the data sources (2026-12-23)
 
-OData services and Analytical queries use the same page as agents and skills. Two gaps, both worked around here:
+OData services and Analytical queries use the same page as agents and skills. One gap is still worked around:
 
 | Gap | Here |
 |---|---|
 | No field takes free text and offers suggestions: Combobox accepts only its entries. A destination may be typed when the list cannot be read | An Input with a Popover and Command, "Choose a destination" |
-| An Item in an AccordionItem inside a Card reaches to the edge of the card, and the accordion cuts off its first letters | `.csFactItem::part(base)` has no margin |
+
+## The console without a layout of its own (2026-12-23)
+
+`css/console.css` went from 667 lines to 91. Part of the old rules was never needed: every wrapper has `width` and `height`, Switch and Checkbox have a `description`, Dialog has sizes. The rest was missing in Cinque and is there now, additive:
+
+| Component | What it does now | Used for |
+|---|---|---|
+| Page | `fill`, `plain`, a `toolbar`, tokens for its edges, widths and header; one line under the last of its bars | Every page and list: all titles have one size and stand on one line |
+| Table | `variant="outline"`; `hide-below` on a TableHead takes a column away where there is no room | Workflows, Runs, Sources |
+| Item, ItemGroup | `lines`, `plain`, `flush`, columns that stack when narrow | The facts of an agent, settings, import |
+| Grid, Stack | `fill`; `min-width` | Tiles of Home, search rows |
+| Accordion | In a card its headings stand under the one of the card, and nothing is cut off | Contents of a source |
+| Flow | A line looks for a free side when the next block stands close to the one it faces; tokens for its frame | The map: no line runs over a block |
+| Dialog, Icon, Text, Heading, Alert | `fill`; `tone`; `wrap` | Settings, states, reports |
+| All fields | `--cq-field-width` | Fields as wide as their place |
+
+Family tokens are new for Page, Flow and FormGroup.
+
+The map is also the editor of the links: `Flow` with `editable`, `connect`, `removeRequest`, `history` and `layoutChange`, and a docked `Drawer`. No CSS was added for it.
+
+Still open: a Flow cannot say which blocks a line may end at, so a line inside one source is refused only after it was drawn; it can bring one block into view but not two, so the page does that for the ends of a line; two lines of the map may share a stretch, and their labels then stand close together; a TagInput takes only its fixed separators.

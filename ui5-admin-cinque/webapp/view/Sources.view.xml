@@ -1,35 +1,33 @@
 <mvc:View controllerName="agent.console.controller.Sources" xmlns:mvc="sap.ui.core.mvc" xmlns:cq="@cinque/ui/dist" displayBlock="true">
-	<cq:Stack gap="5" class="csPage">
-		<cq:Stack direction="row" gap="3" alignItems="center" wrap="true" class="csHead">
-			<cq:Heading level="1" size="3" text="Data sources" class="csGrow" />
-		</cq:Stack>
+	<cq:Page id="page" embedded="true" stickyHeader="true">
+		<cq:title><cq:Heading level="1" size="3" lines="1" text="Data sources" /></cq:title>
 		<cq:Text variant="muted" text="The SAP services and queries agents can read. Open one to change it." />
 		<cq:Alert variant="destructive" icon="alert-circle" text="{/error}" dismissible="true" visible="{= !!${/error} }" close=".onDismissError" />
 		<cq:Card heading="Find a source" headingLevel="2">
 			<cq:Stack gap="4">
 				<cq:Stack direction="row" gap="2" wrap="true">
-					<cq:Search id="question" value="{/question}" placeholder="Which cost centres are over budget?" accessibleName="Question" class="csGrow" />
+					<cq:Stack grow="true" minWidth="14rem"><cq:Search id="question" value="{/question}" placeholder="Which cost centres are over budget?" accessibleName="Question" search=".onSearch" /></cq:Stack>
 					<cq:Button id="ask" variant="outline" text="{= ${/asking} ? 'Searching…' : 'Search' }" enabled="{= !${/asking} &amp;&amp; !!${/question} }" click=".onSearch" />
 				</cq:Stack>
 				<cq:Text variant="muted" text="{/mode}" visible="{= !!${/mode} }" />
-				<cq:ItemGroup id="found" compact="true" accessibleName="Sources found" content="{path: '/found', templateShareable: false}"><cq:Item size="sm" heading="{title}" description="{detail}" /></cq:ItemGroup>
+				<cq:ItemGroup id="found" compact="true" accessibleName="Sources found" visible="{= !!${/found} &amp;&amp; ${/found}.length > 0 }" content="{path: '/found', templateShareable: false}"><cq:Item size="sm" href="{href}" heading="{title}" description="{detail}" /></cq:ItemGroup>
 			</cq:Stack>
 		</cq:Card>
-		<cq:Skeleton class="csSkeleton" visible="{/loading}" />
-		<cq:Table visible="{= !${/loading} &amp;&amp; ${/rows}.length > 0 }">
+		<cq:Skeleton visible="{/loading}" height="12rem" />
+		<cq:Table variant="outline" visible="{= !${/loading} &amp;&amp; ${/rows}.length > 0 }">
 			<cq:TableHeader>
-				<cq:TableRow><cq:TableHead text="Source" /><cq:TableHead text="Read as" class="csWide" /><cq:TableHead text="Used by" class="csWidest" /><cq:TableHead text="Status" /><cq:TableHead text="" /></cq:TableRow>
+				<cq:TableRow><cq:TableHead text="Source" width="16rem" /><cq:TableHead text="Read as" hideBelow="600" /><cq:TableHead text="Used by" hideBelow="880" /><cq:TableHead text="Status" /><cq:TableHead text="" /></cq:TableRow>
 			</cq:TableHeader>
 			<cq:TableBody id="rows" content="{path: '/rows', key: 'key', templateShareable: false}">
 				<cq:TableRow>
-					<cq:TableCell wrap="true" class="csNameCell"><cq:Link href="{href}" text="{title}" class="csName" /><cq:Text variant="muted" text="{kindText}, {destination}" /><cq:Text variant="{= ${ok} ? 'muted' : 'default' }" text="{result}" visible="{= !!${result} }" /></cq:TableCell>
-					<cq:TableCell class="csWide" text="{= ${user_context} ? 'Signed-in user' : 'Technical user' }" />
-					<cq:TableCell wrap="true" class="csWidest" text="{= ${users} || 'No agent' }" />
+					<cq:TableCell wrap="true"><cq:Stack gap="0"><cq:Text weight="semibold"><cq:Link href="{href}" text="{title}" /></cq:Text><cq:Text variant="muted" text="{kindText}, {destination}" /><cq:Text variant="{= ${ok} ? 'muted' : 'default' }" text="{result}" visible="{= !!${result} }" /></cq:Stack></cq:TableCell>
+					<cq:TableCell text="{= ${user_context} ? 'Signed-in user' : 'Technical user' }" />
+					<cq:TableCell wrap="true" text="{= ${users} || 'No agent' }" />
 					<cq:TableCell><cq:Status variant="{= ${enabled} ? 'positive' : 'neutral' }" text="{= ${enabled} ? 'Enabled' : 'Disabled' }" /></cq:TableCell>
-					<cq:TableCell class="csRowEnd"><cq:Button size="sm" variant="outline" text="{= ${testing} ? 'Testing…' : 'Test' }" accessibleName="Test {title}" enabled="{= !${testing} }" click=".onTest" /></cq:TableCell>
+					<cq:TableCell justify="end"><cq:Button size="sm" variant="outline" text="{= ${testing} ? 'Testing…' : 'Test' }" accessibleName="Test {title}" enabled="{= !${testing} }" click=".onTest" /></cq:TableCell>
 				</cq:TableRow>
 			</cq:TableBody>
 		</cq:Table>
 		<cq:Empty icon="database" heading="No data sources yet" text="Register an OData service or an analytical query under OData services or Analytical queries." visible="{= !${/loading} &amp;&amp; !${/error} &amp;&amp; ${/rows}.length === 0 }" />
-	</cq:Stack>
+	</cq:Page>
 </mvc:View>

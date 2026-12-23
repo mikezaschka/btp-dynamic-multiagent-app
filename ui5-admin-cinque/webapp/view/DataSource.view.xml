@@ -1,0 +1,66 @@
+<mvc:View controllerName="agent.console.controller.DataSource" xmlns:mvc="sap.ui.core.mvc" xmlns:core="sap.ui.core" xmlns:cq="@cinque/ui/dist" displayBlock="true">
+	<cq:Page id="page" embedded="true" stickyHeader="true">
+		<cq:media><cq:Button id="back" variant="ghost" size="icon" accessibleName="Back to the data catalogue" visible="{= !${app>/desk/wide} }" click=".onBack"><cq:Icon name="arrow-left" /></cq:Button></cq:media>
+		<cq:title>
+			<cq:Stack direction="row" gap="3" alignItems="center">
+				<cq:Heading level="2" size="3" lines="1" text="{/title}" />
+				<cq:Badge variant="outline" text="{/kindText}" visible="{= !!${/kindText} &amp;&amp; ${app>/desk/wide} }" />
+			</cq:Stack>
+		</cq:title>
+		<cq:actions>
+			<cq:Button id="read" variant="outline" text="{= ${/busy} ? 'Reading…' : 'Read again' }" enabled="{= !${/busy} &amp;&amp; !${/loading} }" click=".onRead" />
+			<cq:Button id="full" variant="ghost" size="icon" accessibleName="{= ${app>/desk/full} ? 'Show the list' : 'Use the full width' }" visible="{app>/desk/wide}" click=".onFull"><cq:Icon name="{= ${app>/desk/full} ? 'arrows-minimize' : 'arrows-maximize' }" /></cq:Button>
+			<cq:Button id="close" variant="ghost" size="icon" accessibleName="Close, back to the map" visible="{app>/desk/wide}" click=".onBack"><cq:Icon name="x" /></cq:Button>
+		</cq:actions>
+		<cq:Alert id="error" variant="destructive" icon="alert-circle" dismissible="true" visible="{= !!${/error} }" close=".onDismissError" text="{/error}" wrap="lines" />
+		<cq:Skeleton visible="{/loading}" height="12rem" />
+		<cq:Empty icon="topology-star-3" heading="Not read yet" text="It is registered, but the catalogue does not hold it yet." visible="{= !${/loading} &amp;&amp; !${/imported} &amp;&amp; !${/error} }" height="100%" />
+		<cq:Stack gap="4" visible="{= !${/loading} &amp;&amp; ${/imported} }">
+			<cq:Card id="part-told" heading="What agents are told" headingLevel="3" description="The registration gives the first words. Add the ones people use.">
+				<cq:actions><cq:Button id="edit" variant="outline" text="Edit" accessibleName="Edit what agents are told" click=".onHints" /></cq:actions>
+				<cq:DetailList id="told" columns="1" content="{path: '/facts', key: 'label', templateShareable: false}"><cq:Detail label="{label}"><cq:Text text="{value}" wrap="lines" /></cq:Detail></cq:DetailList>
+			</cq:Card>
+			<cq:Card id="part-try" heading="Try a question" headingLevel="3" description="The same search an agent uses to pick a source.">
+				<cq:Stack gap="4">
+					<cq:Stack direction="row" gap="2" wrap="true">
+						<cq:Stack grow="true" minWidth="14rem"><cq:Search id="question" value="{/question}" placeholder="A question somebody might ask" accessibleName="Question" search=".onAsk" /></cq:Stack>
+						<cq:Select id="scope" value="{/agent}" accessibleName="Where to search" content="{path: '/agents', key: 'key', templateShareable: false}" width="11rem"><cq:SelectOption value="{key}" text="{text}" /></cq:Select>
+						<cq:Button id="ask" variant="outline" text="{= ${/asking} ? 'Searching…' : 'Search' }" enabled="{= !${/asking} &amp;&amp; !!${/question} }" click=".onAsk" />
+					</cq:Stack>
+					<cq:Text variant="muted" text="{/mode}" visible="{= !!${/mode} }" />
+					<cq:ItemGroup id="found" compact="true" accessibleName="Sources found" visible="{= ${/found}.length > 0 }" content="{path: '/found', templateShareable: false}"><cq:Item size="sm" href="{href}" heading="{title}" description="{detail}" /></cq:ItemGroup>
+				</cq:Stack>
+			</cq:Card>
+			<cq:Card id="part-contents" heading="Contents" headingLevel="3" description="Open an entry to see its fields. Choose one to describe it.">
+				<cq:Accordion id="sets" multiple="true" content="{path: '/sets', key: 'id', templateShareable: false}">
+					<cq:AccordionItem heading="{title}" description="{about}" open="{open}" toggle=".onSet">
+						<cq:actions><cq:Button variant="ghost" size="icon" accessibleName="Describe {title}" click=".onEntry"><cq:Icon name="pencil" /></cq:Button></cq:actions>
+						<cq:Stack gap="3">
+							<cq:Text variant="muted" text="{purpose}" visible="{= !!${purpose} }" />
+							<cq:ItemGroup compact="true" accessibleName="In {title}" visible="{= ${rows}.length > 0 }" content="{path: 'rows', key: 'id', templateShareable: false}">
+								<cq:Item size="sm" interactive="true" heading="{title}" description="{detail}" press=".onEntry">
+									<cq:actions><cq:Switch accessibleName="Agents may read {title}" checked="{readable}" change=".onReadable" /></cq:actions>
+								</cq:Item>
+							</cq:ItemGroup>
+						</cq:Stack>
+					</cq:AccordionItem>
+				</cq:Accordion>
+				<cq:Text variant="muted" text="There is nothing in it." visible="{= ${/sets}.length === 0 }" />
+			</cq:Card>
+			<cq:Card id="part-links" heading="Belongs together with" headingLevel="3" description="Other places that hold the same thing. Some are found by name, others are added here.">
+				<cq:actions><cq:Button id="addLink" variant="outline" text="Add" accessibleName="Add a link" enabled="{= ${/starts} > 0 }" click=".onAddLink"><cq:start><cq:Icon name="plus" /></cq:start></cq:Button></cq:actions>
+				<cq:ItemGroup id="links" compact="true" accessibleName="Links" visible="{= ${/links}.length > 0 }" content="{path: '/links', key: 'id', templateShareable: false}">
+					<cq:Item size="sm" heading="{title}" description="{detail}"><cq:actions><cq:Button variant="ghost" size="icon" accessibleName="Remove the link {title}" visible="{curated}" click=".onRemoveLink"><cq:Icon name="trash" /></cq:Button></cq:actions></cq:Item>
+				</cq:ItemGroup>
+				<cq:Text variant="muted" text="No link yet." visible="{= ${/links}.length === 0 }" />
+			</cq:Card>
+			<cq:Card id="part-users" heading="Used by" headingLevel="3">
+				<cq:actions><cq:Link href="{/place}" text="Open the registration" /></cq:actions>
+				<cq:ItemGroup compact="true" accessibleName="Used by" visible="{= ${/users}.length > 0 }" content="{path: '/users', key: 'name', templateShareable: false}"><cq:Item href="#/agents/{id}" heading="{name}" lines="1" /></cq:ItemGroup>
+				<cq:Text variant="muted" text="No agent uses it." visible="{= ${/users}.length === 0 }" />
+			</cq:Card>
+		</cq:Stack>
+	</cq:Page>
+	<core:Fragment fragmentName="agent.console.fragment.Hints" type="XML" />
+	<core:Fragment fragmentName="agent.console.fragment.Link" type="XML" />
+</mvc:View>

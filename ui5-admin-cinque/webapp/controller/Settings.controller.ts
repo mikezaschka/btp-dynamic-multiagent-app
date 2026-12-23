@@ -2,6 +2,7 @@ import type Event from 'sap/ui/base/Event';
 import Element from 'sap/ui/core/Element';
 import Base from './Base';
 import Beat from '../model/Beat';
+import { save } from '../model/file';
 import { count, when } from '../model/show';
 import costMonths from '../shared/model/costMonths';
 import importBundle from '../shared/model/importBundle';
@@ -39,8 +40,8 @@ export default class Settings extends Base {
   private queue: Promise<void> = Promise.resolve();
 
   onInit(): void {
-    this.start({tab: 'general', find: '', shown: {}, sections: SECTIONS, model: {name: '', options: []}, orchestrator: {text: ''}, reloading: false, providers: [], providerInfo: '', prices: {cuPrice: '', rows: []}, priceErrors: {}, removed: null, months: [], costLine: '',
-      embeddings: {facts: [], options: [], notice: '', enabled: false, model: AUTO, changed: false, running: false, effective: ''}, import: {file: '', replace: false, ready: false, busy: false, summary: '', result: ''}});
+    this.start({tab: 'general', find: '', shown: {}, sections: SECTIONS, model: {name: '', options: []}, orchestrator: {text: ''}, reloading: false, providers: [], providerInfo: '', prices: {cuPrice: '', rows: []}, priceErrors: {}, removed: null, months: [], span: '6', costLine: '',
+      embeddings: {facts: [], options: [], notice: '', enabled: false, model: AUTO, changed: false, running: false, effective: '', offers: [], offer: '', group: '', deploying: false}, import: {file: '', replace: false, ready: false, busy: false, summary: '', result: ''}});
   }
   /** Another section starts at its top. */
   onAfterRendering(): void {
@@ -63,7 +64,7 @@ export default class Settings extends Base {
       const s = this.service(), missing: string[] = [];
       // One part that cannot be read must not hide the others.
       const part = <T>(what: string, call: Promise<T>) => call.catch(e => { if (e instanceof AdminError && [401, 403].includes(e.status)) throw e; missing.push(what); return null; });
-      const [model, orchestrator, providers, prices, months, embeddings] = await Promise.all([part('the default model', s.getModel()), part('the orchestrator', s.getOrchestrator()), part('the model providers', s.getModelProviders()), part('the prices', s.getModelPrices()), part('the cost', s.getCostMonths()), part('the source search', s.getEmbeddings())]);
+      const [model, orchestrator, providers, prices, months, embeddings] = await Promise.all([part('the default model', s.getModel()), part('the orchestrator', s.getOrchestrator()), part('the model providers', s.getModelProviders()), part('the prices', s.getModelPrices()), part('the cost', s.getCostMonths(Number(this.get('/span')))), part('the source search', s.getEmbeddings())]);
       if (!current()) return;
       if (model) this.showModel(model);
       if (orchestrator) { this.stored.orchestrator = orchestrator.instructions; this.set('/orchestrator/text', orchestrator.instructions); }
@@ -220,9 +221,13 @@ export default class Settings extends Base {
       const saved = await this.service().setModelPrices(modelPrices.toPayload(form));
       this.stored.prices = {...form, stamp: saved.updated_at}; this.set('/prices/stamp', saved.updated_at);
     } catch (e) { const at = e instanceof AdminError ? modelPrices.refusedAt(e.detail, sent) : null; if (!at) throw e; mark(at.row, at.field, (e as AdminError).detail); return false; }
-    try { const months = await this.service().getCostMonths(); this.set('/months', costMonths.rows(months, this.text)); } catch { /* The old figures stay until the page is read again. */ }
+    await this.readMonths();
     return true;
   }
+  private async readMonths(): Promise<void> {
+    try { const months = await this.service().getCostMonths(Number(this.get('/span'))); this.set('/months', costMonths.rows(months, this.text)); } catch { /* The old figures stay until the page is read again. */ }
+  }
+  onSpan(event: Event): void { this.set('/span', this.value(event)); void this.readMonths(); }
 
   // ---------------------------------------------------------------- source search
   private embeddingKey(): string { return `${!!this.get('/embeddings/enabled')} ${this.get('/embeddings/model')}`; }
@@ -231,24 +236,33 @@ export default class Settings extends Base {
     const deployed = s.deployed.map(d => ({key: d.model, text: `${d.model} (${d.status.toLowerCase()})`}));
     const options = [{key: AUTO, text: 'Automatic'}, ...deployed.filter((d, i) => deployed.findIndex(x => x.key === d.key) === i)];
     if (!options.some(o => o.key === model)) options.push({key: model, text: `${model} (not deployed)`});
-    this.set('/embeddings', {enabled: keepForm ? now.enabled : s.setting.enabled, model: keepForm ? now.model : model, options, changed: false, running: s.running, effective: s.effective_model || '',
+    const offers = s.aicore_error ? [] : (s.available || []).map(a => ({key: a.model, text: a.model}));
+    this.set('/embeddings', {offers, offer: offers.some(o => o.key === now.offer) ? now.offer : offers[0]?.key || '', group: s.resource_group, deploying: now.deploying, enabled: keepForm ? now.enabled : s.setting.enabled, model: keepForm ? now.model : model, options, changed: false, running: s.running, effective: s.effective_model || '',
       facts: [{label: 'Model in effect', value: s.effective_model || 'None, ranked by words'}, {label: 'Vectors', value: `${count(s.vectors)} of ${count(s.nodes)}${s.stale ? `, ${count(s.stale)} to compute` : ''}`},
         ...(s.running ? [{label: 'Computing', value: s.progress ? `${count(s.progress.done)} of ${count(s.progress.total)}` : 'Started'}] : last ? [{label: 'Last run', value: last.error_class ? `Failed (${last.error_class})` : `${count(last.embedded)} computed, ${when(last.finished_at)}`}] : [])],
-      notice: s.aicore_error ? 'SAP AI Core could not be read, so the deployed models are not known.' : s.deployed.length ? '' : 'No embedding model is deployed. Deploying one is done in the SAPUI5 administration, because AI Core bills for it.'});
+      notice: s.aicore_error ? 'SAP AI Core could not be read, so the deployed models are not known.' : s.deployed.length ? '' : 'No embedding model is deployed yet.'});
     this.stored.embeddings = `${s.setting.enabled} ${model}`;
   }
   private async readEmbeddings(): Promise<void> { try { this.showEmbeddings(await this.service().getEmbeddings(), true); this.touch(); } catch { /* The next beat reads it again. */ } }
   private async saveEmbeddings(): Promise<boolean> {
     const {enabled, model} = this.get('/embeddings'); this.showEmbeddings(await this.service().setEmbeddings({enabled: !!enabled, model: model === AUTO ? null : model}), true); return true;
   }
+  /** A deployment costs money for as long as it runs: it is asked about with the name and the place. */
+  onDeploy(): void {
+    const {offer, group} = this.get('/embeddings'); if (!offer) return;
+    this.ask({title: `Deploy ${offer}?`, message: this.text(group ? 'embDeployConfirm' : 'embDeployConfirmNoGroup', group ? [offer, group] : [offer]), action: 'Deploy', go: () => void this.deploy(offer)});
+  }
+  private async deploy(model: string): Promise<void> {
+    this.set('/embeddings/deploying', true);
+    await this.act(async () => { const r = await this.service().deployEmbeddingModel(model); this.done(this.text(r.created === false ? 'embDeployExisting' : 'embDeployRequested', [model, r.status])); });
+    this.set('/embeddings/deploying', false); await this.readEmbeddings();
+  }
   onRunEmbeddings(): void { void this.act(async () => { await this.service().runEmbeddings(); this.set('/embeddings/running', true); await this.readEmbeddings(); }); }
 
   // ---------------------------------------------------------------- import and export
   onExport(): void {
     void this.act(async () => {
-      const url = URL.createObjectURL(new Blob([JSON.stringify(await this.service().exportConfig(), null, 2)], {type: 'application/json'}));
-      const link = document.createElement('a'); link.href = url; link.download = `agents-${new Date().toISOString().slice(0, 10)}.json`; link.click();
-      setTimeout(() => URL.revokeObjectURL(url), 10000);
+      save(`agents-${new Date().toISOString().slice(0, 10)}.json`, await this.service().exportConfig());
     });
   }
   async onFile(event: Event): Promise<void> {

@@ -1,39 +1,41 @@
 <mvc:View controllerName="agent.console.controller.Agents" xmlns:mvc="sap.ui.core.mvc" xmlns:cq="@cinque/ui/dist" displayBlock="true" height="100%">
 	<cq:Columns id="columns" height="100%" layout="{= ${app>/desk/wide} ? (${app>/desk/full} ? 'second-full' : 'two') : (${app>/desk/open} ? 'second-full' : 'one') }" resizable="true" sizes="{app>/desk/sizes}" resize=".onResize" firstLabel="Agents" secondLabel="Agent">
-		<cq:Stack gap="0" class="csList">
-			<cq:Stack gap="3" class="csListHead">
-				<cq:Stack direction="row" gap="3" alignItems="center">
-					<cq:Heading level="1" size="3" text="Agents" class="csGrow" />
+		<cq:Page embedded="true" stickyHeader="true" plain="true" class="csList">
+			<cq:title><cq:Heading level="1" size="3" lines="1" text="Agents" /></cq:title>
+			<cq:actions>
 					<cq:Button id="create" variant="outline" size="icon" accessibleName="New agent" click=".onCreate"><cq:Icon name="plus" /></cq:Button>
-				</cq:Stack>
+			</cq:actions>
+			<cq:toolbar>
 				<cq:Stack direction="row" gap="2" alignItems="center">
-					<cq:Search id="search" value="{/query}" placeholder="Search" accessibleName="Search agents" input=".onFilter" class="csGrow" />
-					<cq:Select id="filter" value="{/filter}" accessibleName="Show" change=".onFilter" class="csListFilter">
+					<cq:Stack grow="true" minWidth="14rem"><cq:Search id="search" value="{/query}" placeholder="Search" accessibleName="Search agents" input=".onFilter" /></cq:Stack>
+					<cq:Select id="filter" value="{/filter}" accessibleName="Show" change=".onFilter" width="8.5rem">
 						<cq:SelectOption value="all" text="All agents" />
 						<cq:SelectOption value="on" text="Enabled" />
 						<cq:SelectOption value="off" text="Disabled" />
 						<cq:SelectOption value="chat" text="Available in chat" />
 						<cq:SelectOption value="api" text="With a run endpoint" />
+						<cq:SelectOption value="trouble" text="Cannot reach a system" />
 					</cq:Select>
 				</cq:Stack>
-			</cq:Stack>
+			</cq:toolbar>
 			<cq:Alert variant="destructive" icon="alert-circle" text="{/error}" dismissible="true" visible="{= !!${/error} }" close=".onDismissError" />
-			<cq:Skeleton class="csSkeleton" visible="{/loading}" />
+			<cq:Alert id="trouble" variant="critical" icon="alert-circle" text="{/trouble}" visible="{= !!${/trouble} &amp;&amp; ${/filter} !== 'trouble' &amp;&amp; !${/loading} }"><cq:action><cq:Button size="sm" variant="outline" text="Show" accessibleName="Show the agents that cannot reach a system" click=".onTrouble" /></cq:action></cq:Alert>
+			<cq:Skeleton visible="{/loading}" height="12rem" />
 			<cq:Stack gap="4" visible="{= !${/loading} }" content="{path: '/groups', key: 'name', templateShareable: false}">
 				<cq:Stack gap="1">
-					<cq:Text variant="caption" text="{name} ({count})" class="csListGroup" />
-					<cq:ItemGroup compact="true" accessibleName="{name}" content="{path: 'rows', key: 'id', templateShareable: false}">
-						<cq:Item href="#/agents/{id}" heading="{name}" description="{description}" selected="{= ${app>/desk/open} === '' + ${id} }" class="csEntry">
+					<cq:Text variant="caption" text="{name} ({count})" />
+					<cq:ItemGroup compact="true" flush="true" accessibleName="{name}" content="{path: 'rows', key: 'id', templateShareable: false}">
+						<cq:Item href="#/agents/{id}" heading="{name}" description="{description}" selected="{= ${app>/desk/open} === '' + ${id} }" lines="1">
 							<cq:media><cq:Status variant="{= ${enabled} ? 'positive' : 'neutral' }" /></cq:media>
-							<cq:actions><cq:Icon name="shield-check" accessibleName="Advanced" visible="{= ${tier} === 'advanced' }" class="csEntryMark" /></cq:actions>
+							<cq:actions><cq:Icon name="alert-circle" accessibleName="{trouble}" visible="{= !!${trouble} }" tone="negative" /><cq:Icon name="shield-check" accessibleName="Advanced" visible="{= ${tier} === 'advanced' }" tone="muted" /></cq:actions>
 						</cq:Item>
 					</cq:ItemGroup>
 				</cq:Stack>
 			</cq:Stack>
 			<cq:Empty icon="robot" heading="{= ${/total} ? 'No agent matches' : 'No agents yet' }" text="{= ${/total} ? 'Change the search or the filter.' : 'Create the first one, or import a configuration in Settings.' }" visible="{= !${/loading} &amp;&amp; !${/error} &amp;&amp; ${/groups}.length === 0 }" />
-		</cq:Stack>
+		</cq:Page>
 		<cq:second>
-			<cq:Empty id="none" icon="robot" heading="Choose an agent" text="What it does, what it can use and when it ran is shown here." visible="{= ${app>/desk/wide} &amp;&amp; !${app>/desk/open} }" class="csNone" />
+			<cq:Empty id="none" icon="robot" heading="Choose an agent" text="What it does, what it can use and when it ran is shown here." visible="{= ${app>/desk/wide} &amp;&amp; !${app>/desk/open} }" height="100%" />
 			<!-- One after the other it stays while it closes, so that the focus finds its way back into the list. -->
 			<mvc:XMLView id="detail" viewName="agent.console.view.Agent" displayBlock="true" height="100%" visible="{= !${app>/desk/wide} || !!${app>/desk/open} }" class="csDesk" />
 		</cq:second>

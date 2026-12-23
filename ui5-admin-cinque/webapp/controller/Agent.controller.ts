@@ -1,7 +1,8 @@
 import type Event from 'sap/ui/base/Event';
 import FormPage from './FormPage';
+import { troubles } from '../model/health';
 import { build, defaultMode, fieldsFor, modeOptions, newlyAllowed, REMOTE, serverView, typeOf, typeOptions, type Lists } from '../model/server';
-import { duration, statusText, variant, when } from '../model/show';
+import { duration, short, statusText, variant, when } from '../model/show';
 import bitbucketEntry from '../shared/model/bitbucketEntry';
 import hanaEntry from '../shared/model/hanaEntry';
 import inaEntry from '../shared/model/inaEntry';
@@ -71,8 +72,8 @@ export default class Agent extends FormPage {
     const invoke = invokeSettings.toForm(agent.result_schema, agent.invoke_limits);
     this.set('/invoke', {...invoke, media: invoke.mediaTypes.join(',')});
     const choices = (all: {name: string; description: string}[], chosen: string[]) => [
-      ...all.map(x => ({name: x.name, description: x.description, on: chosen.includes(x.name)})),
-      ...chosen.filter(n => !all.some(x => x.name === n)).map(n => ({name: n, description: 'Not found any more. Untick it to remove it.', on: true}))].sort((a, b) => a.name.localeCompare(b.name));
+      ...all.map(x => ({name: x.name, description: x.description, about: short(x.description), on: chosen.includes(x.name)})),
+      ...chosen.filter(n => !all.some(x => x.name === n)).map(n => ({name: n, description: '', about: 'Not found any more. Untick it to remove it.', on: true}))].sort((a, b) => a.name.localeCompare(b.name));
     this.set('/skills', choices(skills, agent.skills)); this.set('/peers', choices(this.others, agent.peers));
     this.showServers(); this.keep(this.form()); this.summary();
   }
@@ -99,10 +100,11 @@ export default class Agent extends FormPage {
 
   private async readActivity(agent: AgentRow, current: () => boolean): Promise<void> {
     const s = this.service();
-    const [runs, used, signins] = await Promise.allSettled([s.listRuns({agentId: agent.id, limit: 10}), s.getAgentWhereUsed(agent.id), s.agentCredentials(agent.id)]);
+    const [runs, used, signins, health] = await Promise.allSettled([s.listRuns({agentId: agent.id, limit: 10}), s.getAgentWhereUsed(agent.id), s.agentCredentials(agent.id), s.credentialHealth()]);
     if (!current()) return;
     const failed = 'This could not be read.';
     this.set('/activity', {
+      trouble: health.status === 'fulfilled' ? (troubles(health.value).get(agent.name) || []).join('\n') : '',
       runs: runs.status === 'fulfilled' ? runs.value.map(r => ({id: r.id, when: when(r.started_at), summary: r.error || r.summary || (r.status === 'running' ? '' : duration(r.started_at, r.finished_at)), variant: variant(r.status), statusText: statusText(r.status)})) : [],
       used: used.status === 'rejected' ? failed : [...used.value.peers.map(p => `Peer of ${p.name}`), ...used.value.workflows.map(w => `Workflow ${w.name}, ${w.steps.length === 1 ? 'one step' : `${w.steps.length} steps`}`)].join('\n') || 'No other agent and no workflow uses it.',
       signins: signins.status === 'rejected' ? [] : signins.value.filter(c => c.needs_token).map(c => {

@@ -30,3 +30,5 @@ export function cost(c?: RunCost | null): string {
   return c.complete ? amount : `${amount} (partly priced)`;
 }
 export const triggerText = (trigger: string): string => ({manual: 'Run now', scheduler: 'Schedule', schedule: 'Schedule', invoke: 'Invoke API'})[trigger] || trigger;
+/** A long description in a list of choices: its beginning says enough. */
+export const short = (text: string, most = 120): string => text.length > most ? text.slice(0, most).replace(/\s+\S*$/, '') + '…' : text;

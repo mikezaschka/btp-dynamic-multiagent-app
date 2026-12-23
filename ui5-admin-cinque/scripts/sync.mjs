@@ -12,7 +12,7 @@ const files = [
 	...["types", "AdminService", "costTypes", "dataCatalogTypes", "inaTypes", "modelProviderTypes", "workflowApprovalTypes"].map((n) => `service/${n}.ts`),
 	...["builtins", "remoteUrl", "validators", "oauthConfig", "odataCatalog", "odataEntry", "inaEntry", "hanaEntry", "bitbucketEntry", "gitEntry",
 		"reconcileEntry", "stepKinds", "workflowSteps", "workflowStepRules", "workflowApprovals", "invokeSettings", "modelPrices", "modelProviders",
-		"costMonths", "importBundle", "autoRefresh", "inaQueries", "odataDestinations"].map((n) => `model/${n}.ts`),
+		"costMonths", "importBundle", "dataCatalog", "dataCatalogLinks", "autoRefresh", "inaQueries", "odataDestinations"].map((n) => `model/${n}.ts`),
 	"i18n/i18n.properties",
 ];
 // The one difference: this app stands at /console and calls the admin API at its own address.

@@ -34,6 +34,9 @@ export default class Component extends UIComponent {
   /** Set by each list under the name of its route: reads it again after an entry was saved or deleted. */
   readonly changed: Record<string, () => void> = {};
 
+  /** A service read from a file, for the page of a new one. */
+  draft?: unknown;
+
   init(): void {
     this.scheme = window.matchMedia('(prefers-color-scheme: dark)');
     registerIcons(consoleIcons);
@@ -43,12 +46,15 @@ export default class Component extends UIComponent {
     let sizes = ''; try { sizes = localStorage.getItem('console-columns') || ''; } catch { /* As above. */ }
     try { folded = localStorage.getItem('console-folded') === 'true'; } catch { /* As above. */ }
     this.setModel(new JSONModel({
-      route: '', mode, look: keptLook(), principal: '', navOpen: false, folded, dirty: false, desk: {open: '', wide: true, full: false, sizes}, settings: {open: false, dirty: false, save: {state: 'idle', time: ''}}, expired: false, denied: false, narrow: false,
+      route: '', mode, look: keptLook(), principal: '', navOpen: false, folded, dirty: false, desk: {open: '', wide: true, full: false, sizes}, settings: {open: false, dirty: false, save: {state: 'idle', time: ''}}, expired: false, denied: false, narrow: false, phone: false,
       ask: {open: false, title: '', message: '', action: '', destructive: false},
+      tour: {open: false, step: 0},
       bell: {items: [], unread: 0, open: false}
     }), 'app');
     super.init();
     this.applyMode(mode);
+    const phone = window.matchMedia('(max-width: 599px)'), fits = () => this.app().setProperty('/phone', phone.matches);
+    phone.addEventListener('change', fits); fits();
     this.scheme.addEventListener('change', () => this.applyMode(this.app().getProperty('/mode') as Mode));
     const router = this.getRouter() as unknown as Router;
     router.hold = next => {
@@ -59,8 +65,8 @@ export default class Component extends UIComponent {
       if (this.app().getProperty('/settings/dirty')) void this.flushSettings().then(() => this.unsaved() ? ask() : go()); else ask();
       return true;
     };
-    // An address nobody knows (also #/agents) opens the list instead of nothing.
-    router.attachBypassed(() => router.navTo('agents', {}, undefined, true));
+    // An address nobody knows opens the first page instead of nothing.
+    router.attachBypassed(() => router.navTo('home', {}, undefined, true));
     router.leave = () => { if (this.app().getProperty('/ask/open')) this.answer(false); this.closeSettings(); };
     router.settings = tab => this.openSettings(tab);
     window.addEventListener('beforeunload', event => { if (this.unsaved()) { event.preventDefault(); event.returnValue = ''; } });

@@ -1,9 +1,9 @@
 <mvc:View controllerName="agent.console.controller.ODataService" xmlns:mvc="sap.ui.core.mvc" xmlns:core="sap.ui.core" xmlns:cq="@cinque/ui/dist" displayBlock="true">
-	<cq:Page id="page" embedded="true" stickyHeader="true" class="csAgent">
+	<cq:Page id="page" embedded="true" stickyHeader="true">
 		<cq:media><cq:Button id="back" variant="ghost" size="icon" accessibleName="Back to OData services" visible="{= !${app>/desk/wide} }" click=".onBack"><cq:Icon name="arrow-left" /></cq:Button></cq:media>
 		<cq:title>
 			<cq:Stack direction="row" gap="3" alignItems="center">
-				<cq:Heading level="2" size="3" lines="1" text="{= ${/fresh} ? 'New service' : ${/title} }" class="csTitle" />
+				<cq:Heading level="2" size="3" lines="1" text="{= ${/fresh} ? 'New service' : ${/title} }" />
 				<cq:Status variant="{= ${/stored/enabled} ? 'positive' : 'neutral' }" text="{= ${/stored/enabled} ? 'Enabled' : 'Disabled' }" visible="{= !!${/id} &amp;&amp; ${app>/desk/wide} }" />
 			</cq:Stack>
 		</cq:title>
@@ -12,44 +12,45 @@
 			<cq:Menu id="more" accessibleName="Actions for {/title}" placement="bottom-end" select=".onMore" visible="{= !!${/id} }">
 				<cq:trigger><cq:Button variant="ghost" size="icon" accessibleName="Actions for {/title}"><cq:Icon name="dots" /></cq:Button></cq:trigger>
 				<cq:MenuItem value="copy" icon="copy-plus" text="Duplicate" />
+				<cq:MenuItem value="file" icon="download" text="Download as a file" />
 				<cq:MenuSeparator />
 				<cq:MenuItem value="delete" icon="trash" variant="destructive" text="Delete" />
 			</cq:Menu>
 			<cq:Button id="full" variant="ghost" size="icon" accessibleName="{= ${app>/desk/full} ? 'Show the list' : 'Use the full width' }" visible="{app>/desk/wide}" click=".onFull"><cq:Icon name="{= ${app>/desk/full} ? 'arrows-minimize' : 'arrows-maximize' }" /></cq:Button>
 			<cq:Button id="close" variant="ghost" size="icon" accessibleName="Close" visible="{app>/desk/wide}" click=".onBack"><cq:Icon name="x" /></cq:Button>
 		</cq:actions>
-		<cq:Alert id="loadError" variant="destructive" icon="alert-circle" dismissible="true" visible="{= !!${/error} &amp;&amp; !(${/fresh} || ${app>/dirty}) }" close=".onDismissError" class="csAgentNote csPre" text="{/error}" />
-		<cq:Alert variant="default" icon="info-circle" text="{/notice}" visible="{= !!${/notice} }" class="csAgentNote" />
-		<cq:Alert id="testResult" variant="{= ${/test/variant} || 'default' }" text="{/test/text}" dismissible="true" close=".onDismissTest" visible="{= !!${/test} }" class="csAgentNote csPre" />
-		<cq:Alert id="stale" variant="critical" icon="alert-circle" visible="{= !!${/stale} }" class="csAgentNote" text="{= ${/stale} === 'changed' ? 'Somebody else saved it while it was open here. Nothing of yours was saved. Reload to see it as it is now; what you typed is lost then.' : 'It was deleted in the meantime. You can save what is on this page as a new service.' }">
+		<cq:Alert id="loadError" variant="destructive" icon="alert-circle" dismissible="true" visible="{= !!${/error} &amp;&amp; !(${/fresh} || ${app>/dirty}) }" close=".onDismissError" text="{/error}" wrap="lines" />
+		<cq:Alert variant="default" icon="info-circle" text="{/notice}" visible="{= !!${/notice} }" />
+		<cq:Alert id="testResult" variant="{= ${/test/variant} || 'default' }" text="{/test/text}" dismissible="true" close=".onDismissTest" visible="{= !!${/test} }" wrap="lines" />
+		<cq:Alert id="stale" variant="critical" icon="alert-circle" visible="{= !!${/stale} }" text="{= ${/stale} === 'changed' ? 'Somebody else saved it while it was open here. Nothing of yours was saved. Reload to see it as it is now; what you typed is lost then.' : 'It was deleted in the meantime. You can save what is on this page as a new service.' }">
 			<cq:action>
 				<cq:Button size="sm" variant="outline" text="Reload" visible="{= ${/stale} === 'changed' }" click=".onReload" />
 				<cq:Button size="sm" variant="outline" text="Save as new" visible="{= ${/stale} === 'deleted' }" click=".onSaveAsNew" />
 			</cq:action>
 		</cq:Alert>
-		<cq:Skeleton class="csSkeleton csAgentNote" visible="{/loading}" />
-		<cq:AnchorNav id="sections" accessibleName="Sections of the service" sticky="true" class="csSections" visible="{= !${/loading} &amp;&amp; ${/ready} }">
+		<cq:Skeleton visible="{/loading}" height="12rem" />
+		<cq:AnchorNav id="sections" accessibleName="Sections of the service" sticky="true" visible="{= !${/loading} &amp;&amp; ${/ready} }">
 			<cq:Anchor target="part-basics" label="Basics" />
 			<cq:Anchor target="part-connection" label="Connection" />
 			<cq:Anchor target="part-sets" label="Entity sets" />
 			<cq:Anchor target="part-operations" label="Operations" />
 			<cq:Anchor target="part-users" label="Used by" visible="{= !!${/id} }" />
 		</cq:AnchorNav>
-		<cq:Stack gap="4" visible="{= !${/loading} &amp;&amp; ${/ready} }" class="csCards">
+		<cq:Stack gap="4" visible="{= !${/loading} &amp;&amp; ${/ready} }">
 			<cq:Card id="part-basics" heading="Basics" headingLevel="3" description="What an agent reads to decide whether this is the right source.">
 				<cq:Stack gap="4">
 					<cq:Switch id="enabled" text="Enabled" checked="{/form/enabled}" change=".onEdit" />
-					<cq:Field label="Title" required="true" error="{/errors/title}"><cq:Input id="title" value="{/form/title}" required="true" input=".onEdit" class="csFull" /></cq:Field>
-					<cq:Field label="Name" required="true" error="{/errors/name}" description="{= ${/fresh} ? 'Lower-case letters, digits and hyphens. Agents call it by this name, so it cannot be changed later.' : 'Agents call it by this name. It cannot be changed; duplicate it to give it another one.' }"><cq:Input id="name" value="{/form/name}" required="true" readonly="{= !${/fresh} }" input=".onEdit" class="csFull" /></cq:Field>
-					<cq:Field label="Use it for" required="true" error="{/errors/purpose}" description="One line, at most 200 characters: the questions it answers."><cq:Input id="purpose" value="{/form/purpose}" required="true" input=".onEdit" class="csFull" /></cq:Field>
-					<cq:Field label="Not for" error="{/errors/not_for}" description="What it looks right for but is not, and what to use instead."><cq:Input id="not_for" value="{/form/not_for}" input=".onEdit" class="csFull" /></cq:Field>
+					<cq:Field label="Title" required="true" error="{/errors/title}"><cq:Input id="title" value="{/form/title}" required="true" input=".onEdit" /></cq:Field>
+					<cq:Field label="Name" required="true" error="{/errors/name}" description="{= ${/fresh} ? 'Lower-case letters, digits and hyphens. Agents call it by this name, so it cannot be changed later.' : 'Agents call it by this name. It cannot be changed; duplicate it to give it another one.' }"><cq:Input id="name" value="{/form/name}" required="true" readonly="{= !${/fresh} }" input=".onEdit" /></cq:Field>
+					<cq:Field label="Use it for" required="true" error="{/errors/purpose}" description="One line, at most 200 characters: the questions it answers."><cq:Input id="purpose" value="{/form/purpose}" required="true" input=".onEdit" /></cq:Field>
+					<cq:Field label="Not for" error="{/errors/not_for}" description="What it looks right for but is not, and what to use instead."><cq:Input id="not_for" value="{/form/not_for}" input=".onEdit" /></cq:Field>
 				</cq:Stack>
 			</cq:Card>
 			<cq:Card id="part-connection" heading="Connection" headingLevel="3">
 				<cq:Stack gap="4">
 					<core:Fragment fragmentName="agent.console.fragment.Connection" type="XML" />
-					<cq:Field label="Service path" required="true" error="{/errors/service_path}" description="The path on the SAP system, for example /sap/opu/odata/sap/API_COSTCENTER_SRV."><cq:Input id="service_path" value="{/form/service_path}" required="true" input=".onEdit" class="csFull" /></cq:Field>
-					<cq:Field label="Kind" error="{/errors/kind}" description="{= ${/form/kind} === 'generic' ? 'Its function imports sent with GET count as reading: they need no “Allow writes” and are not recorded.' : '' }"><cq:Select id="kind" value="{/form/kind}" change=".onEdit" class="csFull"><cq:SelectOption value="odata" text="OData service" /><cq:SelectOption value="generic" text="SAP data service (ZAGENT_DATA)" /></cq:Select></cq:Field>
+					<cq:Field label="Service path" required="true" error="{/errors/service_path}" description="The path on the SAP system, for example /sap/opu/odata/sap/API_COSTCENTER_SRV."><cq:Input id="service_path" value="{/form/service_path}" required="true" input=".onEdit" /></cq:Field>
+					<cq:Field label="Kind" error="{/errors/kind}" description="{= ${/form/kind} === 'generic' ? 'Its function imports sent with GET count as reading: they need no “Allow writes” and are not recorded.' : '' }"><cq:Select id="kind" value="{/form/kind}" change=".onEdit"><cq:SelectOption value="odata" text="OData service" /><cq:SelectOption value="generic" text="SAP data service (ZAGENT_DATA)" /></cq:Select></cq:Field>
 					<cq:Field label="OData version" description="{= ${/form/kind} === 'generic' ? 'An SAP data service is always V2.' : '' }"><cq:RadioGroup id="version" value="{/form/odata_version}" orientation="horizontal" enabled="{= ${/form/kind} !== 'generic' }" change=".onEdit"><cq:Radio value="v2" text="V2" /><cq:Radio value="v4" text="V4" /></cq:RadioGroup></cq:Field>
 				</cq:Stack>
 			</cq:Card>
@@ -60,7 +61,7 @@
 				</cq:actions>
 				<cq:Stack gap="3">
 					<cq:Stack direction="row" gap="1" visible="{= !!${/readAt} }"><cq:Text variant="muted" text="$metadata read" /><cq:RelativeTime datetime="{= ${/readAt} || '' }" /></cq:Stack>
-					<cq:Search id="setQuery" value="{/setQuery}" placeholder="Search" accessibleName="Search entity sets" input=".onFindSet" visible="{= ${/sets}.length > 8 }" class="csFull" />
+					<cq:Search id="setQuery" value="{/setQuery}" placeholder="Search" accessibleName="Search entity sets" input=".onFindSet" visible="{= ${/sets}.length > 8 }" />
 					<cq:ItemGroup id="sets" accessibleName="Entity sets" visible="{= ${/setsShown}.length > 0 }" content="{path: '/setsShown', key: 'name', templateShareable: false}">
 						<cq:Item variant="outline" interactive="true" heading="{title}" description="{detail}" click=".onSet">
 							<cq:actions>
@@ -76,7 +77,7 @@
 				<cq:Stack gap="3">
 					<cq:ItemGroup id="operations" accessibleName="Operations" visible="{= ${/operations}.length > 0 }" content="{path: '/operations', key: 'name', templateShareable: false}">
 						<cq:Item variant="outline" interactive="true" heading="{title}" description="{detail}" click=".onOperation">
-							<cq:Text variant="muted" text="{why}" class="csNegative" visible="{= !!${why} }" />
+							<cq:Text text="{why}" visible="{= !!${why} }" tone="negative" />
 							<cq:actions>
 								<cq:Badge variant="{= ${write} ? 'critical' : 'secondary' }" text="{= ${write} ? 'Changes data' : 'Reads' }" visible="{enabled}" />
 								<cq:Text variant="muted" text="Off" visible="{= !${enabled} }" />
@@ -90,15 +91,15 @@
 				<cq:Stack gap="3">
 					<cq:Alert variant="critical" text="{/userNote}" visible="{= !!${/userNote} }" />
 					<cq:ItemGroup compact="true" accessibleName="Used by" visible="{= ${/users}.length > 0 }" content="{path: '/users', key: 'agent_id', templateShareable: false}">
-						<cq:Item href="#/agents/{agent_id}" heading="{agent}" class="csEntry"><cq:media><cq:Status variant="{= ${enabled} ? 'positive' : 'neutral' }" accessibleName="{= ${enabled} ? 'Enabled' : 'Disabled' }" /></cq:media><cq:actions><cq:Badge variant="critical" text="Allow writes" visible="{= ${allow_write} === true }" /></cq:actions></cq:Item>
+						<cq:Item href="#/agents/{agent_id}" heading="{agent}" lines="1"><cq:media><cq:Status variant="{= ${enabled} ? 'positive' : 'neutral' }" accessibleName="{= ${enabled} ? 'Enabled' : 'Disabled' }" /></cq:media><cq:actions><cq:Badge variant="critical" text="Allow writes" visible="{= ${allow_write} === true }" /></cq:actions></cq:Item>
 					</cq:ItemGroup>
 				</cq:Stack>
 			</cq:Card>
 		</cq:Stack>
 		<cq:footer>
 			<cq:SaveBar id="saveBar" open="{= !!${/fresh} || !!${app>/dirty} }" saving="{/saving}" saveDisabled="{/loading}" text="{= ${/fresh} ? 'Not created yet' : '' }" saveText="{= ${/fresh} ? 'Create' : '' }" discardText="{= ${/fresh} ? 'Cancel' : '' }" save=".onSave" discard=".onDiscard">
-				<cq:Alert id="error" variant="destructive" icon="alert-circle" dismissible="true" visible="{= !!${/error} &amp;&amp; (${/fresh} || ${app>/dirty}) }" close=".onDismissError" text="{/error}" class="csPre" />
-				<cq:Alert id="pending" variant="critical" text="{/pending}" visible="{= !!${/pending} }" class="csPre" />
+				<cq:Alert id="error" variant="destructive" icon="alert-circle" dismissible="true" visible="{= !!${/error} &amp;&amp; (${/fresh} || ${app>/dirty}) }" close=".onDismissError" text="{/error}" wrap="lines" />
+				<cq:Alert id="pending" variant="critical" text="{/pending}" visible="{= !!${/pending} }" wrap="lines" />
 			</cq:SaveBar>
 		</cq:footer>
 	</cq:Page>
