@@ -3,8 +3,7 @@ import { UndoHistory } from '@cinque/ui/dist/undo-history';
 import FormPage from './FormPage';
 import { valuesOf } from '../model/form';
 import { applyFields, kindOptions, KINDS, newStep, stepFields } from '../model/steps';
-import { copy, draw, EACH, graphOf, isFan, newBranch, parts, placeOf, problems, put, receives, shift, stateOf, titleOf, twin, uid, wireBranches, wireSteps, without, type Graph, type GraphStep, type Problem, type Spot } from '../model/workflowGraph';
-import { statusText, variant, when } from '../model/show';
+import { copy, draw, EACH, graphOf, isFan, newBranch, parts, placeOf, problems, put, receives, shift, shiftBranch, spotOf, spots, stateOf, titleOf, twin, uid, wireBranches, wireSteps, without, type Graph, type GraphStep, type Problem, type Spot } from '../model/workflowGraph';
 import { emptyRule, kindOf } from '../shared/model/stepKinds';
 import { AdminError } from '../shared/service/AdminService';
 import type { StepKind, WorkflowDetail } from '../shared/service/types';
@@ -12,7 +11,7 @@ import type { StepKind, WorkflowDetail } from '../shared/service/types';
 const EMPTY: Record<string, any> = {name: '', description: '', api_slug: '', run_as_principal: '', run_timeout_seconds: 1800, skip_seen_items: true, max_parallel_items: 1, on_unknown_branch: 'fail', enabled: true};
 /** Settings that say how the items are run: they are shown at the frame around them. */
 const OF_ITEMS = ['skip_seen_items', 'max_parallel_items', 'on_unknown_branch'];
-const NO_PANEL = {type: 'general', key: '', heading: 'Workflow', place: '', receives: '', kind: 'agent', about: '', kinds: kindOptions, canChangeKind: true, rules: [], fields: [], wrong: '', branchKey: '', branchText: '', branchError: ''};
+const NO_PANEL = {type: 'general', key: '', heading: 'Workflow', place: '', receives: '', kind: 'agent', about: '', kinds: kindOptions, canChangeKind: true, agent: '', agentId: 0, spot: '', spots: [], rules: [], fields: [], wrong: '', branchKey: '', branchText: '', branchError: ''};
 const PICKS: [string, StepKind[]][] = [['Logic', ['condition', 'transform', 'http', 'python']], ['People', ['approval', 'input']]];
 
 /**
@@ -24,6 +23,7 @@ const PICKS: [string, StepKind[]][] = [['Logic', ['condition', 'transform', 'htt
 export default class Workflow extends FormPage {
   private graph: Graph = {w: {}, steps: [], branches: []};
   private agents: string[] = [];
+  private ids = new Map<string, number>();
   private wrong: Problem[] = [];
   private past = new UndoHistory<Graph>(this.graph);
   private typing?: ReturnType<typeof setTimeout>;
@@ -31,7 +31,7 @@ export default class Workflow extends FormPage {
 
   onInit(): void {
     this.start({id: 0, title: '', enabled: false, fresh: false, ready: false, view: 'edit', w: {...EMPTY}, nodes: [], links: [], groups: [], at: {from: '', to: '', group: ''}, moved: '', picking: false, picks: [], canUndo: false, canRedo: false,
-      left: 0, open: false, panel: {...NO_PANEL}, runs: [], errors: {}, unknown: [{key: 'fail', text: 'The item fails'}, {key: 'skip', text: 'The branch is left out'}]});
+      left: 0, open: false, panel: {...NO_PANEL}, errors: {}, unknown: [{key: 'fail', text: 'The item fails'}, {key: 'skip', text: 'The branch is left out'}]});
     this.onRoute(['workflow'], ({id}) => void this.read(id));
   }
   private flow(): any { return this.byId('flow')?.getDomRef(); }
@@ -44,10 +44,9 @@ export default class Workflow extends FormPage {
       const s = this.service();
       const [w, agents] = await Promise.all([fresh ? {...EMPTY, id: 0, branches: [], steps: []} as unknown as WorkflowDetail : s.getWorkflow(Number(id)), s.listAgents()]);
       if (!current()) return;
-      this.agents = agents.filter(a => a.enabled).map(a => a.name).sort((a, b) => a.localeCompare(b));
+      this.ids = new Map(agents.map(a => [a.name, a.id])); this.agents = agents.filter(a => a.enabled).map(a => a.name).sort((a, b) => a.localeCompare(b));
       this.fill(w); this.set('/ready', true); this.set('/open', fresh || this.roomy());
       setTimeout(() => { if (current()) this.flow()?.fit?.(); }, 60);
-      if (!fresh) void this.readRuns();
     });
   }
   private fill(w: WorkflowDetail, selected = ''): void {
@@ -57,12 +56,14 @@ export default class Workflow extends FormPage {
     this.set('/id', w.id || 0); this.set('/title', w.name); this.set('/enabled', w.enabled); this.set('/w', settings);
     this.redraw(selected); this.choose(selected); this.keep(stateOf(this.graph));
   }
-  private async readRuns(): Promise<void> {
+  /** The newest run is shown as a picture of its own; the others are listed there. */
+  private async readRuns(go = false): Promise<void> {
     const id = this.get('/id');
     try {
-      const runs = await this.service().listWorkflowRuns({workflowId: id, limit: 20});
-      if (id === this.get('/id')) this.set('/runs', runs.map(r => ({id: r.id, when: when(r.started_at), summary: r.error || r.summary || '', variant: variant(r.status), statusText: statusText(r.status)})));
-    } catch { if (id === this.get('/id')) this.set('/runs', []); }
+      const [newest] = await this.service().listWorkflowRuns({workflowId: id, limit: 1});
+      if (id !== this.get('/id')) return;
+      if (go && newest) { this.set('/view', 'edit'); this.navTo('workflowRun', {id: newest.id}); }
+    } catch (e) { if (go && id === this.get('/id')) this.report(e); }
   }
 
   // ---------------------------------------------------------------- the picture
@@ -104,7 +105,7 @@ export default class Workflow extends FormPage {
     const g = this.graph, step = g.steps.find(s => s.uid === key), branch = g.branches.find(b => b.uid === key);
     if (step) {
       const fan = parts(g).fan;
-      this.set('/panel', {...NO_PANEL, type: 'step', key, canChangeKind: !isFan(step)}); this.words(step);
+      this.set('/panel', {...NO_PANEL, type: 'step', key, canChangeKind: !isFan(step), spot: spotOf(g, step), spots: isFan(step) ? [] : spots(g)}); this.words(step);
       this.kindForm(step, kindOf(step.step), !step.lane && (!fan || fan === step));
     } else if (branch) this.set('/panel', {...NO_PANEL, type: 'branch', key, heading: `Branch ${branch.key}`, place: 'An item runs through it when the agent that lists the items names its key.', branchKey: branch.key, branchText: branch.description});
     else if (key === EACH) this.set('/panel', {...NO_PANEL, type: 'items', key, heading: 'For each item', place: 'How the items of a run are worked on.'});
@@ -112,10 +113,11 @@ export default class Workflow extends FormPage {
   }
   private words(step: GraphStep): void {
     this.set('/panel/heading', titleOf(step)); this.set('/panel/place', placeOf(this.graph, step.uid)); this.set('/panel/receives', receives(this.graph, step.uid));
+    const name = kindOf(step.step) === 'agent' ? step.step.agent_name : ''; this.set('/panel/agent', name); this.set('/panel/agentId', this.ids.get(name) || 0);
   }
   private kindForm(step: GraphStep, kind: StepKind, canList: boolean): void {
     this.set('/panel/kind', kind); this.set('/panel/about', KINDS[kind].about); this.number(copy(step.step.cfg?.rules || []));
-    this.setFields('/panel/fields', stepFields(kind, step.step, this.agents, canList));
+    this.setFields('/panel/fields', stepFields(kind, step.step, this.agents, canList, step.lane ? 'branch' : spotOf(this.graph, step) as 'once' | 'after'));
   }
   private number(rules: any[]): void { this.set('/panel/rules', rules.map((r, i) => ({...r, no: i + 1}))); }
 
@@ -182,7 +184,7 @@ export default class Workflow extends FormPage {
   /** Goes to a field of what was added, unless somebody is in the panel already. */
   private focusField(n = 0): void {
     if (this.byId('panel')?.getDomRef()?.contains(document.activeElement)) return;
-    const fields = this.byId('stepFields')?.getDomRef()?.querySelectorAll<HTMLElement>('cq-input, cq-textarea, cq-select, cq-number-input'); fields?.[n]?.focus?.({preventScroll: true});
+    const fields = this.byId('stepFields')?.getDomRef()?.querySelectorAll<HTMLElement>('cq-input, cq-textarea, cq-editor, cq-select, cq-number-input'); fields?.[n]?.focus?.({preventScroll: true});
   }
   onMove(): void {
     const step = this.graph.steps.find(s => s.uid === this.get('/moved')); if (step) this.change(put(this.graph, step, this.get('/at')), step.uid);
@@ -208,7 +210,17 @@ export default class Workflow extends FormPage {
     this.set('/open', true); this.show(branch.uid);
     setTimeout(() => { const field = this.byId('branchKey')?.getDomRef() as any; field?.focus?.({preventScroll: true}); field?.select?.(); }, 250);
   }
-  onDeleteBranch(event: Event): void { this.remove([this.row(event)?.key || this.selected()]); }
+  onBranchMenu(event: Event): void {
+    const {key} = this.row(event), action = this.value(event);
+    if (action === 'delete') this.remove([key]); else this.change(shiftBranch(this.graph, key, action === 'left' ? -1 : 1), key);
+  }
+  /** Takes the step to the end of another line, for whom does not drag it. */
+  onSpot(event: Event): void {
+    const step = this.graph.steps.find(s => s.uid === this.selected()), spot = this.value(event); if (!step || spot === spotOf(this.graph, step)) return;
+    const {once, fan, after} = parts(this.graph), rest = after.filter(s => s !== step);
+    this.change(put(this.graph, step, spot === 'once' ? {from: '', to: fan?.uid || '', group: ''} : spot === 'after' ? {from: (rest.at(-1) || once.at(-1))?.uid || '', to: '', group: EACH} : {from: '', to: '', group: spot}), step.uid); this.show(step.uid);
+  }
+  onOpenAgent(): void { this.navTo('agent', {id: this.get('/panel/agentId')}); }
   onUndo(): void { this.settleTyping(); this.back(this.past.undo()); }
   onRedo(): void { this.back(this.past.redo()); }
   private back(graph: Graph): void {
@@ -223,13 +235,20 @@ export default class Workflow extends FormPage {
   onClosePanel(): void { this.unselect(); }
   private unselect(): void { this.choose(''); this.freshen(); }
   onView(event: Event): void { this.view(this.value(event)); }
-  private view(view: string): void { this.set('/view', view || 'edit'); if (view === 'runs') void this.readRuns(); }
+  private view(view: string): void { this.set('/view', view || 'edit'); if (view === 'runs') void this.readRuns(true); }
   onMore(event: Event): void {
     const action = this.value(event);
     if (action === 'run') void this.onRun();
     else if (action === 'settings') this.onSettings();
     else if (action === 'delete') this.askDelete();
+    else if (action === 'reload') this.reload();
     else this.view(action);
+  }
+  /** What is stored now, for when somebody else changed it. */
+  private reload(): void {
+    const go = () => { this.component().discard(); void this.read(String(this.get('/id'))); };
+    if (!this.component().unsaved()) { go(); return; }
+    this.ask({title: 'Reload and lose your changes?', message: 'The workflow is read again as it is saved.', action: 'Reload', destructive: true, go});
   }
   private askDelete(): void {
     const id = this.get('/id'), name = this.get('/title');

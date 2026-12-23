@@ -120,7 +120,7 @@
 						</cq:Stack>
 					</cq:Card>
 					<cq:Card id="part-instructions" heading="Instructions" headingLevel="3" description="What the agent is told to do and how.">
-						<cq:Field label="Instructions" required="true" class="csFull" error="{/errors/instructions}"><cq:Textarea id="instructions" required="true" value="{/agent/instructions}" expandable="true" resize="none" input=".onEdit" class="csFull csCode csInstructions" /></cq:Field>
+						<cq:Field label="Instructions" required="true" class="csFull" error="{/errors/instructions}"><cq:Editor id="instructions" format="markdown" features="bold italic code link heading bulleted-list numbered-list code-block history source" expandable="true" required="true" value="{/agent/instructions}" input=".onEdit" class="csFull csInstructions" /></cq:Field>
 					</cq:Card>
 					<cq:Card id="part-tools" heading="Tools" headingLevel="3" description="MCP servers and built-in tools this agent can use. It needs at least one.">
 						<cq:actions><cq:Button id="addTool" variant="outline" text="Add tool" click=".onAddServer"><cq:start><cq:Icon name="plus" /></cq:start></cq:Button></cq:actions>
@@ -176,7 +176,7 @@
 							<cq:FormGroup id="api" heading="Run endpoint" headingLevel="4" description="A scheduler or Run now can start it with a prompt of its own." switchable="true" checked="{/agent/expose_api}" open="{/reveal/run}" checkedChange=".onEdit">
 									<cq:Field label="Runs as" description="The user whose sign-ins a scheduled run uses."><cq:Input id="runAs" value="{/agent/run_as_principal}" input=".onEdit" class="csFull" /></cq:Field>
 									<cq:Button variant="outline" size="sm" text="Use my user" click=".onMe" class="csStart" />
-									<cq:Field label="Prompt"><cq:Textarea id="prompt" value="{/agent/run_prompt}" rows="5" input=".onEdit" class="csFull" /></cq:Field>
+									<cq:Field label="Prompt"><cq:Editor id="prompt" format="markdown" features="bold italic code link heading bulleted-list numbered-list code-block history source" expandable="true" value="{/agent/run_prompt}" rows="5" input=".onEdit" class="csFull" /></cq:Field>
 									<cq:Field label="Time limit in seconds"><cq:NumberInput id="timeout" value="{/agent/run_timeout_seconds}" min="1" input=".onEdit" /></cq:Field>
 							</cq:FormGroup>
 							<cq:FormGroup id="invoke" heading="Invoke API" headingLevel="4" description="{= ${/agent/api_slug} ? 'Other applications may call it as their signed-in user, with files. One without a user also needs the run endpoint and a user to run as.' : 'Other applications may call it. Needs an API slug.' }" switchable="true" checked="{/agent/expose_invoke}" switchDisabled="{= !${/agent/api_slug} &amp;&amp; !${/agent/expose_invoke} }" open="{/reveal/invoke}" checkedChange=".onEdit">
@@ -199,7 +199,7 @@
 									<cq:Field label="At the same time" error="{/errors/max_subagents}"><cq:NumberInput id="deepCount" value="{/agent/deep/max_subagents}" min="1" max="20" input=".onEdit" /></cq:Field>
 									<cq:Field label="Levels" error="{/errors/subagent_max_depth}"><cq:NumberInput id="deepLevels" value="{/agent/deep/subagent_max_depth}" min="1" max="3" input=".onEdit" /></cq:Field>
 								</cq:Stack>
-								<cq:Field label="Instructions for sub-agents" visible="{= !!${/agent/deep/subagents} }"><cq:Textarea id="deepText" value="{/agent/deep/subagent_instructions}" rows="5" input=".onEdit" class="csFull" /></cq:Field>
+								<cq:Field label="Instructions for sub-agents" visible="{= !!${/agent/deep/subagents} }"><cq:Editor id="deepText" format="markdown" features="bold italic code link heading bulleted-list numbered-list code-block history source" expandable="true" value="{/agent/deep/subagent_instructions}" rows="5" input=".onEdit" class="csFull" /></cq:Field>
 						</cq:FormGroup>
 					</cq:Card>
 				</cq:Stack>

@@ -46,8 +46,8 @@ at the end of `css/console.css` are the page frame of this application.
 | Agents | the list, grouped by enabled and disabled, with search and filter; the agent that is open stands beside it, or takes the full width. In a narrow window one after the other |
 | Agent | an overview to read, with recent runs and sign-ins, and the configuration on one page in sections: basics, instructions (also large), tools (MCP servers and every built-in), skills and peers, access, automation (run endpoint, invoke API), deep work. Save and Discard come with the first change; run, duplicate, delete |
 | Skills | create, edit, delete |
-| Workflows | built as a picture: steps on the main line, for each item, in branches and after them, all step kinds, undo, limits, run now |
-| Runs | runs of agents and workflows, their report, tokens and cost, decisions of approval and input steps |
+| Workflows | built as a picture: steps on the main line, for each item, in branches and after them, all step kinds, undo, limits, run now; a run is shown on the same picture |
+| Runs | runs of agents and workflows, their report, tokens and cost, decisions of approval and input steps, taken at the step that waits |
 | Data sources | Overview: state, a test call and the search agents use. OData services, Analytical queries and Data catalogue are empty pages for now |
 | Settings | A dialog over the page, opened from the user menu or by `#/settings?tab=…`. Every change is saved at once, a text when its field is left: model, appearance, orchestrator, reload, providers, prices and billed cost, source search, import and export |
 

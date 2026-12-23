@@ -20,6 +20,7 @@
 				<cq:MenuItem value="runs" icon="history" text="Runs" visible="{= ${app>/narrow} &amp;&amp; ${/view} === 'edit' }" />
 				<cq:MenuItem value="edit" icon="pencil" text="Edit" visible="{= ${app>/narrow} &amp;&amp; ${/view} === 'runs' }" />
 				<cq:MenuItem value="settings" icon="settings" text="Settings" visible="{= ${app>/narrow} &amp;&amp; ${/view} === 'edit' }" />
+				<cq:MenuItem value="reload" icon="refresh" text="Reload" />
 				<cq:MenuItem value="delete" icon="trash" variant="destructive" text="Delete" />
 			</cq:Menu>
 		</cq:actions>
@@ -47,7 +48,13 @@
 					<cq:FlowGroup key="{key}" group="{group}" heading="{heading}" description="{description}" variant="{variant}" noAdd="{noAdd}" selected="{selected}" issue="{issue}" issueLevel="{issueLevel}">
 						<cq:actions>
 							<cq:Button variant="outline" size="sm" text="Add branch" visible="{isEach}" click=".onAddBranch"><cq:start><cq:Icon name="arrows-split" /></cq:start></cq:Button>
-							<cq:Button variant="ghost" size="icon-sm" accessibleName="Delete branch {heading}" visible="{isBranch}" click=".onDeleteBranch"><cq:Icon name="trash" /></cq:Button>
+							<cq:Menu accessibleName="Actions for branch {heading}" placement="bottom-end" select=".onBranchMenu" visible="{isBranch}">
+								<cq:trigger><cq:Button variant="ghost" size="icon-sm" accessibleName="Actions for branch {heading}"><cq:Icon name="dots" /></cq:Button></cq:trigger>
+								<cq:MenuItem value="left" icon="arrow-left" text="Move left" enabled="{up}" />
+								<cq:MenuItem value="right" icon="arrow-right" text="Move right" enabled="{down}" />
+								<cq:MenuSeparator />
+								<cq:MenuItem value="delete" icon="trash" variant="destructive" text="Delete" />
+							</cq:Menu>
 						</cq:actions>
 					</cq:FlowGroup>
 				</cq:groups>
@@ -63,9 +70,10 @@
 					<cq:Switch text="Enabled" checked="{/w/enabled}" change=".onEdit" />
 					<cq:Field label="Name" required="true" error="{/errors/name}"><cq:Input id="name" value="{/w/name}" required="true" input=".onEdit" class="csFull" /></cq:Field>
 					<cq:Field label="Description"><cq:Textarea id="description" value="{/w/description}" rows="3" input=".onEdit" class="csFull" /></cq:Field>
-					<cq:Field label="API slug" description="The scheduler starts it at /api/workflows/slug/run." error="{/errors/api_slug}"><cq:Input id="slug" value="{/w/api_slug}" input=".onEdit" class="csFull" /></cq:Field>
-					<cq:Field label="Runs as" description="The user whose sign-ins the agents use. Empty: each agent's own." error="{/errors/run_as_principal}"><cq:Input id="runAs" value="{/w/run_as_principal}" input=".onEdit" class="csFull" /></cq:Field>
-					<cq:Field label="Time limit of a run in seconds" error="{/errors/run_timeout_seconds}"><cq:NumberInput id="timeout" value="{/w/run_timeout_seconds}" min="60" max="86400" input=".onEdit" change=".onEdit" class="csFull" /></cq:Field>
+					<cq:Field label="API slug" description="Its name in the address the scheduler calls." error="{/errors/api_slug}"><cq:Input id="slug" value="{/w/api_slug}" input=".onEdit" class="csFull" /></cq:Field>
+					<cq:Stack direction="row" gap="2" alignItems="center" visible="{= !!${/w/api_slug} }"><cq:Text id="address" variant="muted" text="POST /api/workflows/{/w/api_slug}/run" class="csGrow csAddress" /><cq:CopyButton value="/api/workflows/{/w/api_slug}/run" accessibleName="Copy the address" /></cq:Stack>
+					<cq:Field label="Runs as" description="The XSUAA user id whose sign-ins the agents use. Empty: each agent's own." error="{/errors/run_as_principal}"><cq:Input id="runAs" value="{/w/run_as_principal}" input=".onEdit" class="csFull" /></cq:Field>
+					<cq:Field label="Time limit of a run in seconds" description="60 to 86,400, which is a day. Waiting for a person does not count." error="{/errors/run_timeout_seconds}"><cq:NumberInput id="timeout" value="{/w/run_timeout_seconds}" min="60" max="86400" input=".onEdit" change=".onEdit" class="csFull" /></cq:Field>
 				</cq:Stack>
 				<cq:Stack gap="5" visible="{= ${/panel/type} === 'items' }">
 					<cq:Field label="Items at the same time" error="{/errors/max_parallel_items}"><cq:NumberInput id="parallel" value="{/w/max_parallel_items}" min="1" max="20" input=".onEdit" change=".onEdit" class="csFull" /></cq:Field>
@@ -78,6 +86,7 @@
 				</cq:Stack>
 				<cq:Stack gap="5" visible="{= ${/panel/type} === 'step' }">
 					<cq:Field label="Kind of step" description="{/panel/about}"><cq:Select id="stepKind" value="{/panel/kind}" enabled="{/panel/canChangeKind}" change=".onKind" class="csFull" content="{path: '/panel/kinds', templateShareable: false}"><cq:SelectOption value="{key}" text="{text}" /></cq:Select></cq:Field>
+					<cq:Field label="Where it stands" visible="{= ${/panel/spots}.length > 1 }"><cq:Select id="stepSpot" value="{/panel/spot}" change=".onSpot" class="csFull" content="{path: '/panel/spots', templateShareable: false}"><cq:SelectOption value="{key}" text="{text}" /></cq:Select></cq:Field>
 					<cq:Stack id="rules" gap="4" visible="{= ${/panel/kind} === 'condition' }" content="{path: '/panel/rules', templateShareable: false}">
 							<cq:Card heading="Rule {no}" headingLevel="3" size="sm">
 								<cq:Stack gap="3">
@@ -94,15 +103,13 @@
 						</cq:Stack>
 						<cq:Button id="addRule" variant="outline" size="sm" text="Add rule" visible="{= ${/panel/kind} === 'condition' }" click=".onAddRule" class="csStart"><cq:start><cq:Icon name="plus" /></cq:start></cq:Button>
 						<cq:Stack id="stepFields" gap="5" content="{path: '/panel/fields', factory: '.field', templateShareable: false}" />
+					<cq:Button id="openAgent" variant="outline" size="sm" text="Open {/panel/agent}" visible="{= !!${/panel/agentId} }" click=".onOpenAgent" class="csStart"><cq:start><cq:Icon name="robot" /></cq:start></cq:Button>
 					<cq:Detail label="What it receives" value="{/panel/receives}" visible="{= !!${/panel/receives} }" />
 				</cq:Stack>
 			</cq:Drawer>
 		</cq:Stack>
 		<cq:Stack gap="3" class="csCards" visible="{= ${/ready} &amp;&amp; ${/view} === 'runs' }">
-			<cq:ItemGroup compact="true" accessibleName="Runs" visible="{= ${/runs}.length > 0 }" content="{path: '/runs', templateShareable: false}">
-				<cq:Item size="sm" href="#/workflow-runs/{id}" heading="{when}" description="{summary}"><cq:actions><cq:Status variant="{variant}" text="{statusText}" /></cq:actions></cq:Item>
-			</cq:ItemGroup>
-			<cq:Empty icon="history" heading="It has not run yet" text="Run it now, or let the scheduler start it." visible="{= ${/runs}.length === 0 }" />
+			<cq:Empty icon="history" heading="It has not run yet" text="Run it now, or let the scheduler start it." />
 		</cq:Stack>
 		<cq:footer>
 			<cq:SaveBar id="saveBar" open="{= !!${/fresh} || !!${app>/dirty} }" saving="{/saving}" saveDisabled="{/loading}" text="{= ${/left} === 1 ? 'One thing is not complete' : ${/left} > 1 ? ${/left} + ' things are not complete' : ${/fresh} ? 'Not created yet' : '' }" saveText="{= ${/fresh} ? 'Create' : '' }" discardText="{= ${/fresh} ? 'Cancel' : '' }" save=".onSave" discard=".onDiscard">

@@ -3,7 +3,7 @@
  * workflow have different fields for every type. `controller/formField.ts` makes
  * the controls; nothing here knows a control.
  */
-export type FieldType = 'text' | 'area' | 'code' | 'number' | 'switch' | 'select' | 'multi' | 'secret';
+export type FieldType = 'text' | 'area' | 'markdown' | 'code' | 'number' | 'switch' | 'select' | 'multi' | 'secret';
 export interface Option { key: string; text: string; description?: string }
 export interface Field {
   key: string; label: string; type: FieldType; value: any;

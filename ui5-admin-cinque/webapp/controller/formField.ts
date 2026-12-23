@@ -2,6 +2,7 @@ import type Control from 'sap/ui/core/Control';
 import type Context from 'sap/ui/model/Context';
 import Field from '@cinque/ui/dist/Field';
 import Input from '@cinque/ui/dist/Input';
+import Editor from '@cinque/ui/dist/Editor';
 import Textarea from '@cinque/ui/dist/Textarea';
 import NumberInput from '@cinque/ui/dist/NumberInput';
 import PasswordInput from '@cinque/ui/dist/PasswordInput';
@@ -28,6 +29,7 @@ export function formField(id: string, context: Context, changed: () => void): Co
   const typed = {...common, input: changed, placeholder: '{placeholder}'};
   const options = {path: 'options', template: new (SelectOption as any)({value: '{key}', text: '{text}', description: '{description}'}), templateShareable: false};
   const control: Control =
+    f.type === 'markdown' ? new (Editor as any)({...typed, rows: f.rows || 4, format: 'markdown', features: 'bold italic code heading bulleted-list numbered-list source', expandable: true}) :
     f.type === 'area' || f.type === 'code' ? new (Textarea as any)({...typed, rows: f.rows || 4, expandable: !!f.expandable}) :
     f.type === 'number' ? new (NumberInput as any)({...common, input: changed, min: f.min === undefined ? '' : String(f.min), max: f.max === undefined ? '' : String(f.max)}) :
     f.type === 'secret' ? new (PasswordInput as any)({...typed, autocomplete: 'new-password'}) :

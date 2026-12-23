@@ -17,8 +17,10 @@ Updated: 2026-12-22. The contracts are those of `vendor/cinque-core-0.0.1.tgz` a
 | A tool of an agent | Dialog, fields by kind and sign-in mode | A stored secret is never shown; an empty field keeps it. |
 | More rights | AlertDialog before the save | Names what the agent may do afterwards and could not before (writes, sending, approving, SELECT). |
 | Steps of a workflow | Flow with FlowNode, FlowLink and FlowGroup; Command as picker; docked Drawer; SaveBar; `UndoHistory` | Top to bottom, in the order things run. The frame "For each item" holds the branches and what follows them. `model/workflowGraph.ts` makes the picture from the steps and says what is wrong; the same rules as the server. What is chosen is edited beside the picture, or over it below 1200 px. |
-| A run | DetailList, Status, Timeline, Accordion, Markdown | Read again every 3 s while something runs. No progress in per cent: the API has none. |
-| A decision | Dialog, Textarea, two outline Buttons | The text is plain text, never markup. Neither decision is emphasised. |
+| Instructions and prompts | Editor with `format="markdown"`, `source`, `expandable` | Every text an agent is told. A block nobody changes is sent as it is stored; a table or a tag stands there as the Markdown it is. |
+| A run of an agent | DetailList, Status, Timeline, Accordion, Markdown | Read again every 3 s while something runs. No progress in per cent: the API has none. |
+| A run of a workflow | Flow with `state` and `dimmed` on its blocks and lines, docked Drawer, Item, Status | The picture of the workflow with the way of one item or of all. A run does not keep its definition: where the workflow of today does not hold what ran, the picture is made from the steps of the run and says so. `model/runGraph.ts` |
+| A decision | The panel of the step that waits: Textarea, two outline Buttons | The text is plain text, never markup. Neither decision is emphasised. |
 | Prices, cost | Input rows, Table | `≈` marks an estimate; "partly priced" and "no price for this model" are said as such. |
 | Import | FileUpload, AlertDialog | Names what the file replaces and opens before anything is sent. |
 | Results | Toaster (at the bottom where the window is narrow, so that Back and Save stay free); Alert for errors | "Saved, but not active yet" stays until it is closed. |
@@ -61,10 +63,11 @@ Found while building it (2026-12-22) and worked around here at first. Cinque has
 | Page | Its header stands at the top of a box that scrolls itself | The agent beside the list |
 | Card | `description` and `actions` | Every section |
 | FormGroup | `description`, and a switch that opens it (`switchable`) | Run endpoint, Invoke API, Deep agent |
-| Textarea | Fills the height it is given; `expandable` opens it large | Instructions |
+| Textarea | Fills the height it is given; `expandable` opens it large | Python code |
+| Editor | Markdown that is not changed stays as it is written; a source view; `expandable`; fills a height | Instructions, prompts, skills |
 | Item, Alert | A long address breaks; the text of an Alert keeps its lines | Tools, errors of the server |
 | Columns | `resizable`; the focus and the scroll position stay when UI5 draws it again | List and agent; the width is kept in this browser |
 
-Skills use the same page since 2026-12-23: list and detail in Columns, Card, SaveBar and the growing Textarea, with the shared base `webapp/controller/Desk.ts`. No new gap came up.
+Skills use the same page since 2026-12-23: list and detail in Columns, Card, SaveBar and the Editor, with the shared base `webapp/controller/Desk.ts`. No new gap came up.
 
 Still open: AppShell and Tabs do not keep the focus in a nested view when UI5 draws them again.

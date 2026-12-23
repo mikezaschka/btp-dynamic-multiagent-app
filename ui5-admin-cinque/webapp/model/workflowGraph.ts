@@ -111,7 +111,7 @@ export function draw(g: Graph, wrong: Problem[], selected = ''): Drawing {
       up: !fan && at > 0, down: !fan && at < list.length - 1 && !isFan(list[at + 1]), ...issue(s.uid)};
   };
   const link = (from: string, to: string, noAdd = false) => ({key: `${from}>${to}`, from, to, noAdd}), chain = (list: GraphStep[]) => list.slice(1).map((s, i) => link(list[i].uid, s.uid));
-  const group = (key: string, more: object) => ({key, group: '', heading: '', description: '', variant: 'lane', selected: key === selected, noAdd: false, isBranch: false, isEach: false, ...issue(key), ...more});
+  const group = (key: string, more: object) => ({key, group: '', heading: '', description: '', variant: 'lane', selected: key === selected, noAdd: false, up: false, down: false, isBranch: false, isEach: false, ...issue(key), ...more});
   const w = g.w, nodes: any[] = [{key: START, group: '', heading: 'Start', kind: '', description: `Run now${w.api_slug ? ' or the scheduler' : ''}${w.run_as_principal ? `, as ${w.run_as_principal}` : ''}`, icon: 'player-play', fixed: true, noAdd: true, isStep: false, selected: false, fan: false, up: false, down: false, issue: '', issueLevel: 'error'}];
   const links = chain(p.once), groups: any[] = [];
   nodes.push(...p.once.map(s => node(s, '', p.once)));
@@ -123,7 +123,7 @@ export function draw(g: Graph, wrong: Problem[], selected = ''): Drawing {
   groups.push(group(EACH, {variant: 'frame', heading: 'For each item', description: many > 1 ? `${many} at a time` : 'One at a time', noAdd: true, isEach: true}));
   const last = p.once.at(-1)?.uid || FIRST;
   for (const {branch, steps} of p.lanes) {
-    groups.push(group(branch.uid, {group: EACH, heading: branch.key.trim() || 'No key yet', description: branch.description, isBranch: true}));
+    groups.push(group(branch.uid, {group: EACH, heading: branch.key.trim() || 'No key yet', description: branch.description, isBranch: true, up: branch !== p.lanes[0].branch, down: branch !== p.lanes.at(-1)!.branch}));
     nodes.push(...steps.map(s => node(s, branch.uid, steps)));
     links.push(link(last, branch.uid, true), ...chain(steps));
     if (p.after.length) links.push(link(branch.uid, p.after[0].uid));
@@ -150,6 +150,17 @@ export function shift(g: Graph, key: string, by: -1 | 1): Graph {
   if (steps[to]) [steps[i], steps[to]] = [steps[to], steps[i]];
   return {...g, steps};
 }
+export function shiftBranch(g: Graph, key: string, by: -1 | 1): Graph {
+  const branches = g.branches.slice(), i = branches.findIndex(b => b.uid === key), to = i + by;
+  if (branches[to]) [branches[i], branches[to]] = [branches[to], branches[i]];
+  return {...g, branches};
+}
+/** The lines a step can stand on: the main line, a branch, and what runs for each item after the branches. */
+export const spots = (g: Graph): {key: string; text: string}[] => {
+  const {fan, lanes} = parts(g);
+  return [{key: 'once', text: 'Main line'}, ...lanes.map(l => ({key: l.branch.uid, text: `Branch ${l.branch.key || 'without a key'}`})), ...(fan ? [{key: 'after', text: lanes.length ? 'For each item, after the branches' : 'For each item'}] : [])];
+};
+export const spotOf = (g: Graph, step: GraphStep): string => step.lane || (parts(g).after.includes(step) ? 'after' : 'once');
 export function without(g: Graph, keys: string[]): Graph {
   return {...g, steps: g.steps.filter(s => !keys.includes(s.uid) && !keys.includes(s.lane)), branches: g.branches.filter(b => !keys.includes(b.uid))};
 }

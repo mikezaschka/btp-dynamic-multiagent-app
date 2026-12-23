@@ -12,7 +12,7 @@ if (!source) throw new Error("Set TABLER_DIR to the folder of @tabler/icons.");
 
 const outline = [
 	"robot", "book-2", "sitemap", "history", "database", "plug-connected", "git-branch", "tool", "cpu", "device-desktop", "message-circle", "code", "world", "filter-cog", "shield-check", "player-play", "arrows-split", "arrow-merge", "help-circle", "copy-plus", "menu-2", "currency-euro", "key", "transform",
-	"chart-histogram", "topology-star-3", "palette", "coin-euro", "database-search", "arrows-exchange", "adjustments-horizontal", "arrows-maximize", "arrows-minimize", "repeat",
+	"chart-histogram", "topology-star-3", "palette", "coin-euro", "database-search", "arrows-exchange", "adjustments-horizontal", "arrows-maximize", "arrows-minimize", "repeat", "user-check",
 ];
 const filled = [];
 

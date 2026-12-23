@@ -32,7 +32,7 @@
 						<cq:Select id="model" value="{/model/name}" accessibleName="Default model" change=".onModel" class="csControl" content="{path: '/model/options', templateShareable: false}"><cq:SelectOption value="{key}" text="{text}" /></cq:Select>
 					</cq:Stack>
 				<cq:Stack gap="1" class="csSetHead"><cq:Heading level="3" size="4" text="Orchestrator" /><cq:Text variant="muted" text="What the orchestrator is told in every conversation." /></cq:Stack>
-				<cq:Textarea id="orchestrator" value="{/orchestrator/text}" rows="8" accessibleName="Instructions" input=".onEdit" change=".onOrchestrator" class="csFull csCode" />
+				<cq:Editor id="orchestrator" format="markdown" features="bold italic code link heading bulleted-list numbered-list code-block history source" expandable="true" value="{/orchestrator/text}" rows="8" accessibleName="Instructions" input=".onEdit" change=".onOrchestrator" class="csFull" />
 				<cq:Stack gap="1" class="csSetHead"><cq:Heading level="3" size="4" text="Running agents" /></cq:Stack>
 					<cq:Stack direction="row" gap="4" alignItems="center" class="csRow">
 						<cq:Stack gap="0" class="csGrow"><cq:Text text="Reload the agents" /><cq:Text variant="muted" text="A save is active at once. Reload after a change outside this console, or when a save could not be activated." /></cq:Stack>

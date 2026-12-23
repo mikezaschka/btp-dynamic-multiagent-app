@@ -360,6 +360,9 @@ cq-table-cell > cq-text {
 .csPanelError {
 	margin-bottom: 1.25rem;
 }
+.csAddress {
+	overflow-wrap: anywhere;
+}
 .csPicker {
 	width: 20rem;
 	max-width: 100%;

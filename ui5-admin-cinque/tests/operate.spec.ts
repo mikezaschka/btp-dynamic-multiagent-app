@@ -86,7 +86,7 @@ test('settings: a refused save says so and keeps what was typed', async ({page})
   const s = await fake(page); await page.goto('index.html#/settings'); await expect(box(page, 'Instructions')).toBeVisible();
   s.state.refuse = {path: '/orchestrator', status: 500, detail: 'The database is away'};
   await box(page, 'Instructions').fill('Keep me'); await page.keyboard.press('Tab');
-  await expect(page.getByText('The database is away')).toBeVisible(); await expect(page.locator('cq-save-status')).toContainText('Not saved'); await expect(box(page, 'Instructions')).toHaveValue('Keep me');
+  await expect(page.getByText('The database is away')).toBeVisible(); await expect(page.locator('cq-save-status')).toContainText('Not saved'); await expect(box(page, 'Instructions')).toHaveText('Keep me');
   s.state.refuse = null as any; await box(page, 'Instructions').fill('Keep me now'); await page.keyboard.press('Tab');
   await expect(page.locator('cq-save-status')).toContainText('Saved at'); await expect(page.getByText('The database is away')).toHaveCount(0);
 });

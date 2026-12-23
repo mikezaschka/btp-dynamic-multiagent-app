@@ -9,7 +9,7 @@ const names: Record<string, string> = {
   'book-2': 'course-book', 'circle-check': 'message-success', clock: 'pending', code: 'source-code', 'copy-plus': 'duplicate', database: 'database',
   'arrows-maximize': 'full-screen', 'arrows-minimize': 'exit-full-screen', 'device-desktop': 'sys-monitor', dots: 'overflow', download: 'download', 'external-link': 'action', 'help-circle': 'sys-help', history: 'history',
   'info-circle': 'message-information', lock: 'locked', 'message-circle': 'discussion', moon: 'dark-mode', pencil: 'edit', 'plug-connected': 'connected', 'player-play': 'media-play', plus: 'add',
-  refresh: 'refresh', repeat: 'synchronize', robot: 'ai', search: 'search', settings: 'action-settings', 'shield-check': 'shield', sitemap: 'process', sun: 'light-mode', tool: 'wrench',
+  refresh: 'refresh', repeat: 'synchronize', 'user-check': 'employee-approvals', 'arrow-right': 'navigation-right-arrow', robot: 'ai', search: 'search', settings: 'action-settings', 'shield-check': 'shield', sitemap: 'process', sun: 'light-mode', tool: 'wrench',
   transform: 'switch-views', trash: 'delete', upload: 'upload', user: 'employee', world: 'world',
   'adjustments-horizontal': 'customize', 'arrows-exchange': 'synchronize', 'chart-histogram': 'business-objects-experience', 'coin-euro': 'money-bills', 'database-search': 'sys-find',
   key: 'key', palette: 'palette', 'topology-star-3': 'overview-chart',

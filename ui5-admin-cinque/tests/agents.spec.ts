@@ -46,11 +46,11 @@ test('the overview tells what the agent is, and leads to where it is changed', a
 });
 
 test('the instructions scroll in their box, and open large', async ({page}, info) => {
-  const s = await fake(page, d => { d.agents[0].instructions = 'A line of the instructions.\n'.repeat(200); }); await page.goto('index.html#/agents/1'); await part(page, 'Instructions');
+  const s = await fake(page, d => { d.agents[0].instructions = 'A line of the instructions.\n\n'.repeat(200); }); await page.goto('index.html#/agents/1'); await part(page, 'Instructions');
   expect((await box(page, 'Instructions').boundingBox())!.height).toBeLessThan(400); await shot(page, 'agent-instructions', info.project.name);
-  await button(page, 'Open Instructions large').click(); const large = page.locator('cq-textarea.large').getByRole('textbox');
+  await button(page, 'Open Instructions large').click(); const large = page.locator('cq-editor.large').getByRole('textbox');
   await expect.poll(async () => (await large.boundingBox())!.height).toBeGreaterThan(page.viewportSize()!.height * 0.55); await shot(page, 'agent-large', info.project.name);
-  await large.fill('Short.'); await button(page, 'Done').click(); await expect(large).toBeHidden(); await expect(box(page, 'Instructions')).toHaveValue('Short.');
+  await large.fill('Short.'); await button(page, 'Done').click(); await expect(large).toBeHidden(); await expect(box(page, 'Instructions')).toHaveText('Short.');
   await button(page, 'Save').click(); await expect.poll(() => s.sent('PUT', '/agents/1')[0]?.body.instructions).toBe('Short.');
 });
 
@@ -233,7 +233,7 @@ test('from a skill to the agent that uses it, and back', async ({page}) => {
   await fake(page, d => { d.agents[0].description = 'A long line about what it does. '.repeat(12); }); await page.goto('index.html#/skills/1'); await expect(page.getByRole('link', {name: 'invoice-agent'})).toBeVisible();
   const cards = await page.locator('.csCards:visible').boundingBox(); expect(cards!.x + cards!.width).toBeLessThanOrEqual(page.viewportSize()!.width);
   await page.getByRole('link', {name: 'invoice-agent'}).click(); await expect(heading(page, 'invoice-agent')).toBeVisible();
-  await page.goBack(); await expect(heading(page, 'tone')).toBeVisible(); await expect(box(page, 'Instructions')).toHaveValue('Write short.');
+  await page.goBack(); await expect(heading(page, 'tone')).toBeVisible(); await expect(box(page, 'Instructions')).toHaveText('Write short.');
   if (!small(page)) { await button(page, 'Use the full width').click(); await expect(page.getByRole('link', {name: 'review'})).toHaveCount(0); await expect(button(page, 'Show the list')).toBeFocused(); await button(page, 'Close').click(); await expect(page.getByText('Choose a skill')).toBeVisible(); await expect(page.getByRole('link', {name: 'review'})).toBeVisible(); }
 });
 
