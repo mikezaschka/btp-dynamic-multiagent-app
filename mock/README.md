@@ -20,6 +20,19 @@ mock/start.sh --only     # the mock systems without the application
 It runs beside your own application: other port, own database (`mock/mock.db`). Without `--fake` the agents
 use the model of your `.env`, so answers cost what they always cost.
 
+## Beside the original
+
+`mock/original.sh` starts the application as it was before our work, on the same mock systems, to do the same things in
+both. It stands in a folder of its own (`../multi-agent-app-original`, a git worktree) with its own database
+(`mock/original.db`), which starts as a copy of `mock/mock.db`; `--reset` copies it again. The mock data is shared: what
+one of them writes, the other one reads.
+
+| | Ours | Original |
+|---|---|---|
+| Administration | http://127.0.0.1:7942/console/ | http://localhost:8180/index.html |
+| Chat | http://127.0.0.1:7942/workspace/ | http://127.0.0.1:7943/chat |
+| Inbox | in the workspace | http://localhost:8182/index.html |
+
 ## What there is
 
 One CAP application (`srv/`, `db/`) with one set of made-up data (`lib/data.js`). The dates follow today.
