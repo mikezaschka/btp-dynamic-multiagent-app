@@ -924,7 +924,7 @@ def get_model(name: str | None = None):
             name = default_model_name()
         if name not in _models:
             from agents.claude_cli import make_model
-            _models[name] = make_model(name)
+            _models[name] = _logged(make_model(name), name)  # The wrapper also counts the tokens.
         return _models[name]
     cached = _models.get(name)
     if cached is not None:
