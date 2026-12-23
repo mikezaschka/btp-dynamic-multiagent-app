@@ -16,7 +16,7 @@ Updated: 2026-12-22. The contracts are those of `vendor/cinque-core-0.0.1.tgz` a
 | Unsaved changes | AlertDialog | Asked for links, Back and typed addresses; the browser asks when the tab is closed. |
 | A tool of an agent | Dialog, fields by kind and sign-in mode | A stored secret is never shown; an empty field keeps it. |
 | More rights | AlertDialog before the save | Names what the agent may do afterwards and could not before (writes, sending, approving, SELECT). |
-| Steps of a workflow | Card per line, ItemGroup, Item, Menu, Dialog | Main line, branches, join. Fields by kind of step; the same rules as the server. |
+| Steps of a workflow | Flow with FlowNode, FlowLink and FlowGroup; Command as picker; docked Drawer; SaveBar; `UndoHistory` | Top to bottom, in the order things run. The frame "For each item" holds the branches and what follows them. `model/workflowGraph.ts` makes the picture from the steps and says what is wrong; the same rules as the server. What is chosen is edited beside the picture, or over it below 1200 px. |
 | A run | DetailList, Status, Timeline, Accordion, Markdown | Read again every 3 s while something runs. No progress in per cent: the API has none. |
 | A decision | Dialog, Textarea, two outline Buttons | The text is plain text, never markup. Neither decision is emphasised. |
 | Prices, cost | Input rows, Table | `≈` marks an estimate; "partly priced" and "no price for this model" are said as such. |

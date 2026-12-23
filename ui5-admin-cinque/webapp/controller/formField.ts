@@ -28,7 +28,7 @@ export function formField(id: string, context: Context, changed: () => void): Co
   const typed = {...common, input: changed, placeholder: '{placeholder}'};
   const options = {path: 'options', template: new (SelectOption as any)({value: '{key}', text: '{text}', description: '{description}'}), templateShareable: false};
   const control: Control =
-    f.type === 'area' || f.type === 'code' ? new (Textarea as any)({...typed, rows: f.rows || 4}) :
+    f.type === 'area' || f.type === 'code' ? new (Textarea as any)({...typed, rows: f.rows || 4, expandable: !!f.expandable}) :
     f.type === 'number' ? new (NumberInput as any)({...common, input: changed, min: f.min === undefined ? '' : String(f.min), max: f.max === undefined ? '' : String(f.max)}) :
     f.type === 'secret' ? new (PasswordInput as any)({...typed, autocomplete: 'new-password'}) :
     f.type === 'select' ? new (Select as any)({...common, content: options}) :

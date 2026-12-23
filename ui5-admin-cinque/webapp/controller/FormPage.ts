@@ -13,8 +13,10 @@ import { states, type Field } from '../model/form';
  */
 export default class FormPage extends Base {
   field = (id: string, context: Context): Control => formField(id, context, () => setTimeout(() => {
-    const at = context.getPath(); this.set(`${at}/error`, ''); this.set(`${at.split('/fields')[0]}/error`, ''); this.settle(at.slice(0, at.lastIndexOf('/')));
+    const at = context.getPath(); this.set(`${at}/error`, ''); this.set(`${at.split('/fields')[0]}/error`, ''); this.settle(at.slice(0, at.lastIndexOf('/'))); this.fieldChanged(at);
   }));
+  /** Called after a field was changed, with its place in the model. */
+  protected fieldChanged(_at: string): void { /* A page that shows what is typed elsewhere too. */ }
   protected setFields(path: string, fields: Field[]): void { this.set(path, fields); this.settle(path); }
   private settle(path: string): void {
     states(this.get(path)).forEach((state, i) => Object.entries(state).forEach(([key, value]) => {

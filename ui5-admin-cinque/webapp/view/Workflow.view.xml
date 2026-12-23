@@ -1,111 +1,113 @@
-<mvc:View controllerName="agent.console.controller.Workflow" xmlns:mvc="sap.ui.core.mvc" xmlns:cq="@cinque/ui/dist" displayBlock="true">
-	<cq:Stack gap="5" class="csPage">
-		<cq:Stack direction="row" gap="3" alignItems="center" class="csHead csSticky">
-			<cq:Button variant="ghost" size="icon" accessibleName="Back to workflows" click=".onBack"><cq:Icon name="arrow-left" /></cq:Button>
-			<cq:Heading level="1" size="3" lines="1" text="{= ${/id} ? ${/title} : 'New workflow' }" class="csGrow" />
-			<cq:Button id="run" variant="outline" text="Run now" visible="{= !!${/id} &amp;&amp; !!${/runnable} }" enabled="{= !${app>/dirty} }" click=".onRun"><cq:start><cq:Icon name="player-play" /></cq:start></cq:Button>
-			<cq:Button id="save" text="{= ${/saving} ? 'Saving…' : 'Save' }" enabled="{= !${/loading} &amp;&amp; !${/saving} }" click=".onSave" />
-		</cq:Stack>
-		<cq:Alert id="error" variant="destructive" icon="alert-circle" dismissible="true" visible="{= !!${/error} }" close=".onDismissError" class="csPre" text="{/error}" />
-		<cq:Skeleton class="csSkeleton" visible="{/loading}" />
-		<cq:Tabs id="tabs" value="{/tab}" variant="line" accessibleName="Workflow" visible="{= !${/loading} }" tabChange=".onTab">
-			<cq:Tab value="steps" label="Steps">
-				<cq:Stack gap="6">
-					<cq:Stack id="lanes" gap="6" content="{path: '/lanes', templateShareable: false}">
-						<cq:Stack gap="3" class="csLane">
-							<cq:Stack direction="row" gap="2" alignItems="center">
-								<cq:Stack gap="0" class="csGrow">
-									<cq:Heading level="2" size="5" text="{title}" />
-									<cq:Text variant="muted" text="{hint}" />
-								</cq:Stack>
-								<cq:Button variant="ghost" size="icon-sm" accessibleName="Edit branch {branch}" visible="{= !!${branch} }" click=".onEditBranch"><cq:Icon name="pencil" /></cq:Button>
-								<cq:Button variant="ghost" size="icon-sm" accessibleName="Delete branch {branch}" visible="{= !!${branch} }" click=".onDeleteBranch"><cq:Icon name="trash" /></cq:Button>
-								<cq:Button variant="outline" size="sm" text="Add step" accessibleName="Add step to {title}" click=".onAddStep"><cq:start><cq:Icon name="plus" /></cq:start></cq:Button>
-							</cq:Stack>
-							<cq:ItemGroup accessibleName="Steps of {title}" content="{path: 'rows', templateShareable: false}">
-								<cq:Item variant="outline" heading="{no}. {title}" description="{summary}">
-									<cq:media><cq:Icon name="{icon}" /></cq:media>
-									<cq:Stack direction="row" gap="2" wrap="true" visible="{fan}">
-										<cq:Badge variant="secondary" text="Lists the items" />
-										<cq:Badge variant="outline" text="{= ${cap} + ' new per run' }" visible="{= !!${cap} }" />
-									</cq:Stack>
-									<cq:actions>
-										<cq:Button variant="ghost" size="icon-sm" accessibleName="Edit step {no}, {title}" click=".onEditStep"><cq:Icon name="pencil" /></cq:Button>
-										<cq:Menu accessibleName="Actions for step {no}, {title}" placement="bottom-end" select=".onStepMenu">
-											<cq:trigger><cq:Button variant="ghost" size="icon-sm" accessibleName="Actions for step {no}, {title}"><cq:Icon name="dots" /></cq:Button></cq:trigger>
-											<cq:MenuItem value="up" icon="arrow-up" text="Move up" enabled="{up}" />
-											<cq:MenuItem value="down" icon="arrow-down" text="Move down" enabled="{down}" />
-											<cq:MenuItem value="copy" icon="copy-plus" text="Duplicate" />
-											<cq:MenuSeparator />
-											<cq:MenuItem value="delete" icon="trash" variant="destructive" text="Delete" />
-										</cq:Menu>
-									</cq:actions>
-								</cq:Item>
-							</cq:ItemGroup>
-							<cq:Text variant="muted" text="No step yet." visible="{= ${rows}.length === 0 }" />
-						</cq:Stack>
-					</cq:Stack>
-					<cq:Button id="addBranch" variant="outline" text="Add branch" click=".onAddBranch" class="csStart"><cq:start><cq:Icon name="arrows-split" /></cq:start></cq:Button>
-				</cq:Stack>
-			</cq:Tab>
-			<cq:Tab value="general" label="General">
-				<cq:Stack gap="4" class="csForm">
+<mvc:View controllerName="agent.console.controller.Workflow" xmlns:mvc="sap.ui.core.mvc" xmlns:cq="@cinque/ui/dist" displayBlock="true" height="100%">
+	<cq:Page id="page" embedded="true" class="csAgent csFlowPage">
+		<cq:media><cq:Button id="back" variant="ghost" size="icon" accessibleName="Back to workflows" click=".onBack"><cq:Icon name="arrow-left" /></cq:Button></cq:media>
+		<cq:title>
+			<cq:Stack direction="row" gap="3" alignItems="center">
+				<cq:Heading level="1" size="3" lines="1" text="{= ${/fresh} ? 'New workflow' : ${/title} }" class="csTitle" />
+				<cq:Status variant="{= ${/enabled} ? 'positive' : 'neutral' }" text="{= ${/enabled} ? 'Enabled' : 'Disabled' }" visible="{= !!${/id} &amp;&amp; !${app>/narrow} }" />
+			</cq:Stack>
+		</cq:title>
+		<cq:actions>
+			<cq:ToggleGroup id="views" value="{/view}" size="sm" variant="segmented" accessibleName="What to show" visible="{= !!${/id} &amp;&amp; !${app>/narrow} }" change=".onView">
+				<cq:Toggle value="edit" text="Edit" />
+				<cq:Toggle value="runs" text="Runs" />
+			</cq:ToggleGroup>
+			<cq:Button id="run" variant="outline" text="Run now" visible="{= !!${/id} &amp;&amp; ${/enabled} &amp;&amp; !${app>/narrow} }" enabled="{= !${app>/dirty} }" click=".onRun"><cq:start><cq:Icon name="player-play" /></cq:start></cq:Button>
+			<cq:Button id="settings" variant="ghost" size="icon" accessibleName="Settings of the workflow" tooltip="Settings of the workflow" visible="{= ${/ready} &amp;&amp; ${/view} === 'edit' &amp;&amp; (${/fresh} || !${app>/narrow}) }" click=".onSettings"><cq:Icon name="settings" /></cq:Button>
+			<cq:Menu id="more" accessibleName="Actions for {/title}" placement="bottom-end" select=".onMore" visible="{= !!${/id} }">
+				<cq:trigger><cq:Button variant="ghost" size="icon" accessibleName="Actions for {/title}"><cq:Icon name="dots" /></cq:Button></cq:trigger>
+				<cq:MenuItem value="run" icon="player-play" text="Run now" enabled="{= !${app>/dirty} }" visible="{= ${/enabled} &amp;&amp; ${app>/narrow} }" />
+				<cq:MenuItem value="runs" icon="history" text="Runs" visible="{= ${app>/narrow} &amp;&amp; ${/view} === 'edit' }" />
+				<cq:MenuItem value="edit" icon="pencil" text="Edit" visible="{= ${app>/narrow} &amp;&amp; ${/view} === 'runs' }" />
+				<cq:MenuItem value="settings" icon="settings" text="Settings" visible="{= ${app>/narrow} &amp;&amp; ${/view} === 'edit' }" />
+				<cq:MenuItem value="delete" icon="trash" variant="destructive" text="Delete" />
+			</cq:Menu>
+		</cq:actions>
+		<cq:Alert id="loadError" variant="destructive" icon="alert-circle" dismissible="true" visible="{= !!${/error} &amp;&amp; !(${/fresh} || ${app>/dirty}) }" close=".onDismissError" class="csAgentNote csPre" text="{/error}" />
+		<cq:Skeleton class="csSkeleton csAgentNote" visible="{/loading}" />
+		<cq:Stack id="edit" direction="row" gap="0" class="csFlowRow" visible="{= ${/ready} &amp;&amp; ${/view} === 'edit' }">
+			<cq:Flow id="flow" class="csFlow" layout="down" editable="true" addable="true" controls="true" history="true" autofit="true" minFitZoom="0.7" blockWidth="264" accessibleName="Steps of the workflow"
+				canUndo="{/canUndo}" canRedo="{/canRedo}" addOpen="{/picking}" requestFrom="{/at/from}" requestTo="{/at/to}" requestGroup="{/at/group}" moveItem="{/moved}"
+				selectionChange=".onSelect" addRequest=".onPlace" moveRequest=".onMove" removeRequest=".onRemove" undoRequest=".onUndo" redoRequest=".onRedo" copyRequest=".onCopy" pasteRequest=".onPaste"
+				content="{path: '/nodes', key: 'key', templateShareable: false}" links="{path: '/links', key: 'key', templateShareable: false}" groups="{path: '/groups', key: 'key', templateShareable: false}">
+				<cq:FlowNode key="{key}" group="{group}" heading="{heading}" kind="{kind}" description="{description}" icon="{icon}" fixed="{fixed}" noAdd="{noAdd}" selected="{selected}" issue="{issue}" issueLevel="{issueLevel}">
+					<cq:actions>
+						<cq:Menu accessibleName="Actions for {heading}" placement="bottom-end" select=".onStepMenu" visible="{isStep}">
+							<cq:trigger><cq:Button variant="ghost" size="icon-sm" accessibleName="Actions for {heading}"><cq:Icon name="dots" /></cq:Button></cq:trigger>
+							<cq:MenuItem value="up" icon="arrow-up" text="Move up" enabled="{up}" />
+							<cq:MenuItem value="down" icon="arrow-down" text="Move down" enabled="{down}" />
+							<cq:MenuItem value="copy" icon="copy-plus" text="Duplicate" />
+							<cq:MenuSeparator />
+							<cq:MenuItem value="delete" icon="trash" variant="destructive" text="Delete" />
+						</cq:Menu>
+					</cq:actions>
+				</cq:FlowNode>
+				<cq:links><cq:FlowLink from="{from}" to="{to}" noAdd="{noAdd}" /></cq:links>
+				<cq:groups>
+					<cq:FlowGroup key="{key}" group="{group}" heading="{heading}" description="{description}" variant="{variant}" noAdd="{noAdd}" selected="{selected}" issue="{issue}" issueLevel="{issueLevel}">
+						<cq:actions>
+							<cq:Button variant="outline" size="sm" text="Add branch" visible="{isEach}" click=".onAddBranch"><cq:start><cq:Icon name="arrows-split" /></cq:start></cq:Button>
+							<cq:Button variant="ghost" size="icon-sm" accessibleName="Delete branch {heading}" visible="{isBranch}" click=".onDeleteBranch"><cq:Icon name="trash" /></cq:Button>
+						</cq:actions>
+					</cq:FlowGroup>
+				</cq:groups>
+				<cq:add>
+					<cq:Command id="picker" accessibleName="What to add" placeholder="Search agents and steps" borderless="true" autofocus="true" select=".onPick" class="csPicker" content="{path: '/picks', templateShareable: false}">
+						<cq:CommandGroup label="{label}" content="{path: 'items', templateShareable: false}"><cq:CommandItem value="{key}" text="{text}" icon="{icon}" description="{description}" /></cq:CommandGroup>
+					</cq:Command>
+				</cq:add>
+			</cq:Flow>
+			<cq:Drawer id="panel" docked="true" overlayBelow="1200" side="right" open="{/open}" heading="{/panel/heading}" description="{/panel/place}" close=".onClosePanel" class="csFlowPanel">
+				<cq:Alert id="panelError" variant="destructive" icon="alert-circle" text="{/panel/wrong}" visible="{= !!${/panel/wrong} }" class="csPanelError" />
+				<cq:Stack gap="5" visible="{= ${/panel/type} === 'general' }">
 					<cq:Switch text="Enabled" checked="{/w/enabled}" change=".onEdit" />
 					<cq:Field label="Name" required="true" error="{/errors/name}"><cq:Input id="name" value="{/w/name}" required="true" input=".onEdit" class="csFull" /></cq:Field>
 					<cq:Field label="Description"><cq:Textarea id="description" value="{/w/description}" rows="3" input=".onEdit" class="csFull" /></cq:Field>
-					<cq:Field label="API slug" description="Part of the address: /api/workflows/slug/run" error="{/errors/api_slug}"><cq:Input id="slug" value="{/w/api_slug}" input=".onEdit" class="csFull" /></cq:Field>
+					<cq:Field label="API slug" description="The scheduler starts it at /api/workflows/slug/run." error="{/errors/api_slug}"><cq:Input id="slug" value="{/w/api_slug}" input=".onEdit" class="csFull" /></cq:Field>
 					<cq:Field label="Runs as" description="The user whose sign-ins the agents use. Empty: each agent's own." error="{/errors/run_as_principal}"><cq:Input id="runAs" value="{/w/run_as_principal}" input=".onEdit" class="csFull" /></cq:Field>
-					<cq:Field label="Time limit of a run in seconds" error="{/errors/run_timeout_seconds}"><cq:NumberInput id="timeout" value="{/w/run_timeout_seconds}" min="60" max="86400" input=".onEdit" /></cq:Field>
-					<cq:Field label="Items at the same time" error="{/errors/max_parallel_items}"><cq:NumberInput id="parallel" value="{/w/max_parallel_items}" min="1" max="20" input=".onEdit" /></cq:Field>
+					<cq:Field label="Time limit of a run in seconds" error="{/errors/run_timeout_seconds}"><cq:NumberInput id="timeout" value="{/w/run_timeout_seconds}" min="60" max="86400" input=".onEdit" change=".onEdit" class="csFull" /></cq:Field>
+				</cq:Stack>
+				<cq:Stack gap="5" visible="{= ${/panel/type} === 'items' }">
+					<cq:Field label="Items at the same time" error="{/errors/max_parallel_items}"><cq:NumberInput id="parallel" value="{/w/max_parallel_items}" min="1" max="20" input=".onEdit" change=".onEdit" class="csFull" /></cq:Field>
 					<cq:Stack gap="1"><cq:Switch text="Skip items that succeeded before" checked="{/w/skip_seen_items}" change=".onEdit" /><cq:Text variant="caption" text="An item is recognised by its id across runs." class="csSwitchHint" /></cq:Stack>
 					<cq:Field label="When an item names an unknown branch" error="{/errors/on_unknown_branch}"><cq:Select id="unknown" value="{/w/on_unknown_branch}" change=".onEdit" class="csFull" content="{path: '/unknown', templateShareable: false}"><cq:SelectOption value="{key}" text="{text}" /></cq:Select></cq:Field>
 				</cq:Stack>
-			</cq:Tab>
-			<cq:Tab value="runs" label="Runs" visible="{= !!${/id} }">
-				<cq:Stack gap="3">
-					<cq:ItemGroup compact="true" accessibleName="Runs" content="{path: '/runs', templateShareable: false}">
-						<cq:Item size="sm" href="#/workflow-runs/{id}" heading="{when}" description="{summary}"><cq:actions><cq:Status variant="{variant}" text="{statusText}" /></cq:actions></cq:Item>
-					</cq:ItemGroup>
-					<cq:Text variant="muted" text="It has not run yet." visible="{= ${/runs}.length === 0 }" />
+				<cq:Stack gap="5" visible="{= ${/panel/type} === 'branch' }">
+					<cq:Field label="Key" required="true" error="{/panel/branchError}"><cq:Input id="branchKey" value="{/panel/branchKey}" required="true" input=".onBranchEdit" class="csFull" /></cq:Field>
+					<cq:Field label="Description" description="When an item belongs here. The agent that lists the items reads it."><cq:Textarea id="branchText" value="{/panel/branchText}" rows="4" input=".onBranchEdit" class="csFull" /></cq:Field>
 				</cq:Stack>
-			</cq:Tab>
-		</cq:Tabs>
-	</cq:Stack>
-		<cq:Dialog id="stepDialog" heading="{/step/title}" open="{/step/open}" class="csDialog">
-			<cq:Stack gap="4">
-				<cq:Alert variant="destructive" icon="alert-circle" text="{/step/error}" visible="{= !!${/step/error} }" />
-				<cq:Field label="Kind of step"><cq:Select id="stepKind" value="{/step/kind}" change=".onStepKind" class="csFull" content="{path: '/step/kinds', templateShareable: false}"><cq:SelectOption value="{key}" text="{text}" /></cq:Select></cq:Field>
-				<cq:Text variant="muted" text="{/step/about}" />
-				<cq:Stack id="rules" gap="4" visible="{= ${/step/kind} === 'condition' }" content="{path: '/step/rules', templateShareable: false}">
-					<cq:Card heading="Rule {no}" headingLevel="3" size="sm">
-						<cq:Stack gap="3">
-							<cq:Field label="Look at"><cq:Select value="{source}" class="csFull"><cq:SelectOption value="text" text="The text" /><cq:SelectOption value="item" text="A field of the item" /><cq:SelectOption value="json" text="A JSON path of the text" /></cq:Select></cq:Field>
-							<cq:Field label="Field or path" visible="{= ${source} !== 'text' }"><cq:Input value="{field}" class="csFull" /></cq:Field>
-							<cq:Field label="Test"><cq:Select value="{op}" class="csFull"><cq:SelectOption value="contains" text="contains" /><cq:SelectOption value="not_contains" text="does not contain" /><cq:SelectOption value="equals" text="equals" /><cq:SelectOption value="not_equals" text="does not equal" /><cq:SelectOption value="matches" text="matches the pattern" /><cq:SelectOption value="not_matches" text="does not match the pattern" /><cq:SelectOption value="gt" text="is greater than" /><cq:SelectOption value="lt" text="is less than" /><cq:SelectOption value="is_empty" text="is empty" /><cq:SelectOption value="not_empty" text="is not empty" /></cq:Select></cq:Field>
-							<cq:Field label="Value" visible="{= ${op} !== 'is_empty' &amp;&amp; ${op} !== 'not_empty' }"><cq:Input value="{value}" class="csFull" /></cq:Field>
-							<cq:Checkbox text="Case matters" checked="{case_sensitive}" />
-							<cq:Field label="Then"><cq:Select value="{action}" class="csFull"><cq:SelectOption value="continue" text="Go on" /><cq:SelectOption value="stop" text="Stop here" /></cq:Select></cq:Field>
-							<cq:Field label="Text to hand on" description="Empty hands on what came in."><cq:Input value="{output}" class="csFull" /></cq:Field>
-							<cq:Button variant="ghost" size="sm" text="Remove rule {no}" click=".onRemoveRule" class="csStart"><cq:start><cq:Icon name="trash" /></cq:start></cq:Button>
+				<cq:Stack gap="5" visible="{= ${/panel/type} === 'step' }">
+					<cq:Field label="Kind of step" description="{/panel/about}"><cq:Select id="stepKind" value="{/panel/kind}" enabled="{/panel/canChangeKind}" change=".onKind" class="csFull" content="{path: '/panel/kinds', templateShareable: false}"><cq:SelectOption value="{key}" text="{text}" /></cq:Select></cq:Field>
+					<cq:Stack id="rules" gap="4" visible="{= ${/panel/kind} === 'condition' }" content="{path: '/panel/rules', templateShareable: false}">
+							<cq:Card heading="Rule {no}" headingLevel="3" size="sm">
+								<cq:Stack gap="3">
+									<cq:Field label="Look at"><cq:Select value="{source}" change=".onRule" class="csFull"><cq:SelectOption value="text" text="The text" /><cq:SelectOption value="item" text="A field of the item" /><cq:SelectOption value="json" text="A JSON path of the text" /></cq:Select></cq:Field>
+									<cq:Field label="Field or path" visible="{= ${source} !== 'text' }"><cq:Input value="{field}" input=".onRule" class="csFull" /></cq:Field>
+									<cq:Field label="Test"><cq:Select value="{op}" change=".onRule" class="csFull"><cq:SelectOption value="contains" text="contains" /><cq:SelectOption value="not_contains" text="does not contain" /><cq:SelectOption value="equals" text="equals" /><cq:SelectOption value="not_equals" text="does not equal" /><cq:SelectOption value="matches" text="matches the pattern" /><cq:SelectOption value="not_matches" text="does not match the pattern" /><cq:SelectOption value="gt" text="is greater than" /><cq:SelectOption value="lt" text="is less than" /><cq:SelectOption value="is_empty" text="is empty" /><cq:SelectOption value="not_empty" text="is not empty" /></cq:Select></cq:Field>
+									<cq:Field label="Value" visible="{= ${op} !== 'is_empty' &amp;&amp; ${op} !== 'not_empty' }"><cq:Input value="{value}" input=".onRule" class="csFull" /></cq:Field>
+									<cq:Checkbox text="Case matters" checked="{case_sensitive}" change=".onRule" />
+									<cq:Field label="Then"><cq:Select value="{action}" change=".onRule" class="csFull"><cq:SelectOption value="continue" text="Go on" /><cq:SelectOption value="stop" text="Stop here" /></cq:Select></cq:Field>
+									<cq:Field label="Text to hand on" description="Empty hands on what came in."><cq:Input value="{output}" input=".onRule" class="csFull" /></cq:Field>
+									<cq:Button variant="ghost" size="sm" text="Remove rule {no}" click=".onRemoveRule" class="csStart"><cq:start><cq:Icon name="trash" /></cq:start></cq:Button>
+								</cq:Stack>
+							</cq:Card>
 						</cq:Stack>
-					</cq:Card>
+						<cq:Button id="addRule" variant="outline" size="sm" text="Add rule" visible="{= ${/panel/kind} === 'condition' }" click=".onAddRule" class="csStart"><cq:start><cq:Icon name="plus" /></cq:start></cq:Button>
+						<cq:Stack id="stepFields" gap="5" content="{path: '/panel/fields', factory: '.field', templateShareable: false}" />
+					<cq:Detail label="What it receives" value="{/panel/receives}" visible="{= !!${/panel/receives} }" />
 				</cq:Stack>
-				<cq:Button id="addRule" variant="outline" size="sm" text="Add rule" visible="{= ${/step/kind} === 'condition' }" click=".onAddRule" class="csStart"><cq:start><cq:Icon name="plus" /></cq:start></cq:Button>
-				<cq:Stack id="stepFields" gap="4" content="{path: '/step/fields', factory: '.field', templateShareable: false}" />
-			</cq:Stack>
-			<cq:footer>
-				<cq:Button variant="outline" text="Cancel" click=".onStepCancel" />
-				<cq:Button id="stepOk" text="{= ${/step/index} === -1 ? 'Add' : 'Apply' }" click=".onStepOk" />
-			</cq:footer>
-		</cq:Dialog>
-		<cq:Dialog id="branchDialog" heading="{= ${/branch/old} ? 'Edit branch' : 'Add branch' }" open="{/branch/open}">
-			<cq:Stack gap="4">
-				<cq:Field label="Key" required="true" error="{/branch/error}" description="The step that lists the items names the branches of an item by this key."><cq:Input id="branchKey" value="{/branch/key}" required="true" class="csFull" /></cq:Field>
-				<cq:Field label="Description" description="When an item belongs here."><cq:Textarea id="branchText" value="{/branch/description}" rows="3" class="csFull" /></cq:Field>
-			</cq:Stack>
-			<cq:footer>
-				<cq:Button variant="outline" text="Cancel" click=".onBranchCancel" />
-				<cq:Button id="branchOk" text="{= ${/branch/old} ? 'Apply' : 'Add' }" click=".onBranchOk" />
-			</cq:footer>
-		</cq:Dialog>
+			</cq:Drawer>
+		</cq:Stack>
+		<cq:Stack gap="3" class="csCards" visible="{= ${/ready} &amp;&amp; ${/view} === 'runs' }">
+			<cq:ItemGroup compact="true" accessibleName="Runs" visible="{= ${/runs}.length > 0 }" content="{path: '/runs', templateShareable: false}">
+				<cq:Item size="sm" href="#/workflow-runs/{id}" heading="{when}" description="{summary}"><cq:actions><cq:Status variant="{variant}" text="{statusText}" /></cq:actions></cq:Item>
+			</cq:ItemGroup>
+			<cq:Empty icon="history" heading="It has not run yet" text="Run it now, or let the scheduler start it." visible="{= ${/runs}.length === 0 }" />
+		</cq:Stack>
+		<cq:footer>
+			<cq:SaveBar id="saveBar" open="{= !!${/fresh} || !!${app>/dirty} }" saving="{/saving}" saveDisabled="{/loading}" text="{= ${/left} === 1 ? 'One thing is not complete' : ${/left} > 1 ? ${/left} + ' things are not complete' : ${/fresh} ? 'Not created yet' : '' }" saveText="{= ${/fresh} ? 'Create' : '' }" discardText="{= ${/fresh} ? 'Cancel' : '' }" save=".onSave" discard=".onDiscard">
+				<cq:Alert id="error" variant="destructive" icon="alert-circle" dismissible="true" visible="{= !!${/error} &amp;&amp; (${/fresh} || ${app>/dirty}) }" close=".onDismissError" text="{/error}" class="csPre" />
+			</cq:SaveBar>
+		</cq:footer>
+	</cq:Page>
 </mvc:View>

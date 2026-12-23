@@ -162,10 +162,6 @@ body {
 .csCheckHint {
 	padding-inline-start: 1.625rem;
 }
-.csLane + .csLane {
-	padding-top: 1.5rem;
-	border-top: 1px solid var(--cs-line);
-}
 .csStepRun + .csStepRun {
 	padding-top: 1rem;
 	border-top: 1px solid var(--cs-line);
@@ -333,6 +329,41 @@ cq-table-cell > cq-text {
 	--cq-item-selected-background: color-mix(in oklab, var(--cq-color-primary) 12%, var(--cs-ground));
 }
 
+/* ---------- A workflow: the picture, and beside it what is chosen ---------- */
+.csFlowPage {
+	display: flex;
+	flex-direction: column;
+	height: 100%;
+	min-height: 0;
+}
+.csFlowPage::part(body) {
+	flex: 1;
+	min-height: 0;
+	overflow: auto;
+}
+.csFlowRow {
+	flex: 1;
+	flex-wrap: nowrap;
+	align-items: stretch;
+	min-height: 0;
+}
+.csFlow {
+	flex: 1;
+	min-width: 0;
+	height: auto;
+	border: 0;
+	border-radius: 0;
+}
+.csFlowPanel {
+	--cq-color-background: var(--cs-pane);
+}
+.csPanelError {
+	margin-bottom: 1.25rem;
+}
+.csPicker {
+	width: 20rem;
+	max-width: 100%;
+}
 /* ---------- The settings: a dialog with sections ---------- */
 
 .csSettings::part(header) {

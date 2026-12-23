@@ -27,7 +27,7 @@ export const heading = (page: Page, text: string) => page.locator('cq-heading').
 /** Chooses in a cq-select or cq-multi-select by its label. */
 export async function choose(page: Page, label: string, option: string | RegExp) {
   await page.getByRole('combobox', {name: label, exact: true}).click();
-  await page.getByRole('option', {name: option}).first().click();
+  await page.getByRole('option', {name: option}).filter({visible: true}).first().click();
 }
 
 export const agent = (over: any = {}) => ({id: 1, name: 'invoice-agent', description: 'Checks invoices.', instructions: 'Read the invoice.', mcp_servers: [{url: 'https://tools.hana.ondemand.com/mcp', auth_mode: 'jwt'}], skills: ['tone'], peers: [], enabled: true, expose_chat: true, tier: 'basic', share_tools: false, channel_safe: false, expose_api: true, api_slug: 'invoice-agent', run_as_principal: 'ann@example.com', run_prompt: 'Check the new ones.', run_timeout_seconds: 900, model_name: '', deep: {enabled: false, planning: true, scratchpad: true, subagents: true, max_subagents: 5, subagent_max_depth: 1, subagent_instructions: ''}, expose_invoke: false, expose_joule: false, result_schema: null, invoke_limits: null, mcp_url: '', auth_mode: 'jwt', created_at: ago(9999), updated_at: ago(99), ...over});

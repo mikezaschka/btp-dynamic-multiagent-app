@@ -7,7 +7,7 @@ export type FieldType = 'text' | 'area' | 'code' | 'number' | 'switch' | 'select
 export interface Option { key: string; text: string; description?: string }
 export interface Field {
   key: string; label: string; type: FieldType; value: any;
-  hint?: string; placeholder?: string; required?: boolean; options?: Option[]; min?: number; max?: number; rows?: number;
+  hint?: string; placeholder?: string; required?: boolean; options?: Option[]; min?: number; max?: number; rows?: number; expandable?: boolean;
   /** The key of a switch that has to be on. */
   needs?: string;
   /** The key of a switch that takes the place of this field. */
