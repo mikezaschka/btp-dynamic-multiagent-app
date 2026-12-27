@@ -63,6 +63,10 @@
           "pattern": "agents/{scope}/{id}"
         },
         {
+          "name": "connectors",
+          "pattern": "connectors"
+        },
+        {
           "name": "inbox",
           "pattern": "inbox"
         },

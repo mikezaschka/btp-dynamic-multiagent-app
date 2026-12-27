@@ -404,6 +404,9 @@ cq-scroll-area.wsConfirmBody::part(viewport) {
 .wsConfirmBody .wsPlain {
 	unicode-bidi: plaintext;
 }
+.wsConnectorCount {
+	margin-inline: auto 0.5rem;
+}
 .wsConfirmDot {
 	flex: none;
 	height: 1.25rem;

@@ -10,6 +10,9 @@ import {
 } from '../model/present';
 import Confirmations from './Confirmations';
 import type { CardDecision } from '../model/confirm';
+import { BLOCKED, signInView, TIMEOUT, WAITING, wantsSignIn, type Connector, type Note } from '../model/connectors';
+import { listConnectors, signIn } from '../service/SignIn';
+import type Connectors from './Connectors.controller';
 import type Inbox from './Inbox.controller';
 import type View from 'sap/ui/core/mvc/View';
 import type Component from '../Component';
@@ -55,6 +58,8 @@ export default class App extends Controller {
   private narrowChanged = () => this.layoutSide();
   /** The steps the reader unfolded, by message and step. */
   private openSteps = new Set<string>();
+  /** What is known of the connectors an answer asks a sign-in for; `here`: signed in from the conversation. */
+  private signIns = new Map<string, {status?: string; here?: boolean; note?: Note}>();
   private confirmations = new Confirmations(() => this.set('/messages', (this.get('/messages') || []).map((m: any) => m.cards?.length ? this.present(m) : m)));
 
   private previewMessage = (event: MessageEvent) => {
@@ -72,6 +77,7 @@ export default class App extends Controller {
   private set(path: string, value: any) { this.model().setProperty(path, value); }
   private row(event: Event): any { return (event.getSource() as Control).getBindingContext()?.getObject(); }
   private inbox(): Inbox { return (this.byId('inbox') as View).getController() as Inbox; }
+  private connectors(): Connectors { return (this.byId('connectors') as View).getController() as Connectors; }
   private phone(): boolean { return window.innerWidth <= PHONE; }
 
   onInit(): void {
@@ -132,7 +138,7 @@ export default class App extends Controller {
   private async bootstrap() {
     try {
       const me = await request('/chat/api/me');
-      this.set('/principal', me.principal); this.set('/developer', me.developer); this.set('/limits', me.limits);
+      this.set('/principal', me.principal); this.set('/developer', me.developer); this.set('/limits', me.limits); this.set('/connectorsOn', !!me.connectors);
       if (me.approver) { this.set('/approver', true); this.inbox().start(); }
       const models = [{name: '', label: 'Default model'}, ...me.models.map((m: any) => typeof m === 'string' ? {name: m, label: m} : {...m, name: m.name || m.id, label: m.label || m.name || m.id})];
       this.set('/models', models); this.set('/modelMenu', models);
@@ -202,8 +208,12 @@ export default class App extends Controller {
     this.closeSide(false); this.files = []; this.updateFiles();
     this.set('/error', '');
     if (this.get('/nav') === 'inbox' && !name.startsWith('inbox')) this.inbox().leave();
+    if (this.get('/nav') === 'connectors' && name !== 'connectors') this.connectors().leave();
     try {
-      if (name === 'inbox' || name === 'inboxItem') {
+      if (name === 'connectors') {
+        this.set('/nav', 'connectors'); this.set('/editor', null);
+        if (this.get('/connectorsOn')) await this.connectors().open();
+      } else if (name === 'inbox' || name === 'inboxItem') {
         this.set('/nav', 'inbox'); this.set('/editor', null);
         if (this.get('/approver')) await this.inbox().open(args.id || '');
       } else if (name === 'home' || name === 'chat') {
@@ -234,6 +244,7 @@ export default class App extends Controller {
 
   onChat(): void { this.navigate(this.get('/chat/id') ? 'chat' : 'home', this.get('/chat/id') ? {id: this.get('/chat/id')} : {}); }
   onAgents(): void { this.navigate('agents', {scope: this.get('/scope') || 'mine'}); }
+  onConnectors(): void { this.navigate('connectors'); }
   onInbox(): void { this.navigate('inbox'); }
   onScope(): void { this.navigate('agents', {scope: this.get('/scope')}); }
   onBackToAgents(): void { this.navigate('agents', {scope: this.get('/scope')}); }
@@ -308,6 +319,7 @@ export default class App extends Controller {
     await this.loadCatalog();
     this.refreshDetail();
     if (running && this.streamId !== id && this.reconnectId !== id) void this.attachStream(id);
+    if (this.get('/messages').some((m: any) => m.signIns.length)) void listConnectors().then(list => this.knowConnectors(list.connectors)).catch(() => { /* The notices stay as they were stored. */ });
     void this.refreshContext(id).catch(() => { /* Context remains available on demand. */ });
   }
 
@@ -345,6 +357,7 @@ export default class App extends Controller {
       usage: usageRows(usage),
       hasArtifacts: files.length > 0 || (this.get('/chat/access') === 'advanced' && /```[\s\S]*```/.test(m.content || '')),
       notes: parts.filter((p: any) => ['note', 'message'].includes(p.type) && p.text),
+      signIns: parts.map((p: any) => signInView(p, this.signIns.get(String(p.connector_id)))).filter(Boolean),
       cards: this.confirmations.views(parts, this.get('/chat/id')),
       files: files.map(fileView), authUrl};
   }
@@ -478,6 +491,12 @@ export default class App extends Controller {
       if (event.type === 'note') this.set('/working', d.text || 'Working…');
       if (event.type === 'message') parts.push({type: event.type, ...d});
       if (event.type === 'file' && !parts.some((p: any) => p.type === 'file' && p.file_id === d.file_id)) parts.push({type: 'file', ...d});
+      if (event.type === 'connector') {
+        // The server just said so: what was known before is out of date.
+        this.signIns.delete(String(d.connector_id));
+        const previous = parts.find((p: any) => p.type === 'connector' && p.connector_id === d.connector_id);
+        if (previous) Object.assign(previous, d); else parts.push({type: 'connector', ...d});
+      }
       if (event.type === 'confirm') {
         const previous = parts.find((p: any) => p.type === 'confirm' && p.id === d.id);
         if (previous) previous.card = d; else parts.push({type: 'confirm', id: d.id, card: d});
@@ -516,6 +535,20 @@ export default class App extends Controller {
     const href = this.row(event).authUrl; if (!href) return;
     const url = new URL(href, location.origin);
     if (url.origin === location.origin && url.pathname === '/oauth/login') { const popup = window.open(url.href, 'mcp_auth', 'width=520,height=720'); if (!popup) window.location.assign(url.href); }
+  }
+  private knowConnectors(connectors: Connector[]) {
+    for (const c of connectors) this.signIns.set(c.id, {...this.signIns.get(c.id), status: c.status});
+    this.set('/messages', this.get('/messages').map((m: any) => (m.parts || []).some((p: any) => p.type === 'connector') ? this.present(m) : m));
+  }
+  onPartSignIn(event: Event): void {
+    const {id} = this.row(event), say = (note?: Note) => { this.signIns.set(id, {...this.signIns.get(id), note}); this.knowConnectors([]); };
+    const opened = signIn(id, (how, list) => {
+      const now = list?.connectors.find(c => c.id === id);
+      if (now && !wantsSignIn(now.status)) this.signIns.set(id, {here: true});
+      if (list) this.knowConnectors(list.connectors);
+      say(how === 'timeout' ? {text: TIMEOUT} : undefined);
+    });
+    say({text: opened ? WAITING : BLOCKED});
   }
   onConfirmCard(event: Event): void { void this.decideCard(event, 'confirm'); }
   onDeclineCard(event: Event): void { void this.decideCard(event, 'decline'); }

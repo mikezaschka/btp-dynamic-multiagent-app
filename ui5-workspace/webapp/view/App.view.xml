@@ -14,6 +14,11 @@
 						<cq:Icon id="navAgentsIcon" name="robot" />
 					</cq:Button>
 				</cq:Tooltip>
+				<cq:Tooltip id="connectorsTip" text="Connectors" placement="right" visible="{/connectorsOn}">
+					<cq:Button id="navConnectors" variant="{= ${/nav} === 'connectors' ? 'secondary' : 'ghost' }" size="icon" accessibleName="Connectors" class="wsNav" click=".onConnectors">
+						<cq:Icon id="navConnectorsIcon" name="plug-connected" />
+					</cq:Button>
+				</cq:Tooltip>
 				<!-- Only for a reader who may decide; the server checks the role on every call. -->
 				<cq:Tooltip id="inboxTip" text="Inbox" placement="right" visible="{/approver}">
 					<cq:Button id="navInbox" variant="{= ${/nav} === 'inbox' ? 'secondary' : 'ghost' }" size="icon" accessibleName="{= ${/inbox/waiting} ? 'Inbox, ' + ${/inbox/waiting} + ' waiting' : 'Inbox' }" class="wsNav" click=".onInbox">
@@ -48,7 +53,7 @@
 					<cq:MenuItem id="userClassic" value="classic" icon="external-link" text="Classic chat" />
 				</cq:Menu>
 				<cq:Tooltip id="listTip" text="{= ${/listOpen} ? 'Hide the list' : 'Show the list' }" placement="right">
-					<cq:Button id="listToggle" variant="ghost" size="icon" accessibleName="{= ${/listOpen} ? 'Hide the list' : 'Show the list' }" visible="{= ${/nav} !== 'inbox' }" class="wsNav wsRailList" click=".onToggleList">
+					<cq:Button id="listToggle" variant="ghost" size="icon" accessibleName="{= ${/listOpen} ? 'Hide the list' : 'Show the list' }" visible="{= ${/nav} !== 'inbox' &amp;&amp; ${/nav} !== 'connectors' }" class="wsNav wsRailList" click=".onToggleList">
 						<cq:Icon id="listToggleIcon" name="layout-sidebar" />
 					</cq:Button>
 				</cq:Tooltip>
@@ -110,6 +115,10 @@
 			<core:Fragment fragmentName="agent.workspace.view.Chat" type="XML" />
 			<core:Fragment fragmentName="agent.workspace.view.Agents" type="XML" />
 			<core:Fragment fragmentName="agent.workspace.view.Editor" type="XML" />
+			<mvc:XMLView id="connectors" viewName="agent.workspace.view.Connectors" class="wsInbox" visible="{= ${/nav} === 'connectors' &amp;&amp; ${/connectorsOn} }" />
+			<cq:Stack id="connectorsOff" gap="0" class="wsPane" visible="{= ${/nav} === 'connectors' &amp;&amp; !${/connectorsOn} &amp;&amp; !${/loading} }">
+				<cq:Empty id="connectorsOffText" icon="plug-connected" heading="Connectors are switched off" text="Your administrator has not switched them on for this app." class="wsInboxNone" />
+			</cq:Stack>
 			<mvc:XMLView id="inbox" viewName="agent.workspace.view.Inbox" class="wsInbox" visible="{= ${/nav} === 'inbox' &amp;&amp; ${/approver} }" />
 			<cq:Stack id="inboxDenied" gap="0" class="wsPane" visible="{= ${/nav} === 'inbox' &amp;&amp; !${/approver} &amp;&amp; !${/loading} }">
 				<cq:Empty id="inboxDeniedText" icon="lock" heading="The inbox is for approvers" text="Ask your administrator for the role Agent Approver." class="wsInboxNone" />

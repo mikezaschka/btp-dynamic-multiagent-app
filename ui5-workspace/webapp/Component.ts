@@ -44,6 +44,8 @@ export default class Component extends UIComponent {
       confirm: {open: false, title: '', message: '', action: 'Continue', destructive: false},
       approver: false,
       inbox: {waiting: 0, tab: 'waiting', rows: [], loaded: false, narrow: false, selected: '', missing: '', detail: null, draft: {note: '', answer: '', noteError: '', answerError: ''}, sending: '', error: '', formError: '', expired: false},
+      connectorsOn: false,
+      connectors: {rows: [], count: '', loaded: false, error: '', expired: false, ask: {open: false, title: '', text: ''}},
       scope: 'mine', agentQuery: '', counts: {mine: 0, shared: 0, skills: 0}, agentCards: [], skillRows: [],
       skill: {open: false, name: '', description: '', content: ''},
       editor: null, editable: false, dirty: false, saving: false, selectedRef: '',

@@ -1,0 +1,59 @@
+<mvc:View controllerName="agent.workspace.controller.Connectors" xmlns:mvc="sap.ui.core.mvc" xmlns:cq="@cinque/ui/dist" displayBlock="true" height="100%">
+	<!-- The accounts and tools the reader lets their agents use. What a request sends is confirmed in the conversation. -->
+	<cq:Stack id="stage" direction="row" gap="0" class="wsStage">
+		<cq:Stack id="pane" gap="0" class="wsPane">
+			<cq:Stack id="head" direction="row" gap="2" alignItems="center" class="wsHead">
+				<cq:Icon id="headIcon" name="plug-connected" class="wsHeadIcon" />
+				<cq:Text id="headTitle" variant="subheading" text="Connectors" class="wsTitle" />
+				<cq:Text id="count" variant="caption" text="{/connectors/count}" class="wsConnectorCount" />
+			</cq:Stack>
+			<cq:ScrollArea id="scroll" accessibleName="Connectors" class="wsCanvas">
+				<cq:Stack id="body" gap="6" class="wsCanvasBody wsForm">
+					<cq:Stack id="intro" gap="2">
+						<cq:Heading id="heading" level="1" size="1" text="Connectors" class="wsPageHeading" />
+						<cq:Text id="introText" variant="muted" text="Accounts and tools your agents may use in your own conversations. Switch on what you want to use. Nothing is sent or changed until you confirm it in the conversation." />
+					</cq:Stack>
+					<cq:Alert id="error" variant="destructive" icon="alert-circle" text="{/connectors/error}" visible="{= !!${/connectors/error} }" class="wsAlert">
+						<cq:action>
+							<cq:Button id="retry" text="{= ${/connectors/expired} ? 'Sign in again' : 'Try again' }" size="sm" variant="outline" click=".onRetry" />
+						</cq:action>
+					</cq:Alert>
+					<cq:Skeleton id="loading" class="wsInboxSkeleton" visible="{= !${/connectors/loaded} &amp;&amp; !${/connectors/error} }" />
+					<cq:Stack id="rows" gap="4" content="{path: '/connectors/rows', key: 'id', templateShareable: false}">
+						<cq:Card heading="{name}" headingLevel="2" description="{description}" class="wsFormCard wsConnector">
+							<cq:actions>
+								<cq:Switch accessibleName="Use {name} in my conversations" checked="{enabled}" enabled="{may}" visible="{= !${gone} }" change=".onSwitch" />
+							</cq:actions>
+							<cq:Stack gap="3">
+								<cq:Stack direction="row" gap="2" wrap="true" alignItems="center">
+									<cq:Badge variant="secondary" text="{type}" class="wsBadge" />
+									<cq:Badge variant="outline" text="Advanced" visible="{advanced}" class="wsBadge" />
+									<cq:Text variant="caption" text="{shares}" visible="{= !!${shares} }" />
+								</cq:Stack>
+								<cq:Stack direction="row" gap="2" visible="{= ${enabled} || ${gone} }" class="wsConfirmState">
+									<cq:Status variant="{variant}" class="wsConfirmDot" />
+									<cq:Text variant="small" text="{status}" />
+								</cq:Stack>
+								<cq:Text variant="muted" text="{hint}" visible="{= !!${hint} }" />
+								<cq:Text variant="muted" text="{note}" visible="{= !!${note} &amp;&amp; !${bad} }" />
+								<cq:Alert variant="destructive" icon="alert-circle" text="{note}" visible="{= !!${note} &amp;&amp; ${bad} }" class="wsAlert" />
+								<cq:Stack direction="row" gap="2" wrap="true" visible="{= !!${signIn} || ${disconnect} || ${gone} }">
+									<cq:Button text="{signIn}" accessibleName="{signIn}: {name}" visible="{= !!${signIn} }" enabled="{= !${busy} &amp;&amp; !${waiting} }" click=".onSignIn" />
+									<cq:Button variant="outline" text="Disconnect" accessibleName="Disconnect {name}" visible="{disconnect}" enabled="{= !${busy} }" click=".onDisconnect" />
+									<cq:Button variant="outline" text="Remove" accessibleName="Remove {name}" visible="{gone}" enabled="{= !${busy} }" click=".onRemove" />
+								</cq:Stack>
+							</cq:Stack>
+						</cq:Card>
+					</cq:Stack>
+					<cq:Empty id="empty" icon="plug-connected" heading="No connectors yet" text="Your administrator decides which connectors are offered here." visible="{= ${/connectors/loaded} &amp;&amp; ${/connectors/rows}.length === 0 }" class="wsEmpty" />
+				</cq:Stack>
+			</cq:ScrollArea>
+		</cq:Stack>
+		<cq:AlertDialog id="ask" open="{/connectors/ask/open}" heading="{/connectors/ask/title}" description="{/connectors/ask/text}" close=".onAskClose">
+			<cq:footer>
+				<cq:Button id="askCancel" text="Cancel" variant="outline" click=".onAskClose" />
+				<cq:Button id="askOk" text="Disconnect" variant="destructive" click=".onAskOk" />
+			</cq:footer>
+		</cq:AlertDialog>
+	</cq:Stack>
+</mvc:View>

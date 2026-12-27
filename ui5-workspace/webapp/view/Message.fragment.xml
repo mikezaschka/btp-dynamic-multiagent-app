@@ -29,6 +29,23 @@
 		<cq:Stack gap="2" visible="{= ${notes}.length > 0 }" content="{path: 'notes', templateShareable: false}">
 			<cq:Markdown text="{text}" class="wsMarkdown wsNoteText" />
 		</cq:Stack>
+		<!-- An agent could not use a connector: the sign-in, where it is missed. -->
+		<cq:Stack gap="3" visible="{= ${signIns}.length > 0 }" class="wsConfirms" content="{path: 'signIns', key: 'id', templateShareable: false}">
+			<cq:Card size="sm" class="wsConfirm wsSignIn">
+				<cq:Stack gap="3">
+					<cq:Text text="{text}" />
+					<cq:Text variant="muted" text="{notice}" visible="{= !!${notice} }" />
+					<cq:Text variant="muted" text="{note}" visible="{= !!${note} }" />
+					<cq:Stack direction="row" gap="2" visible="{= !${connected} }">
+						<cq:Button variant="outline" text="{label}" accessibleName="{label}: {name}" enabled="{= !${waiting} }" click=".onPartSignIn">
+							<cq:start>
+								<cq:Icon name="plug-connected" />
+							</cq:start>
+						</cq:Button>
+					</cq:Stack>
+				</cq:Stack>
+			</cq:Card>
+		</cq:Stack>
 		<!-- What a connector would send or change, and waits for the reader. Text, never markup; neither button is the suggested one. -->
 		<cq:Stack gap="3" visible="{= ${cards}.length > 0 }" class="wsConfirms" content="{path: 'cards', key: 'id', templateShareable: false}">
 			<cq:Card heading="{title}" headingLevel="3" description="{source}" size="sm" class="wsConfirm">

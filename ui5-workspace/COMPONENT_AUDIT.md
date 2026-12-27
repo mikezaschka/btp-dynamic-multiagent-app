@@ -30,6 +30,8 @@ Updated: 2026-12-23. Scope: the unified workspace at `/workspace`, rebuilt on th
 | Inbox: narrow | List or item, never both (≤ 52rem) | Back leads to the list; after a decision the list is shown, on a wide page the next item. |
 | Appearance | ThemeToggle (group) and OptionGroup in the header of the account menu | The five families of the console, from the same folder; `workspace.css` names no colour of its own. |
 | Request of a connector | Card (sm), Detail (horizontal), ScrollArea, Status + Text, Alert, two outline Buttons | The `confirm` parts of an answer and `/chat/api/conversations/{id}/confirmations/{id}`. Text only; invisible characters are written out. Sent once; 409 or no answer: the request is read again. It expires on its own. Not `cq-confirmation`: a press there says "Allowed" at once, before the server decided, and it has no state for sending, failed, expired or unknown. |
+| Connectors | Card, Switch, Badge, Status + Text, Alert, Skeleton, Empty, AlertDialog | `/chat/api/my/connectors`; only where `/chat/api/me.connectors` is on. The sign-in opens in the click and the list is read every 2 s while its window is open, at most 5 minutes, and again when the reader comes back. Creating a connector stays with the administrator. |
+| Missed sign-in in an answer | Card (sm), outline Button | The `connector` parts. The state is read again when a conversation opens: a notice that was settled since is not shown. |
 | Deferred | Sources/Citation, Branch, Checkpoint, feedback, retry | No backend contract; no decorative controls. |
 
 ## Cinque changes made for the workspace (2026-11-18)

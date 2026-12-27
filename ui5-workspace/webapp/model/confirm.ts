@@ -1,3 +1,4 @@
+import { typeLabel } from './connectors';
 import { when } from './inbox';
 
 /**
@@ -13,9 +14,6 @@ export interface Card {
   account?: string | null; fields?: {label: string; value: unknown}[]; body?: string; status: string;
   outcome?: {code: string; message: string} | null; expires_at?: string | null; digest?: string;
 }
-
-const TYPES: Record<string, string> = {mcp: 'MCP server', outlook_mail: 'Outlook mail', outlook_calendar: 'Outlook calendar', gmail: 'Gmail',
-  agent_tools: 'Shared agent tools', teams: 'Microsoft Teams', sharepoint: 'SharePoint'};
 
 /** What the buttons say, by the server's closed list of actions: confirm, while it runs, decline. */
 const SEND = ['Send', 'Sending…', 'Don’t send'] as const;
@@ -90,7 +88,7 @@ function state(card: Card, busy: CardDecision | undefined, now: Date): {status: 
 
 export function cardView(card: Card, busy: CardDecision | undefined, error: string, now: Date) {
   const action = ACTIONS.get(card.action || ''), who = account(card), body = card.body || '', length = [...body].length;
-  const name = visible(card.connector?.name), type = TYPES[card.connector?.type || ''] || 'Connector';
+  const name = visible(card.connector?.name), type = typeLabel(card.connector?.type);
   return {id: card.id, title: visible(card.title) || 'Request', source: !name ? '' : name === type ? name : `${name} · ${type}`,
     facts: [...(who ? [{label: 'From account', value: who}] : []), ...(card.fields || []).map(f => ({label: f.label || '—', value: value(f.value)}))],
     body, bodyLabel: `Message (${length.toLocaleString('en-US')} ${length === 1 ? 'character' : 'characters'})`,
