@@ -24,7 +24,7 @@ const SIDE_KEY = 'workspace-side';
  * @namespace agent.workspace.controller
  */
 export default class App extends Controller {
-  private catalog: any = {agents: [], skills: [], tool_sources: []};
+  private catalog: any = {agents: [], skills: []};
   private mine: any[] = [];
   private shared: any[] = [];
   private personalSkills: any[] = [];
@@ -644,7 +644,7 @@ export default class App extends Controller {
           statusVariant: offered ? 'positive' : 'neutral', statusText: offered ? 'Offered under @ in the conversations' : a.enabled ? 'Not offered in chat' : 'Disabled'};
       })
       : this.mine.map((a: any) => ({key: String(a.id), name: a.name, description: a.description, icon: 'user-circle', editable: true, chatUsable: true, ref: a.ref, tier: a.tier,
-        meta: [count((a.skills || []).length, 'skill'), (a.tools || []).length ? count(a.tools.length, 'tool source') : '', (a.consults || []).length ? count(a.consults.length, 'consult') : ''].filter(Boolean).join(' · '),
+        meta: [count((a.skills || []).length, 'skill'), (a.consults || []).length ? count(a.consults.length, 'consult') : ''].filter(Boolean).join(' · '),
         statusVariant: a.tier === 'advanced' ? 'info' : 'positive', statusText: a.tier === 'advanced' ? 'Offered with advanced tools' : 'Offered under @ in the conversations'}));
     this.set('/agentCards', cards.filter((a: any) => `${a.name} ${a.description || ''}`.toLowerCase().includes(query)));
   }
@@ -671,7 +671,7 @@ export default class App extends Controller {
     const scope = this.get('/scope'), shared = scope === 'shared', admin = this.get('/admin');
     if (shared && !admin && id === 'new') throw new Error('Only an administrator can create shared agents.');
     let agent: any;
-    if (id === 'new') agent = {name: '', description: '', instructions: '', model: null, model_name: null, skills: [], consults: [], tools: [], peers: [], deep: false, enabled: true, expose_chat: true, share_tools: false, mcp_servers: []};
+    if (id === 'new') agent = {name: '', description: '', instructions: '', model: null, model_name: null, skills: [], consults: [], connectors: null, peers: [], deep: false, enabled: true, expose_chat: true, mcp_servers: []};
     else if (!shared) agent = await request(`/chat/api/my/agents/${encodeURIComponent(id)}`);
     else if (admin) agent = await request(`/admin/api/agents/${encodeURIComponent(id)}`);
     else agent = this.catalog.agents.find((a: any) => a.name === decodeURIComponent(id));
@@ -688,7 +688,6 @@ export default class App extends Controller {
     const skills = shared ? (admin ? await request('/admin/api/skills') : []) : [...this.catalog.skills.map((s: any) => ({...s, scope: 'admin'})), ...this.personalSkills.map(s => ({...s, scope: 'mine'}))];
     this.set('/skillChoices', skills.map((s: any) => ({...s, label: `${s.name}${shared ? '' : s.scope === 'mine' ? ' · Mine' : ' · Shared'}`, selected: shared ? agent.skills.includes(s.name) : agent.skills?.some((r: any) => r.name === s.name && r.scope === s.scope)})));
     this.set('/consultChoices', (shared ? this.shared : this.catalog.agents).filter((a: any) => a.name !== agent.name).map((a: any) => ({...a, selected: (shared ? agent.peers : agent.consults)?.includes(a.name) || false})));
-    this.set('/toolChoices', this.catalog.tool_sources.map((a: any) => ({...a, selected: agent.tools?.includes(a.name) || false})));
   }
 
   onDirty(): void { this.set('/dirty', true); }
@@ -707,8 +706,10 @@ export default class App extends Controller {
       const picked = (path: string) => this.get(path).filter((x: any) => x.selected);
       const payload: any = {name: e.name, description: e.description, instructions: e.instructions,
         skills: picked('/skillChoices').map((s: any) => shared ? s.name : {scope: s.scope, name: s.name})};
-      if (shared) Object.assign(payload, {expose_api: this.original.expose_api || false, api_slug: this.original.api_slug || '', run_as_principal: this.original.run_as_principal || '', run_prompt: this.original.run_prompt || '', run_timeout_seconds: this.original.run_timeout_seconds || 1800, model_name: e.model || '', mcp_servers: e.servers, enabled: e.enabled, expose_chat: e.expose_chat, share_tools: e.share_tools, peers: picked('/consultChoices').map((a: any) => a.name)});
-      else Object.assign(payload, {model: e.model || null, deep: e.deep, consults: picked('/consultChoices').map((a: any) => a.name), tools: picked('/toolChoices').map((a: any) => a.name)});
+      if (shared) Object.assign(payload, {expose_api: this.original.expose_api || false, api_slug: this.original.api_slug || '', run_as_principal: this.original.run_as_principal || '', run_prompt: this.original.run_prompt || '', run_timeout_seconds: this.original.run_timeout_seconds || 1800, model_name: e.model || '', mcp_servers: e.servers, enabled: e.enabled, expose_chat: e.expose_chat, peers: picked('/consultChoices').map((a: any) => a.name)});
+      else Object.assign(payload, {model: e.model || null, deep: e.deep, consults: picked('/consultChoices').map((a: any) => a.name),
+        // Without the list the server would open the agent to every connector of the person.
+        connectors: this.original.connectors ?? null});
       const base = shared ? '/admin/api/agents' : '/chat/api/my/agents';
       const saved = await request(e.id ? `${base}/${encodeURIComponent(e.id)}` : base, e.id ? 'PUT' : 'POST', payload);
       this.set('/dirty', false);

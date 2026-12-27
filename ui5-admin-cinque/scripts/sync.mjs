@@ -9,7 +9,7 @@ import { fileURLToPath } from "node:url";
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const from = resolve(root, "../ui5-admin/webapp"), to = resolve(root, "webapp/shared");
 const files = [
-	...["types", "AdminService", "costTypes", "dataCatalogTypes", "inaTypes", "modelProviderTypes", "workflowApprovalTypes"].map((n) => `service/${n}.ts`),
+	...["types", "AdminService", "connectorTypes", "costTypes", "dataCatalogTypes", "inaTypes", "modelProviderTypes", "workflowApprovalTypes"].map((n) => `service/${n}.ts`),
 	...["builtins", "remoteUrl", "validators", "oauthConfig", "odataCatalog", "odataEntry", "inaEntry", "hanaEntry", "bitbucketEntry", "gitEntry",
 		"reconcileEntry", "stepKinds", "workflowSteps", "workflowStepRules", "workflowApprovals", "invokeSettings", "modelPrices", "modelProviders",
 		"costMonths", "importBundle", "dataCatalog", "dataCatalogLinks", "autoRefresh", "inaQueries", "odataDestinations"].map((n) => `model/${n}.ts`),

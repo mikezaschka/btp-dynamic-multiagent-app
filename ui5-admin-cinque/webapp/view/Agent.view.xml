@@ -167,7 +167,7 @@
 									<cq:Field label="Tier" description="Advanced agents are offered only to people with the developer or admin role."><cq:Select id="tier" value="{/agent/tier}" change=".onEdit"><cq:SelectOption value="basic" text="Basic" /><cq:SelectOption value="advanced" text="Advanced" /></cq:Select></cq:Field>
 								</cq:Grid>
 								<cq:Switch id="chat" text="Available in chat" checked="{/agent/expose_chat}" change=".onEdit" description="The orchestrator can call it, and people can choose it for a conversation." />
-								<cq:Switch id="share" text="Share its tools" checked="{/agent/share_tools}" change=".onEdit" description="People can use the tools of this agent in their own agents." />
+								<cq:Text id="offered" variant="muted" text="{= ${/stored/offered_as}.length ? 'People can use its tools through the connectors: ' + ${/stored/offered_as}.join(', ') : 'No connector offers its tools to people in the chat.' }" />
 								<cq:Switch id="channel" text="Safe for channels" checked="{/agent/channel_safe}" change=".onEdit" description="Answers in team channels without asking first, even when it acts as the person who mentioned it. Covers the agents it hands tasks to." />
 								<cq:Switch id="joule" text="Available to Joule" checked="{/agent/expose_joule}" enabled="{= !!${/agent/api_slug} || !!${/agent/expose_joule} }" change=".onEdit" description="{= ${/agent/api_slug} ? 'People ask it from SAP Joule Work. Its answers leave this application to SAP Joule.' : 'Needs an API slug, set under Automation.' }" />
 							</cq:Stack>

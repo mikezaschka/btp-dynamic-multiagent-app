@@ -13,16 +13,16 @@ import validators, { validateDeep } from '../shared/model/validators';
 import { AdminError } from '../shared/service/AdminService';
 import { DEEP_DEFAULTS, type Agent as AgentRow, type AgentInput, type AuthMode, type McpServer } from '../shared/service/types';
 
-const KEYS = ['name', 'description', 'instructions', 'mcp_servers', 'enabled', 'expose_chat', 'tier', 'share_tools', 'channel_safe', 'expose_api', 'api_slug', 'run_as_principal', 'run_prompt', 'expose_invoke', 'expose_joule', 'model_name'] as const;
-const EMPTY: AgentInput = {name: '', description: '', instructions: '', mcp_servers: [], skills: [], enabled: true, expose_chat: true, tier: 'basic', share_tools: false, channel_safe: false, expose_api: false, api_slug: '', run_as_principal: '', run_prompt: '', run_timeout_seconds: 1800, peers: [], model_name: '', expose_invoke: false, expose_joule: false, result_schema: null, invoke_limits: null};
+const KEYS = ['name', 'description', 'instructions', 'mcp_servers', 'enabled', 'expose_chat', 'tier', 'channel_safe', 'expose_api', 'api_slug', 'run_as_principal', 'run_prompt', 'expose_invoke', 'expose_joule', 'model_name'] as const;
+const EMPTY: AgentInput = {name: '', description: '', instructions: '', mcp_servers: [], skills: [], enabled: true, expose_chat: true, tier: 'basic', channel_safe: false, expose_api: false, api_slug: '', run_as_principal: '', run_prompt: '', run_timeout_seconds: 1800, peers: [], model_name: '', expose_invoke: false, expose_joule: false, result_schema: null, invoke_limits: null};
 /** The sections of the configuration, in their order on the page. */
 const PARTS = {general: 'Basics', instructions: 'Instructions', tools: 'Tools', skills: 'Skills and peers', access: 'Access', automation: 'Automation', deep: 'Deep work'};
 /** The section a refused field is in. */
-const TAB: Record<string, string> = {name: 'general', description: 'general', instructions: 'instructions', model_name: 'general', mcp_servers: 'tools', skills: 'skills', peers: 'skills', tier: 'access', expose_chat: 'access', share_tools: 'access', channel_safe: 'access', expose_joule: 'access', deep: 'deep', max_subagents: 'deep', subagent_max_depth: 'deep'};
+const TAB: Record<string, string> = {name: 'general', description: 'general', instructions: 'instructions', model_name: 'general', mcp_servers: 'tools', skills: 'skills', peers: 'skills', tier: 'access', expose_chat: 'access', channel_safe: 'access', expose_joule: 'access', deep: 'deep', max_subagents: 'deep', subagent_max_depth: 'deep'};
 /** Who can call an agent, as short labels. */
 const reachOf = (a: AgentInput): {text: string; variant: string}[] => ([
   [a.tier === 'advanced', 'Advanced', 'outline'], [a.expose_chat, 'Chat', 'secondary'], [a.expose_api, 'Run endpoint', 'secondary'], [a.expose_invoke, 'Invoke API', 'secondary'],
-  [a.expose_joule, 'Joule', 'secondary'], [a.share_tools, 'Shares tools', 'outline'], [a.channel_safe, 'Safe for channels', 'outline']
+  [a.expose_joule, 'Joule', 'secondary'], [a.channel_safe, 'Safe for channels', 'outline']
 ] as [boolean, string, string][]).filter(([on]) => on).map(([, text, variant]) => ({text, variant}));
 const copy = <T>(value: T): T => JSON.parse(JSON.stringify(value)) as T;
 

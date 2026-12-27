@@ -57,7 +57,7 @@ test('the instructions scroll in their box, and open large', async ({page}, info
 test('the footer comes with the first change; Discard gives back what is saved', async ({page}, info) => {
   const s = await fake(page); await page.goto('index.html#/agents/1'); await part(page, 'Basics');
   await expect(button(page, 'Save')).toHaveCount(0); await expect(page.locator('[id$="detail--page"] footer')).toBeHidden();
-  await box(page, 'Description').fill('Something else.'); await expect(page.getByText('Unsaved changes')).toBeVisible();
+  await box(page, 'Description').fill('Something else.'); await expect(page.getByText('Unsaved changes').first()).toBeVisible();
   await part(page, 'Skills and peers'); await page.getByRole('checkbox', {name: 'tone'}).click(); await noOverflow(page); await shot(page, 'agent-footer', info.project.name);
   await expect(button(page, 'Save')).toBeInViewport({ratio: 1}); await button(page, 'Discard').click();
   await question(page).getByRole('button', {name: 'Discard'}).click(); await expect(button(page, 'Save')).toHaveCount(0);
@@ -92,7 +92,7 @@ test('a change is saved whole and nothing else changes', async ({page}, info) =>
   await part(page, 'Basics'); await box(page, 'Description').fill('Checks every invoice.'); await shot(page, 'agent-general', info.project.name);
   await button(page, 'Save').click();
   await expect(page.getByText('invoice-agent saved and active.')).toBeVisible();
-  const {id, mcp_url, auth_mode, created_at, updated_at, ...body} = before;
+  const {id, mcp_url, auth_mode, created_at, updated_at, offered_as, ...body} = before;
   expect(s.sent('PUT', '/agents/1')[0].body).toEqual({...body, description: 'Checks every invoice.'});
   // Saved: leaving asks nothing.
   await toList(page); await page.getByRole('link', {name: 'reviewer'}).click();
@@ -101,7 +101,7 @@ test('a change is saved whole and nothing else changes', async ({page}, info) =>
 
 test('every tab fits and shows what is stored', async ({page}, info) => {
   await fake(page); await page.goto('index.html#/agents/1');
-  for (const [name, seen] of [['Overview', 'How we write.'], ['Instructions', 'Instructions'], ['Basics', 'Model'], ['Tools', 'tools.hana.ondemand.com'], ['Skills and peers', 'How we write.'], ['Access', 'Share its tools'], ['Automation', 'A scheduler or Run now can start it'], ['Deep work', 'Gives it a plan, a scratchpad and sub-agents for long tasks.'], ['Overview', 'Workflow RFP review, 2 steps']]) {
+  for (const [name, seen] of [['Overview', 'How we write.'], ['Instructions', 'Instructions'], ['Basics', 'Model'], ['Tools', 'tools.hana.ondemand.com'], ['Skills and peers', 'How we write.'], ['Access', 'No connector offers its tools to people in the chat.'], ['Automation', 'A scheduler or Run now can start it'], ['Deep work', 'Gives it a plan, a scratchpad and sub-agents for long tasks.'], ['Overview', 'Workflow RFP review, 2 steps']]) {
     await part(page, name);
     await expect(page.getByText(seen).filter({visible: true}).first()).toBeVisible(); await noOverflow(page); await shot(page, `agent-${name.split(' ')[0].toLowerCase()}`, info.project.name);
   }

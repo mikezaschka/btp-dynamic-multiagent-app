@@ -47,7 +47,7 @@ export default class Component extends UIComponent {
       scope: 'mine', agentQuery: '', counts: {mine: 0, shared: 0, skills: 0}, agentCards: [], skillRows: [],
       skill: {open: false, name: '', description: '', content: ''},
       editor: null, editable: false, dirty: false, saving: false, selectedRef: '',
-      skillChoices: [], consultChoices: [], toolChoices: []
+      skillChoices: [], consultChoices: []
     });
     model.setSizeLimit(2000);
     // The model is there before the root view and its controller are made.

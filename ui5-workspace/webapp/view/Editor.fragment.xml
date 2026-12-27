@@ -84,14 +84,9 @@
 						</cq:Stack>
 					</cq:Card>
 
-					<cq:Card id="toolsCard" heading="Shared tools" headingLevel="2" class="wsFormCard" visible="{= ${/editable} &amp;&amp; ${/scope} === 'mine' }">
+					<cq:Card id="toolsCard" heading="Advanced tools" headingLevel="2" class="wsFormCard" visible="{= ${/editable} &amp;&amp; ${/scope} === 'mine' &amp;&amp; ${/developer} }">
 						<cq:Stack id="tools" gap="3">
-							<cq:Text id="toolsNote" variant="muted" text="Tools your administrator shares with personal agents." />
-							<cq:Stack id="toolGrid" class="wsChoiceGrid" content="{path: '/toolChoices', templateShareable: false}">
-								<cq:Checkbox text="{name}" checked="{selected}" change=".onDirty" />
-							</cq:Stack>
-							<cq:Text id="noTools" variant="caption" text="No shared tool sources are available." visible="{= ${/toolChoices}.length === 0 }" />
-							<cq:Checkbox id="deep" text="Enable advanced planning tools" checked="{/editor/deep}" change=".onDirty" visible="{/developer}" />
+							<cq:Checkbox id="deep" text="Enable advanced planning tools" checked="{/editor/deep}" change=".onDirty" />
 						</cq:Stack>
 					</cq:Card>
 
@@ -127,7 +122,6 @@
 						<cq:Stack id="availability" gap="3">
 							<cq:Checkbox id="enabled" text="Enabled" checked="{/editor/enabled}" change=".onDirty" />
 							<cq:Checkbox id="exposeChat" text="Available in chat" checked="{/editor/expose_chat}" change=".onDirty" />
-							<cq:Checkbox id="shareTools" text="Share tools with personal agents" checked="{/editor/share_tools}" change=".onDirty" />
 						</cq:Stack>
 					</cq:Card>
 				</cq:Stack>

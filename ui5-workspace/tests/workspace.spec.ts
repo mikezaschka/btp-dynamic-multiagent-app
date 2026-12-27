@@ -22,7 +22,7 @@ async function fixture(page: Page, admin = false) {
   const saved: any[] = [];
   let stateExcluded = false;
   let chat: any = {id: 'conversation-1', title: 'Test conversation', agent_ref: null, agent_name: 'Orchestrator', model: null, status: 'idle', access: 'basic', messages: [], usage: {}};
-  const shared = {id: 7, name: 'Shared helper', description: 'Available to everyone', instructions: 'ADMIN SECRET', skills: [], peers: [], model_name: null, enabled: true, expose_chat: true, share_tools: false, expose_api: true, api_slug: 'helper', run_as_principal: 'service-user', run_prompt: 'Keep this', run_timeout_seconds: 900, mcp_servers: [{url: 'builtin:sapnotes', auth_mode: 'none'}], tier: 'basic'};
+  const shared = {id: 7, name: 'Shared helper', description: 'Available to everyone', instructions: 'ADMIN SECRET', skills: [], peers: [], model_name: null, enabled: true, expose_chat: true, expose_api: true, api_slug: 'helper', run_as_principal: 'service-user', run_prompt: 'Keep this', run_timeout_seconds: 900, mcp_servers: [{url: 'builtin:sapnotes', auth_mode: 'none'}], tier: 'basic'};
   await page.route('**/admin/api/**', async route => {
     const req = route.request(), path = new URL(req.url()).pathname, method = req.method();
     requests.push({path, method, body: req.postDataJSON()});
@@ -82,6 +82,17 @@ test('personal agent CRUD uses only personal endpoints; no horizontal overflow',
   await menu(page, 'More for My helper', 'Delete');
   await page.getByRole('button', {name: 'Delete', exact: true}).click();
   await expect.poll(() => state.saved.length).toBe(0);
+});
+
+test('saving a personal agent keeps the connectors it is limited to', async ({page}) => {
+  const state = await fixture(page);
+  state.saved.push({id: 'mine-1', ref: 'mine:mine-1', name: 'My helper', description: '', instructions: 'Answer.', skills: [], consults: [], tools: [], connectors: ['c1'], model: null, deep: false, tier: 'basic'});
+  await page.goto('index.html#/agents/mine');
+  await page.locator('cq-item.wsAgentCard').filter({hasText: 'My helper'}).click();
+  await page.getByRole('textbox', {name: 'Description', exact: true}).fill('Changed');
+  await page.getByRole('button', {name: 'Save agent', exact: true}).click();
+  await expect.poll(() => state.saved[0].description).toBe('Changed');
+  expect(state.requests.find(r => r.method === 'PUT')?.body.connectors).toEqual(['c1']);
 });
 
 test('shared catalog is read only and never loads admin configuration for a user', async ({page}) => {
