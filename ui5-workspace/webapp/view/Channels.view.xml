@@ -34,9 +34,15 @@
 					<cq:Icon id="backIcon" name="arrow-left" />
 				</cq:Button>
 				<cq:Heading id="title" level="2" size="5" text="{= ${/channels/open} ? ${/channels/head/name} : 'Channel' }" class="wsTitle wsChannelTitle" />
-				<cq:Button id="who" variant="ghost" size="sm" text="{= ${/channels/narrow} ? ${/channels/head/people} : ${/channels/head/people} + ' · ' + ${/channels/head/agents} }" accessibleName="People and agents: {/channels/head/people}, {/channels/head/agents}" visible="{/channels/open}" click=".onPeople">
+				<cq:Button id="who" variant="ghost" size="sm" accessibleName="{/channels/head/peopleLabel}" visible="{/channels/open}" click=".onPeople">
+					<cq:AvatarGroup id="whoAvatars" max="{= ${/channels/narrow} ? 2 : 4 }" content="{path: '/channels/head/people', key: 'principal', templateShareable: false}">
+						<cq:Avatar name="{name}" size="sm" />
+					</cq:AvatarGroup>
+				</cq:Button>
+				<cq:Separator id="whoLine" orientation="vertical" visible="{/channels/open}" class="wsHeadLine" />
+				<cq:Button id="which" variant="ghost" size="sm" text="{= ${/channels/narrow} ? ${/channels/head/agentCount} : ${/channels/head/agents} }" accessibleName="{/channels/head/agentsLabel}" visible="{/channels/open}" click=".onAgents">
 					<cq:start>
-						<cq:Icon id="whoIcon" name="users" />
+						<cq:Icon id="whichIcon" name="robot" />
 					</cq:start>
 				</cq:Button>
 			</cq:Stack>
@@ -82,9 +88,7 @@
 					</cq:Stack>
 					<cq:actions>
 						<cq:Stack direction="row" gap="2" alignItems="center" wrap="true" visible="{= ${agent} &amp;&amp; !${working} &amp;&amp; !!${markdown} }" class="wsActions">
-							<cq:Tooltip text="Copy">
-								<cq:CopyButton value="{markdown}" accessibleName="Copy the answer" copied=".onCopied" />
-							</cq:Tooltip>
+							<cq:CopyButton value="{markdown}" accessibleName="Copy the answer" copied=".onCopied" />
 							<cq:Text variant="caption" visible="{= !!${worked} }" text="{worked}" class="wsWorked" />
 						</cq:Stack>
 					</cq:actions>

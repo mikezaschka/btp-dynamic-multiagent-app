@@ -41,11 +41,9 @@
 			<cq:Stack id="contextFacts" gap="2" class="wsFactBlock" visible="{= ${/context/facts}.length > 0 }">
 				<cq:Stack id="contextHead" direction="row" gap="2" alignItems="center" justifyContent="between">
 					<cq:Text id="contextLabel" variant="label" weight="semibold" text="Next turn" />
-					<cq:Tooltip id="contextRefreshTip" text="Refresh">
-						<cq:Button id="contextRefresh" variant="ghost" size="icon-sm" accessibleName="Refresh context" click=".onRefreshContext">
-							<cq:Icon id="contextRefreshIcon" name="refresh" />
-						</cq:Button>
-					</cq:Tooltip>
+					<cq:Button id="contextRefresh" variant="ghost" size="icon-sm" accessibleName="Refresh context" click=".onRefreshContext">
+						<cq:Icon id="contextRefreshIcon" name="refresh" />
+					</cq:Button>
 				</cq:Stack>
 				<cq:Stack id="contextFactRows" gap="1" content="{path: '/context/facts', templateShareable: false}">
 					<cq:Stack direction="row" gap="3" justifyContent="between">

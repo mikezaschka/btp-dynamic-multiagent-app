@@ -104,19 +104,13 @@
 		</cq:Stack>
 		<cq:actions>
 			<cq:Stack direction="row" gap="2" alignItems="center" wrap="true" visible="{= ${role} === 'assistant' &amp;&amp; !${working} }" class="wsActions">
-				<cq:Tooltip text="Copy" visible="{= !!${content} }">
-					<cq:CopyButton value="{content}" accessibleName="Copy response" copied=".onResponseCopied" copyError=".onCopyError" />
-				</cq:Tooltip>
-				<cq:Tooltip text="Steps of this answer">
-					<cq:Button variant="ghost" size="icon-sm" accessibleName="Steps of this answer" click=".onDetails">
-						<cq:Icon name="list-details" />
-					</cq:Button>
-				</cq:Tooltip>
-				<cq:Tooltip text="Files and code" visible="{hasArtifacts}">
-					<cq:Button variant="ghost" size="icon-sm" accessibleName="Open code and files" click=".onOpenArtifacts">
-						<cq:Icon name="source-code" />
-					</cq:Button>
-				</cq:Tooltip>
+				<cq:CopyButton value="{content}" accessibleName="Copy response" visible="{= !!${content} }" copied=".onResponseCopied" copyError=".onCopyError" />
+				<cq:Button variant="ghost" size="icon-sm" accessibleName="Steps of this answer" click=".onDetails">
+					<cq:Icon name="list-details" />
+				</cq:Button>
+				<cq:Button variant="ghost" size="icon-sm" accessibleName="Open code and files" visible="{hasArtifacts}" click=".onOpenArtifacts">
+					<cq:Icon name="source-code" />
+				</cq:Button>
 				<cq:Text variant="caption" visible="{= !!${worked} }" text="{worked}" class="wsWorked" />
 			</cq:Stack>
 		</cq:actions>

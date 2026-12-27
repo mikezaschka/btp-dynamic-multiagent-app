@@ -3,11 +3,9 @@
 	<cq:Stack id="editorStage" direction="row" gap="0" class="wsStage" visible="{= ${/nav} === 'agents' &amp;&amp; !!${/editor} }">
 		<cq:Stack id="editorPane" gap="0" class="wsPane">
 			<cq:Stack id="editorHead" direction="row" gap="2" alignItems="center" class="wsHead">
-				<cq:Tooltip id="backTip" text="All agents" placement="bottom">
-					<cq:Button id="back" variant="ghost" size="icon" accessibleName="Back to all agents" click=".onBackToAgents">
-						<cq:Icon id="backIcon" name="arrow-left" />
-					</cq:Button>
-				</cq:Tooltip>
+				<cq:Button id="back" variant="ghost" size="icon" accessibleName="Back to all agents" click=".onBackToAgents">
+					<cq:Icon id="backIcon" name="arrow-left" />
+				</cq:Button>
 				<cq:Text id="editorTitle" variant="subheading" lines="1" text="{= ${/editor/name} || 'New agent' }" class="wsTitle" />
 				<cq:Text id="editorState" variant="caption" class="wsEditorState" text="{= ${/dirty} ? 'Unsaved changes' : ${/editable} ? '' : 'Read only' }" />
 				<cq:Button id="useAgent" variant="outline" text="Start chat" class="wsNew" visible="{/editor/chatUsable}" click=".onUseAgent">

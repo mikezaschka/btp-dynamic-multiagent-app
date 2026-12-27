@@ -1,0 +1,104 @@
+<mvc:View controllerName="agent.workspace.controller.Routines" xmlns:mvc="sap.ui.core.mvc" xmlns:cq="@cinque/ui/dist" displayBlock="true" height="100%">
+	<!-- Prompts that run by themselves. Each run makes a conversation with the answer. -->
+	<cq:Stack id="stage" direction="row" gap="0" class="wsStage">
+		<cq:Stack id="pane" gap="0" class="wsPane">
+			<cq:Stack id="head" direction="row" gap="2" alignItems="center" class="wsHead">
+				<cq:Icon id="headIcon" name="calendar-time" class="wsHeadIcon" />
+				<cq:Text id="headTitle" variant="subheading" text="Routines" class="wsTitle" />
+				<cq:Text id="count" variant="caption" text="{/routines/count}" class="wsConnectorCount" />
+				<cq:Button id="new" variant="outline" text="New" accessibleName="New routine" visible="{= ${/routines/loaded} &amp;&amp; ${/routines/rows}.length > 0 }" enabled="{= !${/routines/full} }" class="wsNew" click=".onNew">
+					<cq:start>
+						<cq:Icon id="newIcon" name="plus" />
+					</cq:start>
+				</cq:Button>
+			</cq:Stack>
+			<cq:ScrollArea id="scroll" accessibleName="Routines" class="wsCanvas">
+				<cq:Stack id="body" gap="6" class="wsCanvasBody wsForm">
+					<cq:Stack id="intro" gap="2">
+						<cq:Heading id="heading" level="1" size="1" text="Routines" class="wsPageHeading" />
+						<cq:Text id="introText" variant="muted" text="A prompt that runs by itself, every day or every week. Each run starts a new conversation with the answer. It runs without you: tools that need your sign-in or advanced access are not available." />
+						<cq:Text id="fullText" variant="muted" text="You have as many routines as you can have. Delete one to add another." visible="{/routines/full}" />
+					</cq:Stack>
+					<cq:Alert id="error" variant="destructive" icon="alert-circle" text="{/routines/error}" visible="{= !!${/routines/error} }" class="wsAlert">
+						<cq:action>
+							<cq:Button id="retry" text="{= ${/routines/expired} ? 'Sign in again' : 'Reload' }" size="sm" variant="outline" click=".onRetry" />
+						</cq:action>
+					</cq:Alert>
+					<cq:Skeleton id="loading" class="wsInboxSkeleton" visible="{= !${/routines/loaded} &amp;&amp; !${/routines/error} }" />
+					<cq:Stack id="rows" gap="4" content="{path: '/routines/rows', key: 'id', templateShareable: false}">
+						<cq:Card heading="{name}" headingLevel="2" description="{about}" class="wsFormCard wsRoutine">
+							<cq:actions>
+								<cq:Switch accessibleName="Run {name} on its schedule" checked="{enabled}" enabled="{may}" change=".onSwitch" />
+							</cq:actions>
+							<cq:Stack gap="3">
+								<cq:Text text="{next}" />
+								<cq:Stack gap="1">
+									<cq:Stack direction="row" gap="2" class="wsConfirmState">
+										<cq:Status variant="{variant}" pulse="{running}" class="wsConfirmDot" />
+										<cq:Text variant="small" text="{last}" />
+									</cq:Stack>
+									<cq:Text variant="muted" text="{detail}" visible="{= !!${detail} }" />
+								</cq:Stack>
+								<cq:Alert variant="destructive" icon="alert-circle" text="{error}" visible="{= !!${error} }" class="wsAlert" />
+								<cq:Stack direction="row" gap="2" wrap="true" alignItems="center">
+									<cq:Button variant="outline" text="{= ${running} ? 'Running…' : 'Run now' }" accessibleName="{= ${running} ? 'Running' : 'Run now' }: {name}" enabled="{mayRun}" click=".onRun" />
+									<cq:Button variant="outline" text="Edit" accessibleName="Edit {name}" enabled="{may}" click=".onEdit" />
+									<cq:Button variant="ghost" text="Delete" accessibleName="Delete {name}" enabled="{may}" click=".onDelete" />
+									<cq:Link href="{answer}" text="Open the last answer" visible="{= !!${answer} }" class="wsRoutineAnswer" />
+								</cq:Stack>
+							</cq:Stack>
+						</cq:Card>
+					</cq:Stack>
+					<cq:Empty id="empty" icon="calendar-time" heading="No routines yet" text="For example: every Monday morning, a summary of what is open." visible="{= ${/routines/loaded} &amp;&amp; ${/routines/rows}.length === 0 }" class="wsEmpty">
+						<cq:Button id="first" text="New routine" click=".onNew" />
+					</cq:Empty>
+				</cq:Stack>
+			</cq:ScrollArea>
+		</cq:Stack>
+
+		<cq:Dialog id="form" open="{/routines/form/open}" heading="{= ${/routines/form/id} ? 'Edit routine' : 'New routine' }" class="wsPeopleDialog" close=".onFormClose">
+			<cq:Stack id="formBody" gap="4">
+				<cq:Field id="nameField" label="Name" required="true" error="{/routines/form/nameError}">
+					<cq:Input id="form-name" value="{/routines/form/name}" autofocus="true" enabled="{= !${/routines/form/busy} }" input=".onInput" class="wsFull" />
+				</cq:Field>
+				<cq:Field id="agentField" label="Agent" error="{/routines/form/agentError}">
+					<cq:Select id="form-agent" value="{/routines/form/agent_ref}" enabled="{= !${/routines/form/busy} }" change=".onInput" class="wsFull" content="{path: '/routines/form/agents', templateShareable: false}">
+						<cq:SelectOption value="{key}" text="{text}" description="{detail}" />
+					</cq:Select>
+				</cq:Field>
+				<cq:Field id="promptField" label="Prompt" required="true" description="{/routines/form/length}" error="{/routines/form/promptError}">
+					<cq:Textarea id="form-prompt" value="{/routines/form/prompt}" rows="5" placeholder="What the agent should do each time" enabled="{= !${/routines/form/busy} }" input=".onInput" class="wsFull" />
+				</cq:Field>
+				<cq:Stack id="schedule" direction="row" gap="4" wrap="true">
+					<cq:Field id="kindField" label="Repeats">
+						<cq:Select id="form-kind" value="{/routines/form/kind}" enabled="{= !${/routines/form/busy} }" change=".onInput">
+							<cq:SelectOption value="daily" text="Every day" />
+							<cq:SelectOption value="weekly" text="Every week" />
+						</cq:Select>
+					</cq:Field>
+					<cq:Field id="weekdayField" label="On" visible="{= ${/routines/form/kind} === 'weekly' }">
+						<cq:Select id="form-weekday" value="{/routines/form/weekday}" enabled="{= !${/routines/form/busy} }" change=".onInput" content="{path: '/routines/weekdays', templateShareable: false}">
+							<cq:SelectOption value="{key}" text="{text}" />
+						</cq:Select>
+					</cq:Field>
+					<cq:Field id="timeField" label="At" required="true" error="{/routines/form/timeError}">
+						<cq:TimeInput id="form-time" value="{/routines/form/time}" enabled="{= !${/routines/form/busy} }" change=".onInput" />
+					</cq:Field>
+				</cq:Stack>
+				<cq:Text id="clock" variant="caption" text="In your local time. It moves by an hour when the clocks change." />
+				<cq:Switch id="form-enabled" text="Run on this schedule" checked="{/routines/form/enabled}" enabled="{= !${/routines/form/busy} }" />
+				<cq:Alert id="formError" variant="destructive" icon="alert-circle" text="{/routines/form/error}" visible="{= !!${/routines/form/error} }" class="wsAlert" />
+			</cq:Stack>
+			<cq:footer>
+				<cq:Button id="formCancel" text="Cancel" variant="outline" enabled="{= !${/routines/form/busy} }" click=".onFormCancel" />
+				<cq:Button id="formSave" text="{= ${/routines/form/busy} ? 'Saving…' : 'Save routine' }" enabled="{= !${/routines/form/busy} }" click=".onSave" />
+			</cq:footer>
+		</cq:Dialog>
+		<cq:AlertDialog id="ask" open="{/routines/ask/open}" heading="{/routines/ask/title}" description="{/routines/ask/text}" close=".onAskClose">
+			<cq:footer>
+				<cq:Button id="askCancel" text="Cancel" variant="outline" click=".onAskClose" />
+				<cq:Button id="askOk" text="{/routines/ask/label}" variant="destructive" click=".onAskOk" />
+			</cq:footer>
+		</cq:AlertDialog>
+	</cq:Stack>
+</mvc:View>

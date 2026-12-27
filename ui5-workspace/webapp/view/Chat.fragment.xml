@@ -4,11 +4,9 @@
 		<cq:ResizablePanel id="panePanel" size="{/paneSize}" minSize="35" class="wsPanePanel">
 		<cq:Stack id="pane" gap="0" class="wsPane">
 			<cq:Stack id="head" direction="row" gap="2" alignItems="center" class="wsHead">
-				<cq:Tooltip id="headListTip" text="{= ${/listOpen} ? 'Hide the conversations' : 'Show the conversations' }" placement="bottom">
-					<cq:Button id="headList" variant="{= ${/listOpen} ? 'default' : 'ghost' }" size="icon" accessibleName="Conversations list" click=".onToggleList">
-						<cq:Icon id="headListIcon" name="layout-sidebar" />
-					</cq:Button>
-				</cq:Tooltip>
+				<cq:Button id="headList" variant="{= ${/listOpen} ? 'default' : 'ghost' }" size="icon" accessibleName="Conversations list" tooltip="{= ${/listOpen} ? 'Hide the conversations' : 'Show the conversations' }" click=".onToggleList">
+					<cq:Icon id="headListIcon" name="layout-sidebar" />
+				</cq:Button>
 				<cq:Text id="title" variant="subheading" text="{= ${/chat/id} ? ${/chat/title} : 'New conversation' }" lines="1" class="wsTitle" />
 				<cq:Menu id="chatMenu" accessibleName="Conversation actions" placement="bottom-end" select=".onChatMenu">
 					<cq:trigger>

@@ -30,11 +30,13 @@ export default class ChannelPeople extends Controller {
   private row(event: Event): any { return (event.getSource() as Control).getBindingContext()!.getObject(); }
   private url(path = ''): string { return `/chat/api/channels/${encodeURIComponent(this.channel!.id)}${path}`; }
 
-  show(channel: Channel, me: string, listener: Listener): void {
+  show(channel: Channel, me: string, listener: Listener, part: 'people' | 'agents' = 'people'): void {
     this.me = me; this.listener = listener;
     this.model().setProperty('/channels/people', {...CLOSED, open: true, hint: HINT});
     this.take(channel); this.set('name', channel.name);
     if (channel.role === 'owner') void this.loadAgents();
+    // Whoever pressed the agents looks for them, also under a long list of people.
+    if (part === 'agents') setTimeout(() => (this.byId('agentsPart') as Control | undefined)?.getDomRef()?.scrollIntoView({block: 'start'}), 300);
   }
   close(): void { this.channel = undefined; this.action = undefined; if (this.get('open')) this.model().setProperty('/channels/people', {...CLOSED}); this.model().setProperty('/channels/ask/open', false); }
   onClose(): void { this.close(); }

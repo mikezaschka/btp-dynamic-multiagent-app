@@ -4,11 +4,9 @@
 		<cq:Stack id="listColumn" gap="4" class="wsInboxList" visible="{= !${/inbox/narrow} || !${/inbox/selected} }">
 			<cq:Stack id="listHead" direction="row" gap="2" alignItems="center" class="wsListHead wsInboxHead">
 				<cq:Heading id="listTitle" level="1" size="5" text="Inbox" class="wsListTitle" />
-				<cq:Tooltip id="refreshTip" text="Refresh" placement="bottom">
-					<cq:Button id="refresh" variant="ghost" size="icon" accessibleName="Refresh the inbox" click=".onRefresh">
-						<cq:Icon id="refreshIcon" name="refresh" />
-					</cq:Button>
-				</cq:Tooltip>
+				<cq:Button id="refresh" variant="ghost" size="icon" accessibleName="Refresh the inbox" click=".onRefresh">
+					<cq:Icon id="refreshIcon" name="refresh" />
+				</cq:Button>
 			</cq:Stack>
 			<cq:Tabs id="tabs" value="{/inbox/tab}" variant="line" accessibleName="Inbox" tabChange=".onTab">
 				<cq:Tab id="waitingTab" value="waiting" label="Waiting" count="{/inbox/waiting}" />

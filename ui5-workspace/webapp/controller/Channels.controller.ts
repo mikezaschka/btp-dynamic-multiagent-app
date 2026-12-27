@@ -300,13 +300,15 @@ export default class Channels extends Controller {
     finally { this.set('create/busy', false); }
   }
 
-  async onPeople(): Promise<void> {
+  onPeople(): Promise<void> { return this.showPeople('people'); }
+  onAgents(): Promise<void> { return this.showPeople('agents'); }
+  private async showPeople(part: 'people' | 'agents'): Promise<void> {
     const version = this.version;
     if (this.channel) await this.refreshChannel();
     if (!this.channel || version !== this.version) return;
     this.people().show(this.channel, this.me, {
       changed: c => { if (this.channel?.id !== c.id) return; this.channel = c; this.showChannel(); this.paint(); void this.loadList(); },
       gone: text => this.gone(text)
-    });
+    }, part);
   }
 }

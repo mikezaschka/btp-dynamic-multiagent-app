@@ -39,13 +39,14 @@ export function checkName(name: string): string {
 export function rowView(c: ChannelRow) {
   return {id: c.id, name: c.name, at: c.updated_at, unread: c.unread > 99 ? '99+' : c.unread > 0 ? String(c.unread) : '',
     label: c.unread > 0 ? `${c.name}, ${c.unread} unread` : c.name, running: c.status === 'running',
-    meta: `${count(c.members, 'person', 'people')} · ${count(c.agents, 'agent', 'agents')}`};
+    meta: `${count(c.members, 'person', 'people')}, ${count(c.agents, 'agent', 'agents')}`};
 }
 export const unreadTotal = (rows: ChannelRow[]) => rows.reduce((sum, r) => sum + (r.unread > 0 ? r.unread : 0), 0);
 
-/** "Members · 3" on the button, and what the prompt field offers after an @. */
+/** Who is there, for the two buttons of the head, and what the prompt field offers after an @. */
 export function headView(c: Channel) {
-  return {name: c.name, people: count(c.members.length, 'person', 'people'), agents: count(c.agents.length, 'agent', 'agents'), noAgents: c.agents.length === 0, owner: c.role === 'owner',
+  return {name: c.name, people: c.members.map(m => ({principal: m.principal, name: personName(m)})), peopleLabel: `People: ${c.members.map(personName).join(', ')}`,
+    agents: c.agents.length ? count(c.agents.length, 'agent', 'agents') : 'No agents', agentCount: String(c.agents.length), agentsLabel: c.agents.length ? `Agents: ${c.agents.map(a => a.name).join(', ')}` : 'Agents: none', noAgents: c.agents.length === 0, owner: c.role === 'owner',
     mentions: c.agents.map(a => ({value: a.name, label: a.name, description: a.answering ? a.description : 'Does not answer while a member lacks advanced access'}))};
 }
 

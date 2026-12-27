@@ -5,34 +5,39 @@
 			<ws:Mark id="mark" label="Agent workspace" />
 			<cq:Stack id="places" gap="1" alignItems="center" class="wsRailGroup wsPlaces">
 				<cq:Tooltip id="chatTip" text="Conversations" placement="right">
-					<cq:Button id="navChat" variant="{= ${/nav} === 'chat' ? 'secondary' : 'ghost' }" size="icon" accessibleName="Conversations" class="wsNav" click=".onChat">
+					<cq:Button id="navChat" variant="{= ${/nav} === 'chat' ? 'secondary' : 'ghost' }" accessibleName="Conversations" class="wsNav" click=".onChat">
 						<cq:Icon id="navChatIcon" name="{= ${/nav} === 'chat' ? 'messages-filled' : 'messages' }" />
 					</cq:Button>
 				</cq:Tooltip>
 				<cq:Tooltip id="channelsTip" text="Channels" placement="right" visible="{/channelsOn}">
-					<cq:Button id="navChannels" variant="{= ${/nav} === 'channels' ? 'secondary' : 'ghost' }" size="icon" accessibleName="{= ${/channels/unread} ? 'Channels, ' + ${/channels/unread} + ' unread' : 'Channels' }" class="wsNav" click=".onChannels">
+					<cq:Button id="navChannels" variant="{= ${/nav} === 'channels' ? 'secondary' : 'ghost' }" accessibleName="{= ${/channels/unread} ? 'Channels, ' + ${/channels/unread} + ' unread' : 'Channels' }" class="wsNav" click=".onChannels">
 						<cq:Icon id="navChannelsIcon" name="users" />
 						<cq:Badge id="navChannelsCount" size="sm" text="{= ${/channels/unread} > 99 ? '99+' : '' + ${/channels/unread} }" visible="{= ${/channels/unread} > 0 }" class="wsNavCount" />
 					</cq:Button>
 				</cq:Tooltip>
 				<cq:Tooltip id="agentsTip" text="Agents" placement="right">
-					<cq:Button id="navAgents" variant="{= ${/nav} === 'agents' ? 'secondary' : 'ghost' }" size="icon" accessibleName="Agents" class="wsNav" click=".onAgents">
+					<cq:Button id="navAgents" variant="{= ${/nav} === 'agents' ? 'secondary' : 'ghost' }" accessibleName="Agents" class="wsNav" click=".onAgents">
 						<cq:Icon id="navAgentsIcon" name="robot" />
 					</cq:Button>
 				</cq:Tooltip>
+				<cq:Tooltip id="routinesTip" text="Routines" placement="right" visible="{/routinesOn}">
+					<cq:Button id="navRoutines" variant="{= ${/nav} === 'routines' ? 'secondary' : 'ghost' }" accessibleName="Routines" class="wsNav" click=".onRoutines">
+						<cq:Icon id="navRoutinesIcon" name="calendar-time" />
+					</cq:Button>
+				</cq:Tooltip>
 				<cq:Tooltip id="memoryTip" text="Memory" placement="right" visible="{/memoryOn}">
-					<cq:Button id="navMemory" variant="{= ${/nav} === 'memory' ? 'secondary' : 'ghost' }" size="icon" accessibleName="Memory" class="wsNav" click=".onMemory">
+					<cq:Button id="navMemory" variant="{= ${/nav} === 'memory' ? 'secondary' : 'ghost' }" accessibleName="Memory" class="wsNav" click=".onMemory">
 						<cq:Icon id="navMemoryIcon" name="brain" />
 					</cq:Button>
 				</cq:Tooltip>
 				<cq:Tooltip id="connectorsTip" text="Connectors" placement="right" visible="{/connectorsOn}">
-					<cq:Button id="navConnectors" variant="{= ${/nav} === 'connectors' ? 'secondary' : 'ghost' }" size="icon" accessibleName="Connectors" class="wsNav" click=".onConnectors">
+					<cq:Button id="navConnectors" variant="{= ${/nav} === 'connectors' ? 'secondary' : 'ghost' }" accessibleName="Connectors" class="wsNav" click=".onConnectors">
 						<cq:Icon id="navConnectorsIcon" name="plug-connected" />
 					</cq:Button>
 				</cq:Tooltip>
 				<!-- Only for a reader who may decide; the server checks the role on every call. -->
 				<cq:Tooltip id="inboxTip" text="Inbox" placement="right" visible="{/approver}">
-					<cq:Button id="navInbox" variant="{= ${/nav} === 'inbox' ? 'secondary' : 'ghost' }" size="icon" accessibleName="{= ${/inbox/waiting} ? 'Inbox, ' + ${/inbox/waiting} + ' waiting' : 'Inbox' }" class="wsNav" click=".onInbox">
+					<cq:Button id="navInbox" variant="{= ${/nav} === 'inbox' ? 'secondary' : 'ghost' }" accessibleName="{= ${/inbox/waiting} ? 'Inbox, ' + ${/inbox/waiting} + ' waiting' : 'Inbox' }" class="wsNav" click=".onInbox">
 						<cq:Icon id="navInboxIcon" name="inbox" />
 						<cq:Badge id="navInboxCount" size="sm" text="{= ${/inbox/waiting} > 99 ? '99+' : '' + ${/inbox/waiting} }" visible="{= ${/inbox/waiting} > 0 }" class="wsNavCount" />
 					</cq:Button>
@@ -64,7 +69,7 @@
 					<cq:MenuItem id="userClassic" value="classic" icon="external-link" text="Classic chat" />
 				</cq:Menu>
 				<cq:Tooltip id="listTip" text="{= ${/listOpen} ? 'Hide the list' : 'Show the list' }" placement="right">
-					<cq:Button id="listToggle" variant="ghost" size="icon" accessibleName="{= ${/listOpen} ? 'Hide the list' : 'Show the list' }" visible="{= ${/nav} === 'chat' || ${/nav} === 'agents' }" class="wsNav wsRailList" click=".onToggleList">
+					<cq:Button id="listToggle" variant="ghost" accessibleName="{= ${/listOpen} ? 'Hide the list' : 'Show the list' }" visible="{= ${/nav} === 'chat' || ${/nav} === 'agents' }" class="wsNav wsRailList" click=".onToggleList">
 						<cq:Icon id="listToggleIcon" name="layout-sidebar" />
 					</cq:Button>
 				</cq:Tooltip>
@@ -129,6 +134,10 @@
 			<mvc:XMLView id="channels" viewName="agent.workspace.view.Channels" class="wsInbox" visible="{= ${/nav} === 'channels' &amp;&amp; ${/channelsOn} }" />
 			<cq:Stack id="channelsOff" gap="0" class="wsPane" visible="{= ${/nav} === 'channels' &amp;&amp; !${/channelsOn} &amp;&amp; !${/loading} }">
 				<cq:Empty id="channelsOffText" icon="users" heading="Channels are not available" text="This app does not offer team channels." class="wsInboxNone" />
+			</cq:Stack>
+			<mvc:XMLView id="routines" viewName="agent.workspace.view.Routines" class="wsInbox" visible="{= ${/nav} === 'routines' &amp;&amp; ${/routinesOn} }" />
+			<cq:Stack id="routinesOff" gap="0" class="wsPane" visible="{= ${/nav} === 'routines' &amp;&amp; !${/routinesOn} &amp;&amp; !${/loading} }">
+				<cq:Empty id="routinesOffText" icon="calendar-time" heading="Routines are switched off" text="Your administrator has not switched them on for this app." class="wsInboxNone" />
 			</cq:Stack>
 			<mvc:XMLView id="memory" viewName="agent.workspace.view.Memory" class="wsInbox" visible="{= ${/nav} === 'memory' &amp;&amp; ${/memoryOn} }" />
 			<cq:Stack id="memoryOff" gap="0" class="wsPane" visible="{= ${/nav} === 'memory' &amp;&amp; !${/memoryOn} &amp;&amp; !${/loading} }">

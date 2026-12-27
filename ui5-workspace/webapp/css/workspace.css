@@ -124,15 +124,28 @@ body {
 	background: var(--look-nav);
 	box-shadow: var(--look-shadow);
 }
+/* Square, without a size of Cinque's icon buttons: those show a tooltip of their own above
+   them, over the next place. The one of the rail stands beside it. */
+cq-button.wsNav::part(base) {
+	width: var(--cq-control-height);
+	padding: 0;
+}
 cq-button.wsNav {
 	--cq-icon-size: 1.375rem;
 	--cq-control-height: 2.625rem;
 	--cq-button-radius: 0.5rem;
 	--cq-color-foreground: var(--look-nav-text);
 	--cq-color-accent: var(--look-nav-hover);
+	/* The ground of a ghost button under the pointer. */
+	--cq-color-muted: var(--look-nav-hover);
 	--cq-color-accent-foreground: var(--look-nav-text);
 	--cq-color-secondary: var(--look-nav-selected);
 	--cq-color-secondary-foreground: var(--look-nav-selected-text);
+}
+
+/* The person keeps the light ground. */
+cq-button.wsNav cq-avatar {
+	--cq-color-muted: var(--ws-tint);
 }
 
 /* ---------- The list next to the rail ---------- */
@@ -843,6 +856,20 @@ cq-badge.wsNavCount {
 	text-overflow: ellipsis;
 	white-space: nowrap;
 }
+/* The people of a channel: close together, but no initial is covered. */
+.wsHead cq-avatar-group {
+	--cq-color-background: var(--ws-pane);
+}
+.wsHead cq-avatar-group cq-avatar:not(:first-child),
+.wsHead cq-avatar-group::part(count) {
+	margin-inline-start: -0.0625rem;
+}
+/* Between the people and the agents of a channel. */
+.wsHeadLine {
+	flex: none;
+	height: 1.25rem;
+	align-self: center;
+}
 .wsChannelSkeleton {
 	margin: 0 1.5rem;
 }
@@ -879,6 +906,9 @@ cq-badge.wsNavCount {
 .wsQueueText {
 	flex: 1;
 	min-width: 0;
+}
+.wsRoutineAnswer {
+	margin-inline-start: 0.5rem;
 }
 .wsEarlier {
 	align-self: center;
@@ -1097,6 +1127,20 @@ cq-badge.wsNavCount {
 	}
 	.wsFormCard {
 		--cq-card-padding: 1rem;
+	}
+}
+/* Seven places and the account beside each other, down to a phone of 360px. */
+@media (max-width: 27rem) {
+  /* On its own line there. */
+  .wsRoutineAnswer { margin-inline-start: 0 !important; padding-inline-start: 0 !important; }
+	.wsRail {
+		padding-inline: 0.5rem;
+	}
+	.wsRailGroup {
+		gap: 0;
+	}
+	cq-button.wsNav {
+		--cq-control-height: 2.5rem;
 	}
 }
 /* The keyboard of a phone is open: the greeting gives its room to the field. */

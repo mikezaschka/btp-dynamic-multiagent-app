@@ -83,6 +83,10 @@
           "pattern": "join/{token}"
         },
         {
+          "name": "routines",
+          "pattern": "routines"
+        },
+        {
           "name": "connectors",
           "pattern": "connectors"
         },

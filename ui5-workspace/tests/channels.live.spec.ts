@@ -52,7 +52,7 @@ test('the owner stops an answer and removes a person', async ({browser}, info) =
   await expect(anna.locator('.wsThread')).toContainText('point 1');
   await button(anna, 'Stop Planner').click();
   for (const page of [anna, ben]) await expect(page.getByText('Stopped before the answer was complete.')).toBeVisible();
-  await button(anna, /^People and agents/).click();
+  await button(anna, /^People:/).click();
   await button(anna, 'Remove Ben Carter').click();
   await anna.locator('cq-alert-dialog').filter({hasText: 'Remove Ben Carter?'}).getByRole('button', {name: 'Remove', exact: true}).click();
   await expect(ben.getByText('You are no longer a member of this channel.')).toBeVisible({timeout: 20000});

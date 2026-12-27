@@ -140,7 +140,14 @@ test('an agent that acts as the reader asks the reader', async ({page}, info) =>
 test('the owner adds and removes people and agents, and makes a link', async ({page}, info) => {
   const state = await fixture(page);
   await page.goto('index.html#/channels/c1');
-  await button(page, /^People and agents/).click();
+  // The people as avatars, the agents apart from them.
+  await expect(button(page, 'People: Me, Ben Carter')).toBeVisible();
+  await expect(page.locator('.wsHead cq-avatar-group cq-avatar')).toHaveCount(2);
+  await shot(page, 'channel-head', info.project.name);
+  await button(page, 'Agents: Planner').click();
+  await expect(page.locator('[id$="--agentsTitle"]')).toBeInViewport();
+  await page.keyboard.press('Escape');
+  await button(page, /^People:/).click();
   const dialog = page.locator('.wsPeopleDialog');
   await dialog.getByRole('combobox', {name: 'Add a person'}).click();
   await page.keyboard.type('carl');

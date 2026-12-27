@@ -3,6 +3,7 @@ import JSONModel from 'sap/ui/model/json/JSONModel';
 import '@cinque/ui/dist/icons/tabler';
 import { registerIcons } from '@cinque/ui/dist/icons/registry';
 import { workspaceIcons } from './icons.generated';
+import { weekdays } from './model/routines';
 import { applyTheme, keptChoice, onSystemChange, type Choice, type Look, type Mode } from './theme/looks';
 
 const LIST_KEY = 'workspace-list';
@@ -50,6 +51,8 @@ export default class Component extends UIComponent {
       channels: {rows: [], unread: 0, loaded: false, listError: '', expired: false, narrow: false, selected: '', missing: false, open: false, opening: false, error: '',
         head: {name: '', people: '', agents: '', noAgents: false, owner: false, mentions: []}, messages: [], earlier: false, loadingEarlier: false, queue: [], confirms: [],
         prompt: '', sending: false, attach: '', attachments: [], create: {open: false, name: '', error: '', busy: false}, people: {open: false}, ask: {open: false, title: '', text: '', label: ''}},
+      routinesOn: false,
+      routines: {rows: [], count: '', full: false, loaded: false, error: '', expired: false, weekdays, form: {open: false}, ask: {open: false, title: '', text: '', label: ''}},
       connectorsOn: false,
       connectors: {rows: [], count: '', loaded: false, error: '', expired: false, ask: {open: false, title: '', text: ''}},
       scope: 'mine', agentQuery: '', counts: {mine: 0, shared: 0, skills: 0}, agentCards: [], skillRows: [],
