@@ -8,6 +8,8 @@ import {ApiError, request, sendTurn, reattach, type StreamEvent} from '../servic
 import {
   contextView, fileView, greeting, groupConversations, modelLabel, steps, timeLabel, usageRows, workedLabel, type Step
 } from '../model/present';
+import Confirmations from './Confirmations';
+import type { CardDecision } from '../model/confirm';
 import type Inbox from './Inbox.controller';
 import type View from 'sap/ui/core/mvc/View';
 import type Component from '../Component';
@@ -53,6 +55,7 @@ export default class App extends Controller {
   private narrowChanged = () => this.layoutSide();
   /** The steps the reader unfolded, by message and step. */
   private openSteps = new Set<string>();
+  private confirmations = new Confirmations(() => this.set('/messages', (this.get('/messages') || []).map((m: any) => m.cards?.length ? this.present(m) : m)));
 
   private previewMessage = (event: MessageEvent) => {
     const frame = this.byId('previewFrame')?.getDomRef() as HTMLIFrameElement;
@@ -90,6 +93,7 @@ export default class App extends Controller {
   }
 
   onExit(): void {
+    this.confirmations.stop();
     this.stream?.abort(); this.reconnect?.abort(); clearTimeout(this.poll); clearTimeout(this.searchTimer);
     window.removeEventListener('message', this.previewMessage); this.narrow.removeEventListener('change', this.narrowChanged);
     window.removeEventListener('beforeunload', this.unload);
@@ -341,6 +345,7 @@ export default class App extends Controller {
       usage: usageRows(usage),
       hasArtifacts: files.length > 0 || (this.get('/chat/access') === 'advanced' && /```[\s\S]*```/.test(m.content || '')),
       notes: parts.filter((p: any) => ['note', 'message'].includes(p.type) && p.text),
+      cards: this.confirmations.views(parts, this.get('/chat/id')),
       files: files.map(fileView), authUrl};
   }
 
@@ -473,6 +478,10 @@ export default class App extends Controller {
       if (event.type === 'note') this.set('/working', d.text || 'Working…');
       if (event.type === 'message') parts.push({type: event.type, ...d});
       if (event.type === 'file' && !parts.some((p: any) => p.type === 'file' && p.file_id === d.file_id)) parts.push({type: 'file', ...d});
+      if (event.type === 'confirm') {
+        const previous = parts.find((p: any) => p.type === 'confirm' && p.id === d.id);
+        if (previous) previous.card = d; else parts.push({type: 'confirm', id: d.id, card: d});
+      }
       if (event.type === 'error') { answer.error = d.message; answer.status = 'error'; this.set('/working', ''); }
       if (event.type === 'done') { this.set('/working', ''); answer.status = d.status; this.set('/sending', false); this.set('/promptStatus', 'ready'); }
       messages[messages.length - 1] = this.present(answer);
@@ -507,6 +516,19 @@ export default class App extends Controller {
     const href = this.row(event).authUrl; if (!href) return;
     const url = new URL(href, location.origin);
     if (url.origin === location.origin && url.pathname === '/oauth/login') { const popup = window.open(url.href, 'mcp_auth', 'width=520,height=720'); if (!popup) window.location.assign(url.href); }
+  }
+  onConfirmCard(event: Event): void { void this.decideCard(event, 'confirm'); }
+  onDeclineCard(event: Event): void { void this.decideCard(event, 'decline'); }
+  private async decideCard(event: Event, decision: CardDecision) {
+    const button = (event.getSource() as Control).getDomRef() as HTMLElement, card = button.closest('cq-card')!;
+    if (!await this.confirmations.decide(this.row(event).id, decision)) return;
+    // The buttons are gone or were off: the focus goes to what the card says now, unless the reader moved on.
+    setTimeout(() => {
+      if (document.activeElement !== document.body && !card.contains(document.activeElement)) return;
+      const target = button.getClientRects().length ? button : card.querySelector<HTMLElement>('.wsConfirmState');
+      if (target !== button) target?.setAttribute('tabindex', '-1');
+      target?.focus();
+    }, 60);
   }
   onResponseCopied(): void { toast.success('Response copied.'); }
   onCopyError(): void { this.report(new Error('Could not copy the response. Check clipboard access in your browser.')); }

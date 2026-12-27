@@ -29,7 +29,8 @@ Updated: 2026-12-23. Scope: the unified workspace at `/workspace`, rebuilt on th
 | Inbox: decision | Two outline Buttons in a footer that stays in view, toast at the top | No button is emphasised: neither decision is the suggested one. Both are off while one is sent. An unsent note or answer is kept per item until it is sent. 422 at the field, 409 / 404 with the server's text and the item read again. |
 | Inbox: narrow | List or item, never both (≤ 52rem) | Back leads to the list; after a decision the list is shown, on a wide page the next item. |
 | Appearance | ThemeToggle (group) and OptionGroup in the header of the account menu | The five families of the console, from the same folder; `workspace.css` names no colour of its own. |
-| Deferred | Sources/Citation, Confirmation, Branch, Checkpoint, feedback, retry | No backend contract; no decorative controls. |
+| Request of a connector | Card (sm), Detail (horizontal), ScrollArea, Status + Text, Alert, two outline Buttons | The `confirm` parts of an answer and `/chat/api/conversations/{id}/confirmations/{id}`. Text only; invisible characters are written out. Sent once; 409 or no answer: the request is read again. It expires on its own. Not `cq-confirmation`: a press there says "Allowed" at once, before the server decided, and it has no state for sending, failed, expired or unknown. |
+| Deferred | Sources/Citation, Branch, Checkpoint, feedback, retry | No backend contract; no decorative controls. |
 
 ## Cinque changes made for the workspace (2026-11-18)
 

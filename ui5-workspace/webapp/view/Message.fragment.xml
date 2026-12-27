@@ -29,6 +29,32 @@
 		<cq:Stack gap="2" visible="{= ${notes}.length > 0 }" content="{path: 'notes', templateShareable: false}">
 			<cq:Markdown text="{text}" class="wsMarkdown wsNoteText" />
 		</cq:Stack>
+		<!-- What a connector would send or change, and waits for the reader. Text, never markup; neither button is the suggested one. -->
+		<cq:Stack gap="3" visible="{= ${cards}.length > 0 }" class="wsConfirms" content="{path: 'cards', key: 'id', templateShareable: false}">
+			<cq:Card heading="{title}" headingLevel="3" description="{source}" size="sm" class="wsConfirm">
+				<cq:Stack gap="4">
+					<cq:Stack gap="2" visible="{= ${facts}.length > 0 }" content="{path: 'facts', templateShareable: false}">
+						<cq:Detail orientation="horizontal" label="{label}" value="{value}" class="wsConfirmFact" />
+					</cq:Stack>
+					<cq:Stack gap="1" visible="{= !!${body} }">
+						<cq:Text variant="caption" text="{bodyLabel}" />
+						<cq:ScrollArea accessibleName="{bodyLabel}" class="wsConfirmBody">
+							<cq:Text text="{body}" class="wsPlain" />
+						</cq:ScrollArea>
+					</cq:Stack>
+					<!-- A Status does not wrap, and what became of a request must be read to its end. -->
+					<cq:Stack direction="row" gap="2" class="wsConfirmState">
+						<cq:Status variant="{variant}" pulse="{busy}" class="wsConfirmDot" />
+						<cq:Text variant="small" text="{status}" />
+					</cq:Stack>
+					<cq:Alert variant="destructive" icon="alert-circle" text="{error}" visible="{= !!${error} }" class="wsAlert" />
+					<cq:Stack direction="row" gap="2" justifyContent="end" wrap="true" visible="{open}">
+						<cq:Button variant="outline" text="{decline}" enabled="{= !${busy} }" click=".onDeclineCard" />
+						<cq:Button variant="outline" text="{confirm}" enabled="{= !${busy} }" visible="{= !!${confirm} }" click=".onConfirmCard" />
+					</cq:Stack>
+				</cq:Stack>
+			</cq:Card>
+		</cq:Stack>
 		<cq:Alert visible="{= !!${error} }" variant="destructive" icon="alert-circle" text="{error}" class="wsAlert" />
 		<cq:Text visible="{= ${status} === 'canceled' }" variant="muted" text="Stopped before the answer was complete." />
 		<cq:Button text="Sign in to connector" variant="outline" class="wsChoice" visible="{= !!${authUrl} }" click=".onConnectorSignin">
