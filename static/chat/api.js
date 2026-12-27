@@ -125,6 +125,36 @@ export const deleteRoutine = (id) => request(`/my/routines/${encodeURIComponent(
 /** POST /my/routines/{id}/run: 202 {started: true}; 409 while it runs. */
 export const runRoutine = (id) => request(`/my/routines/${encodeURIComponent(id)}/run`, { method: 'POST' });
 
+// ---- agent memory (owner-scoped: another user's note answers 404) ----
+/** GET /my/memory -> {enabled, limits, scopes: [{scope, kind, name, exists, notes}]}. */
+export const getMemory = () => request('/my/memory');
+export const getMemoryNote = (id) => request(`/my/memory/notes/${encodeURIComponent(id)}`);
+/** POST /my/memory/notes {scope, title, content} -> 201 the note; 409 when the scope is full. */
+export const createMemoryNote = (body) => request('/my/memory/notes', { method: 'POST', body });
+export const updateMemoryNote = (id, body) => request(`/my/memory/notes/${encodeURIComponent(id)}`, { method: 'PUT', body });
+export const deleteMemoryNote = (id) => request(`/my/memory/notes/${encodeURIComponent(id)}`, { method: 'DELETE' });
+/** DELETE /my/memory: everything; with a scope, only that scope's notes. */
+export const forgetMemory = (scope = null) =>
+  request(`/my/memory${typeof scope === 'string' && scope ? `?scope=${encodeURIComponent(scope)}` : ''}`, { method: 'DELETE' });
+/** PUT /my/memory/settings {enabled} -> {enabled}. */
+export const setMemoryEnabled = (enabled) => request('/my/memory/settings', { method: 'PUT', body: { enabled: enabled === true } });
+
+// ---- connectors (owner-scoped; the sign-in itself is a window on GET .../sign-in) ----
+/** GET /my/connectors -> {limits: {enabled}, connectors: [Item]}. */
+export const listConnectors = () => request('/my/connectors');
+/** PUT /my/connectors/{id} {enabled} -> Item; 409 at the limit of 10. */
+export const setConnectorEnabled = (id, enabled) =>
+  request(`/my/connectors/${encodeURIComponent(id)}`, { method: 'PUT', body: { enabled: enabled === true } });
+/** DELETE /my/connectors/{id}/sign-in -> {disconnected: [id]} (every connector of that sign-in). */
+export const disconnectConnector = (id) =>
+  request(`/my/connectors/${encodeURIComponent(id)}/sign-in`, { method: 'DELETE' });
+const confirmation = (cid, id) => `/conversations/${encodeURIComponent(cid)}/confirmations/${encodeURIComponent(id)}`;
+/** GET .../confirmations/{id} -> the current Card. */
+export const getConfirmation = (cid, id) => request(confirmation(cid, id));
+/** POST .../confirmations/{id} {decision, digest} -> the Card (also when the execution failed). */
+export const decideConfirmation = (cid, id, decision, digest) =>
+  request(confirmation(cid, id), { method: 'POST', body: { decision: decision === 'confirm' ? 'confirm' : 'decline', digest: String(digest ?? '') } });
+
 // ---- team channels (member-scoped: anything else answers 404) ----
 const ch = (id, rest = '') => `/channels/${encodeURIComponent(id)}${rest}`;
 /** GET /users?q= (3..100 characters) -> [{principal, name, email}], at most 10. */

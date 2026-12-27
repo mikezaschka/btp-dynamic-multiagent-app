@@ -29,6 +29,12 @@ refused query is ``FAIL   ina query <name>: <rule>`` (by its position when
 the entry has no usable name), and an entry must say ``enabled``, as for the
 HTTP import. Nothing is removed: this script has no ``replace``.
 
+Since 2.66.0 ``share_tools`` is derived from the connector catalogue: an
+agent the bundle carries with ``share_tools: true`` that no ``agent_tools``
+entry names yet gets one by the migration's rules
+(``agents.connectors.bundle.offer_old_sharers``, a ``note`` line says which);
+``false`` changes nothing.
+
 The script writes the database from outside the app, so a running app does
 not see the rows until its agents are rebuilt: press Reload in the admin (or
 ``POST /admin/api/reload``), or restart the app. The HTTP import reloads by
@@ -92,6 +98,7 @@ EXPOSE_INVOKE_NOT_BOOLEAN = "expose_invoke: must be a JSON boolean (true or fals
 SHARE_TOOLS_NOT_BOOLEAN = "share_tools: must be a JSON boolean (true or false)"
 EXPOSE_JOULE_NOT_BOOLEAN = "expose_joule: must be a JSON boolean (true or false)"
 CHANNEL_SAFE_NOT_BOOLEAN = "channel_safe: must be a JSON boolean (true or false)"
+CHAT_MEMORY_NOT_BOOLEAN = "chat_memory: must be a JSON boolean (true or false)"
 
 
 async def import_bundle(bundle: dict) -> list[str]:
@@ -142,6 +149,11 @@ async def import_bundle(bundle: dict) -> list[str]:
                 failed.append(agent["name"])
                 print(f"  FAIL   agent {agent['name']}: {CHANNEL_SAFE_NOT_BOOLEAN}")
                 continue
+            # And for "Agent memory".
+            if "chat_memory" in agent and not isinstance(agent["chat_memory"], bool):
+                failed.append(agent["name"])
+                print(f"  FAIL   agent {agent['name']}: {CHAT_MEMORY_NOT_BOOLEAN}")
+                continue
             try:
                 await upsert_agent(
                     session,
@@ -167,14 +179,14 @@ async def import_bundle(bundle: dict) -> list[str]:
                     # a new agent is "basic"; `upsert_agent` refuses any
                     # value but "basic" / "advanced".
                     **({"tier": agent["tier"]} if agent.get("tier") is not None else {}),
-                    # Tools usable by personal agents: absent keeps,
-                    # `upsert_agent` stores 1 only for the JSON boolean true.
-                    **({"share_tools": agent["share_tools"]} if "share_tools" in agent else {}),
                     # The SAP Joule switch: absent keeps, `upsert_agent`
                     # stores 1 only for the JSON boolean true.
                     **({"expose_joule": agent["expose_joule"]} if "expose_joule" in agent else {}),
                     # "Safe for channels": absent keeps, stored only for true.
                     **({"channel_safe": agent["channel_safe"]} if "channel_safe" in agent else {}),
+                    # "Agent memory": absent keeps (a new agent: on), stored
+                    # 1 only for true.
+                    **({"chat_memory": agent["chat_memory"]} if "chat_memory" in agent else {}),
                 )
             except ValueError as e:
                 await session.rollback()
@@ -182,8 +194,26 @@ async def import_bundle(bundle: dict) -> list[str]:
                 print(f"  FAIL   agent {agent['name']}: {e}")
                 continue
             print(f"  agent  {agent['name']}")
+            # Tools usable by personal agents: since 2.66.0 the connector
+            # catalogue decides (`share_tools` is derived). An old bundle's
+            # `true` makes the agent_tools entry the migration would make;
+            # `false` is ignored.
+            if agent.get("share_tools") is True:
+                await _offer(session, agent["name"])
         await session.commit()
     return failed
+
+
+async def _offer(session, name: str) -> None:
+    """Offer an old bundle's sharing agent as a connector (when no entry
+    names it yet), committed; each outcome is one line."""
+    from agents.connectors.bundle import offer_old_sharers  # noqa: PLC0415
+
+    notes: list[str] = []
+    await offer_old_sharers(session, [name], principal="script:import_bundle", warnings=notes)
+    await session.commit()
+    for note in notes:
+        print(f"  note   {note}")
 
 
 async def _import_queries(session, queries: list) -> list[str]:

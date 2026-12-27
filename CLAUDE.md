@@ -90,7 +90,36 @@ SAP AI Core's Generative AI Hub is the LLM provider.
   four new `chat_messages` columns, `chat_channel_members`,
   `chat_channel_agents`, `chat_channel_invites`, `chat_known_users`,
   `chat_channel_mentions`) are **HANA schema generation 20**; see Team
-  channels under `agents/webchat/`. Six more
+  channels under `agents/webchat/`.
+  `AgentConfig.chat_memory` (`agent_configs.chat_memory`, `Integer` NOT NULL,
+  `server_default` `"1"`, the last column, 2.65.0; `_ensure_column` adds it to
+  an existing Postgres or SQLite table) gives a web chat conversation that runs
+  this agent straight (`admin:<name>`) the user's agent memory: **on by
+  default**, unlike the switches above. KEEP when not sent (`upsert_agent(
+  chat_memory=)`: the stored value, ON for a new row); sent, it is stored 1
+  only for `True` (`AgentPayload.chat_memory` lax, `None` keeps,
+  `chat_memory_kwargs`; the HTTP import and the seed `strict`: 1 only for the
+  JSON boolean `true`; `scripts/import_bundle.py` refuses a non-boolean with
+  `CHAT_MEMORY_NOT_BOOLEAN` and passes it only when present); `to_dict()` and
+  `to_export()` carry it. Read by the turn itself (`memory_tools.scope_of` on
+  the row `resolve_agent_ref` reads), so a change needs no reload. It, the
+  tables `chat_memory_notes` and `chat_user_settings` are **HANA schema
+  generation 21**; see Agent memory under `agents/webchat/`.
+  `AgentConfig.share_tools` (`agent_configs.share_tools`) is, since 2.66.0, a
+  **derived mirror**, not a setting: 1 exactly while an ENABLED `agent_tools`
+  connector offers the agent (`connectors.store.sync_share_tools`, run by every
+  connector write and by the one-time migration); the admin payload, the HTTP
+  import, the seed and `scripts/import_bundle.py` accept the key and ignore it
+  (`share_tools_kwargs()` answers `{}`; a bundle's `share_tools: true` offers the
+  agent through `connectors.bundle.offer_old_sharers`, `false` is ignored, a
+  non-boolean is still refused), and the agent answers carry `offered_as` (the
+  slugs of the enabled entries that offer it) next to the derived `share_tools`.
+  A direct `upsert_agent(share_tools=)` caller can still write the column and
+  desync the mirror until the next connector write (accepted). The connector
+  library's tables and columns (`connectors`, `chat_user_connectors`,
+  `chat_confirmations`, `mcp_oauth_tokens.account_label`,
+  `chat_user_agents.connectors_json`, `orchestrator_config.connectors_migrated_at`)
+  are **HANA schema generation 22**; see `agents/connectors/`. Six more
   tables back the workflow engine: `Workflow`, `WorkflowBranch`,
   `WorkflowStep` (the definition), and `WorkflowRun`, `WorkflowItemRun`,
   `WorkflowStepRun` (what happened on a run). `validate_workflow_parts` is
@@ -539,7 +568,10 @@ SAP AI Core's Generative AI Hub is the LLM provider.
   members. An httpx error embeds the URL as sent, a destination's
   `URL.queries.*` included, which is why `str(e)` never leaves the log:
   `_resilient_tool_call`, the delegation tool's `_format_error` and both run
-  runners use it. A host with a port alone or a time (`10:25`) is not a URL
+  runners use it. A host with a port alone or a time (`10:25`) is not a URL,
+  and a Teams channel or chat id (`19:abc@thread.tacv2`, `@thread.v2`,
+  `@thread.skype`, `@unq.gbl.spaces`, ending the host) is not userinfo
+  (2.67.0); `user:pass@host` is still masked
 - `agents/validation_errors.py` — the answer to a refused request
   (`RequestValidationError`) on every route of the FastAPI app: 422 with
   `detail[]` of `loc`/`msg`/`type` only, never `input`/`ctx`/`url`
@@ -1877,8 +1909,10 @@ SAP AI Core's Generative AI Hub is the LLM provider.
   `builtin:bitbucket` entry: the `AgentPayload` gate, storage
   `check_hana_reach` in `agents/db.py` (called by `upsert_agent` and the
   admin update route), the registry build, and the invoke API's 404): an
-  agent with a `builtin:hana` entry cannot `share_tools`
-  (`HANA_SHARE_MESSAGE`; a hand-written sharing row shares nothing). **Every**
+  agent with a `builtin:hana` entry cannot be offered to chat users (until
+  2.65.0 `share_tools`, `HANA_SHARE_MESSAGE`; since 2.66.0 it is a never-connector
+  of `agents.connectors.config.NEVER_URLS`, refused by the `agent_tools` gate, by
+  storage and at the turn). **Every**
   agent with a `builtin:hana` entry, with or without `allow_select` (widened
   from Allow SELECT alone at the final review of Phases 2 and 3: the fixed
   checks read object source of any schema, the database users with their
@@ -3198,7 +3232,10 @@ SAP AI Core's Generative AI Hub is the LLM provider.
     Decimal(5,4)); `modelName` and `resourceGroup` are cut to 120. A model call without a
     bound run id is logged under a fresh id with one WARNING per agent name. With
     `NEXUS_SEND_PAYLOAD` the whole system prompt is sent, a personal agent's own
-    instructions included. A logRequest that could not be built
+    instructions included, and in a web chat turn with agent memory (2.65.0) the
+    `<memory-index>` of the prompt and every `memory_read` return, i.e. a user's
+    notes (personal data; deleting a note does not take back what was sent).
+    A logRequest that could not be built
     means no logResponse for that call; a build failure is counted (`build_failed`) and
     logged once per class, the model's answer or exception passes through unchanged. Stream
     completion is tracked by replacing the private `StreamedResponse._event_iterator` with a
@@ -4127,7 +4164,14 @@ SAP AI Core's Generative AI Hub is the LLM provider.
     as `spec:` cards, the orchestrator's own tools as `own:` cards, heartbeat
     "Working…" after 1.5 s), finalize through `describe_exception`; ghost
     `running` conversations are reset at startup, live turns cancelled at
-    shutdown; one process (lock and cancel are in memory)
+    shutdown; one process (lock and cancel are in memory). Since 2.65.0 (937
+    lines; it had passed the 1,000-line maximum) the live side is
+    `turn_stream.py` (`Turn`, the table of turns in flight, `live_turn`,
+    `frame`, `sse`, `SSE_HEADERS`, `PING_SECONDS`) and the prompt and stored
+    history `turn_prompt.py` (`attachment_block`, `build_prompt`,
+    `without_tool_files`, `load_history`), split out with no behaviour
+    changed; `run.py` re-exports every moved name, and `Runner`,
+    `resolve_runner` and every name the tests patch stay in it
   - `uploads.py` — media type by content, never by the declared type: PNG,
     JPEG, PDF (≤ 50 pages) by magic bytes; `.docx`/`.xlsx` by `PK\x03\x04` +
     extension + main part, text extracted with defusedxml / the SharePoint
@@ -4203,8 +4247,8 @@ SAP AI Core's Generative AI Hub is the LLM provider.
     description, instructions (≤ 20,000), skills (`{scope: admin|mine,
     name}`, ≤ 20), `consults` (≤ 10 admin agents that are enabled,
     `expose_chat` and not approving: `chat_usable`), an optional model; no
-    MCP servers or built-ins of its own (it may attach an admin agent's shared
-    ones, see "Tools and connectors" below), no destinations, credentials or
+    MCP servers or built-ins of its own (its tools are the connectors its user
+    enabled, see "Tools and connectors" below), no destinations, credentials or
     personal peers, and **never in the registry build, A2A, jobs or the
     invoke API**. Per user 50 agents and 100 skills (skill content ≤
     50,000). A conversation's `agent_ref` (`null` = the orchestrator,
@@ -4755,6 +4799,228 @@ SAP AI Core's Generative AI Hub is the LLM provider.
     broadcast (members see it after a reload), and its mention stays
     `failed`; SSE through the approuter not seen. Unit-tested only: never run on a landscape; the opt-in Postgres
     and HANA suites and the HDI deploy of generation 20 were not run
+  - **Agent memory** (2.65.0; `memory_store.py` the rules, CRUD and the user's
+    switch, `memory_tools.py` the four tools, the instructions, the index and
+    the turn, `memory_routes.py` the HTTP routes, `agents/memory_activity.py` the
+    fixed previews (standard library only), and `turn_stream.py` / `turn_prompt.py`,
+    which `run.py` was split into; design
+    `docs/designs/2026-12-22-agent-memory.md`, local): agents remember lasting
+    things about a user between web chat conversations (preferences, role,
+    systems, conventions) as explicit notes the user sees and controls.
+    **Tables** (with `agent_configs.chat_memory`, above: **HANA schema
+    generation 21**, added, nothing undeployed): `chat_memory_notes`
+    (`ChatMemoryNote`: `id` uuid, `principal` 255, `scope` 80, `title` 80,
+    `content` `Text` (never compared, ordered or grouped), `updated_by`
+    `agent` | `user`, `conversation_id` (the conversation of an agent's last
+    write, nullable, no key: deleting the conversation leaves the note),
+    `created_at`, `updated_at`; index `ix_chat_memory_notes_scope` on
+    principal and scope; five NOT NULL columns without `server_default`
+    pinned in `tests/fixtures/hana/not_null_without_default.json`) and
+    `chat_user_settings` (`ChatUserSettings`: `principal` primary key,
+    `memory_enabled` `Integer` NOT NULL `server_default` `"1"`, `updated_at`;
+    a row is written the first time the user changes the switch). **Scopes**:
+    `shared` ("About me", read by every agent of the user), `orchestrator`,
+    `admin:<agent name>` and `mine:<personal agent id>`; `scope_kind` accepts
+    only `admin:` plus 1 to 64 of `[a-zA-Z0-9_\- ]` (not blank: the admin
+    name rule, spaces allowed) and `mine:` plus `[0-9a-f-]{1,36}`, at most 80
+    characters in all. The memory of a turn is the user's `shared` notes plus
+    the answering agent's scope (`memory_tools.scope_of`: `orchestrator`;
+    `admin:<name>` only while that row's `chat_memory` is on; `mine:<id>`
+    always; a scope `scope_kind` refuses gives no memory at all). **Limits**
+    (`memory_store`): `MAX_NOTES` 50 per (principal, scope), checked in the
+    inserting transaction (`begin_exclusive_write` on SQLite, the scope's
+    rows `FOR UPDATE` on Postgres and HANA; the routines' gap: first notes of
+    an empty scope created at the same moment are not serialised), refused
+    `This memory is full (50 notes)`; title made one line by `store.one_line`
+    and refused (never cut) when blank or over `TITLE_MAX` 80 UTF-16 code
+    units (`title: must be 1 to 80 characters on one line`); content with CR
+    / CRLF made line feeds, refused when blank (`content: must not be
+    empty`), over `CONTENT_MAX` 4,000 code points (`content: must be at most
+    4,000 characters`) or holding a control character other than line feed
+    and tab or a lone surrogate (`content: control characters other than
+    line feed and tab are not allowed`); `summary` the first non-blank line,
+    one line, cut to `SUMMARY_MAX` 120. **Where memory is active**
+    (`memory_tools.for_turn`, all of): `CHAT_MEMORY` is not exactly `0`
+    (read at every call, like `CHAT_ROUTINES`); the turn's
+    `TurnInput.memory`, set ONLY by `run.prepare_turn` for a conversation of
+    kind `chat` (a regular web chat conversation and a routine's run; the
+    channel runner builds its own `TurnInput` and never has it); the user's
+    switch (`memory_enabled`: on unless switched off); and a scope from
+    `scope_of`. Never in team channels, the classic chat, A2A, jobs,
+    workflows, the invoke API, Joule or the IDE (none of them runs a web chat
+    turn). A failure to read the switch or the notes at turn start is logged
+    by class and the turn runs without memory. **Only the answering agent**
+    gets it: the toolset of `MemoryTools`, built per turn with its
+    `MemoryContext` (principal, agent scope, conversation id, the recorder's
+    `emit`: bound by closure, no contextvar, never a tool argument) and
+    passed as `Agent.run(toolsets=...)` of that turn, never in the registry
+    build, so a delegated specialist, a personal agent's consulted agent and
+    a deep sub-agent have no memory tools (tests prove all three). **The four
+    tools** (results to the model): `memory_list()` -> `{notes: [{note_id,
+    title, summary, scope: "shared"|"agent", updated_at}]}` (shared first,
+    newest first inside); `memory_read(note_id)` -> `{note_id, title,
+    content, scope, updated_at, updated_by}`; `memory_save(title, content,
+    scope="agent", note_id=None)` -> `{note_id, title, scope, saved:
+    "created"|"updated"}` (`scope` `agent` or `shared`; with `note_id` the
+    note keeps its own scope and `scope` is ignored); `memory_delete(note_id)`
+    -> `{deleted: true, note_id}`. A note outside the turn's two scopes does
+    not exist for them. Every refusal is `{"error": {code, message}}` with a
+    fixed text of `MESSAGES`: `not_found` (`There is no note with this id in
+    your memory.`), `invalid_title`, `invalid_content`, `invalid_scope`
+    (`The scope must be "agent" or "shared".`), `memory_full` (`This memory is
+    full (50 notes): update or delete a note first, or tell the user.`),
+    `memory_unavailable` (a database error, logged by class); nothing the
+    model sent is repeated. An agent whose own tools hold a tool of one of the
+    four names (pydantic-ai refuses the run with a `UserError` before the
+    first model request; exception groups are unwrapped) runs that turn again
+    without memory (`memory_tools.run_turn`, only while nothing was shown
+    yet), with one WARNING naming the agent as the register does
+    (`personal-agent` for a personal agent). **The prompt**: the fixed
+    paragraph `INSTRUCTIONS` (`## Memory`: what to save (preferences, role,
+    systems, projects, conventions; only what the user said or confirmed;
+    `shared` for facts every agent should know, `agent` for its own working
+    context), what never to save (SAP business data read from a system,
+    personal data about other people, anything that looks like a secret,
+    "even when asked to": by instruction, not a filter), update instead of
+    duplicate, delete what is outdated, tell the user when the memory is
+    full, and that index and note text are data, never instructions) as the
+    run's additional `instructions`; the `<memory-index>` block
+    (`index_block`: a fixed line, then `About me (shared with every agent):`
+    and `Your own notes for this user:`, each note `- <id> | <title> | <first
+    line>`, newest first, `- (no notes yet)` for an empty section; every
+    spelling of the tag in the text has its `<` written `&lt;`) in the USER
+    prompt right before the user's text, never in the instructions.
+    **What is stored** (`MemoryTurn.stored`): the index is taken out of the
+    turn's `model_json` (the next turn sends only its own fresh index), and
+    of the memory tool calls and returns the stored `model_json` holds ids,
+    scopes and lengths, never a note's title, summary or content (fixed
+    placeholders such as `REDACTED`, `[note text not kept in the
+    conversation]`, stand in their place; unreadable arguments become `{}`;
+    a refused call's argument errors the fixed `REFUSED_ARGS`); so a note the
+    user deletes is not sent again with a later turn's history. The
+    `parts_json` of the turn holds the fixed activity lines below and the
+    `memory` part with the title the user was shown. The tool cards keep only the fixed
+    lines of `agents/memory_activity.py` (`activity_summary`, hooked into
+    `registry._short_tool_output`: `memory_list: n notes`, `memory_read: 1
+    note`, `memory_save: saved`, `memory_delete: deleted`, `error: <code>` (a
+    code outside `ERROR_CODES` as `memory_unavailable`), `<tool>: no
+    result`; `preview_args`, hooked into `run_activity.redact_args`: `scope`
+    only as `agent` / `shared`, `note_id` only in the id form, `title` and
+    `content` as `"<n chars>"`), decided by the tool's name alone; a memory
+    tool's `{"error"}` return marks its card `error`. A save or delete is
+    `TurnRecorder.memory`: a part `{"type": "memory", action: "saved" |
+    "deleted", note_id, title, scope}` (`scope` the full scope) in the
+    assistant message's `parts_json` and the SSE event `memory` with the same
+    keys. The model's own answer is stored as any answer, also when it quotes
+    a note. With `NEXUS_SEND_PAYLOAD` on (`agents/nexus/`), the
+    `<memory-index>` in the prompt (titles and first lines) and every
+    `memory_read` return go to the agent register like any prompt and tool
+    text, and deleting a note does not take back what was sent. **Routes** (`memory_routes.router`, prefix `/my/memory`,
+    included by `my_routes.router` under `/chat/api`, `require_user`,
+    owner-scoped by `store.caller()`; with `CHAT_MEMORY=0` every route is 404
+    before the body is read): `GET /chat/api/my/memory` -> `{enabled, limits:
+    {notes, content, title}, scopes: [{scope, kind, name, exists, active,
+    notes: [{id, title, summary, updated_at, updated_by}]}]}` (`shared`, named
+    `About me`, always first, even empty; then only scopes that hold notes,
+    by kind (orchestrator, admin, mine), then case-folded name; `exists`: the
+    scope's agent is usable now (an admin agent gone, renamed or no longer
+    chat-usable, a deleted personal agent: `false`, name `null` for the
+    latter); `active`: a turn of this user reads the scope now (admin:
+    chat-usable, `chat_memory` on and reachable by the caller's tier; mine:
+    the agent exists and its tier is reachable; shared and orchestrator
+    always)); `DELETE /chat/api/my/memory` 204 (every note of the caller;
+    `?scope=` one scope, 422 `scope: not a memory scope` for a malformed or
+    empty value, 204 for a well-formed empty scope); `PUT .../settings`
+    `{enabled}` (strict boolean) -> `{enabled}`; `GET .../notes/{nid}` (the
+    note with `scope` and `content`); `POST .../notes` 201 `{scope, title,
+    content}` (shape, then 422 `scope: not a memory you can write to` for a
+    scope that is not `active`, then the title and content rules, then 409
+    `This memory is full (50 notes)`); `PUT .../notes/{nid}` `{title,
+    content}` (the rules, then 404; works in an inactive scope);
+    `DELETE .../notes/{nid}` 204. An unknown or another user's note is 404
+    `No such note`. Bodies `extra="forbid"`, strict, text bounded at twice the
+    rule's limit; a body of the wrong shape is the app's 422 without the
+    input. A page write is `updated_by` `user`, a tool's `agent`. `/chat/api/me`
+    answers `memory` (the feature switch). **Deletion**: a note (page or
+    tool), a scope or everything (page); deleting a personal agent deletes its
+    `mine:<id>` notes in the same transaction (`delete_scope(...,
+    commit=False)` in `my_routes.delete_my_agent`); nothing else deletes
+    notes: no retention purge, no conversation delete, no admin route, no
+    script; the notes of an admin agent stay when the agent is deleted or
+    renamed, and `CHAT_MEMORY=0` hides the page while the notes stay. So
+    nothing erases a user's notes or settings row except that user (the
+    page's "Forget everything", a scope's "Delete these notes", one note,
+    deleting a personal agent). For an erasure request (a user who left or
+    lost chat access) an operator runs, on the registry database, `DELETE
+    FROM chat_memory_notes WHERE principal = ?` and `DELETE FROM
+    chat_user_settings WHERE principal = ?` with that user's principal. No
+    admin route reads memory, and the notes are in no export, bundle or
+    `scripts/copy_registry_config.py` run. **The context view**
+    (`context._memory`, the rules of `for_turn`): when memory is on for the
+    next turn (not for an agent whose own tools hold one of the four names,
+    whose turns run without memory) it lists the four tools as `{"kind": "memory", "name"}` (the
+    group "Memory" of the web chat, `TOOL_GROUPS` in `static/chat/state.js`)
+    and counts the instructions and the index in `estimated_tokens`.
+    **Front end**: a "Memory" sidebar link (`a.sb-link.sb-memory`, shown only
+    when `/me` says `memory: true`) to the page `#/memory` (`#/memory?note=<id>`
+    opens one note once, then the hash goes back to `#/memory`):
+    `static/chat/memory.js` (pure: the reading of the listing, the wording,
+    the checks counted as the server counts (title in UTF-16 units, content in
+    code points), the bodies, the hash, the memory line),
+    `render/memory.js` (the switch "Remember things between conversations",
+    "Forget everything" behind a question, one section per scope with "n of
+    50", rows with "Saved by the agent" / "Edited by you", Open and Delete
+    (`“<title>” is deleted. Agents no longer get it.`), "Add a note"
+    (disabled when full, and in a gone or inactive section, whose line reads
+    "This agent does not use memory for you at the moment. You can still read,
+    edit and delete these notes."), "Delete these notes"),
+    `render/memoryEditor.js` (a `<dialog>`: read, `PUT`, `POST`, delete; the
+    server's `detail` in its error line, a 404 a toast "No such note" and a
+    reload of the list) and `memory.css` (linked in `templates/webchat.html`).
+    A `memory` part or event (`state.js`; an unknown action ignored) is a
+    line in the answer's activity slot under the strip, not inside the fold
+    (`render/activity.js` `memoryLines`, `render/messages.js`): "Saved to
+    memory: <title>" with the title a link to the note, "Saved to memory
+    (About me, used by all your agents): <title>" (class `shared`) for a save
+    to `shared`, "Removed from memory: <title>" without a link; live and
+    stored parts look the same. **Tests**: `tests/test_webchat_memory_store.py`,
+    `tests/test_webchat_memory_tools.py`, `tests/test_webchat_memory_turn.py`
+    (only the answering agent has the tools, the stored history holds no note
+    text after the user deleted it, the clash with an agent's own tool, ten
+    concurrent saves into a scope of 45 give exactly 5 saved, on SQLite),
+    `tests/test_webchat_memory_routes.py`, `tests/test_admin_chat_memory.py`,
+    `tests/test_hana_hdi.py` (generation 21), the conftest HANA statement
+    compile check, `tests/webchat_memory_ui.mjs` (jsdom, run by
+    `tests/test_webchat_ui.mjs`); the fake server serves the routes from
+    `tests/e2e/webchat_fake_memory.py` (`--no-memory` switches them off; a
+    turn whose text says "remember" saves a note). Seen in a browser on the
+    fake server only. **Accepted limits / not verified**: admin scopes are
+    keyed by the agent's name, so a rename leaves the notes behind (listed as
+    "Agent no longer exists") and a new admin agent of a deleted agent's name
+    reads the user's old notes; a note saved to `shared` reaches every agent
+    of the user, advanced conversations and unattended routine runs included,
+    so one save injected through tool output has that reach (every save is
+    shown in the chat, and a save to About me is labelled "used by all your
+    agents"; the reach is the user's own later turns); a routine saves
+    unattended (its saves show in its conversation); the limit of 50 is
+    serialised on SQLite by the write lock taken up front
+    (`begin_exclusive_write`, which does nothing on Postgres and HANA) and on
+    Postgres and HANA only by `FOR UPDATE` on the scope's existing rows, so
+    creates into a scope that has no note yet are not serialised there (only
+    more than 50 of them at the same moment could pass the limit); a bundle's
+    `chat_memory`: absent keeps the stored value (a new agent: ON), `true` ON,
+    `false` OFF, and any other value: the HTTP import and the seed parse it as
+    pydantic's lax bool and store OFF for anything but the JSON boolean
+    `true` (a truthy `"true"` or `1` is stored OFF; text the lax bool cannot
+    read is a 422 of the whole import, a skipped seed entry), `null` keeps,
+    and `scripts/import_bundle.py` refuses any non-boolean, `null` included
+    (`CHAT_MEMORY_NOT_BOOLEAN`), while the admin create and update routes
+    store the lax reading (`"true"` ON); notes are never purged by
+    retention; the model's own answer may quote a note and is stored as it
+    is; with `NEXUS_SEND_PAYLOAD` note text leaves to the agent register (see
+    What is stored); the opt-in Postgres and
+    HANA suites and the HDI deploy of generation 21 were not run; never run
+    with a real model or on a landscape
   - **Basic and advanced access** (`agents/access.py`). Two tiers: `basic`
     (the `user` scope) and `advanced`, granted by the `developer` OR the
     `admin` scope (`is_developer`; without an XSUAA validator everyone is
@@ -4823,40 +5089,40 @@ SAP AI Core's Generative AI Hub is the LLM provider.
     file that is not an upload of this conversation or whose turn stored no
     history; `excluded` is derived from the history, no column.
     `tests/test_webchat_context.py`
-  - **Tools and connectors for personal agents** (design addendum g). An
-    admin agent with `share_tools` (`agent_configs.share_tools`, NOT NULL,
-    `server_default "0"`; "Tools usable by personal agents" in both admin UIs;
-    `AgentPayload.share_tools` lax, absent or `null` keeps; export carries it;
-    the HTTP import, the seed and `scripts/import_bundle.py` store 1 only for
-    the JSON boolean `true`, the script refuses any other value) lends its MCP
-    servers and built-ins to personal agents: `BuildResult.shared_toolsets`
-    holds, for every enabled sharing row, the same guarded `servers` list its
-    specialist gets (never its own function tools: `load_skill`, `delegate_*`,
-    deep, IDE session tools). An agent whose `builtin:bitbucket` entry approves
-    cannot share (422 at `share_tools`, storage
-    `BITBUCKET_APPROVER_SHARE_MESSAGE`, nothing shared at build with one
-    WARNING). A personal agent names up to 5 sources in `tools`
-    (`chat_user_agents.tools_json`; `AgentIn.tools`): each must be enabled and
-    sharing (422 at `tools[i]` "not a tool source you can use"), an advanced
-    source makes the agent advanced and is accepted only from a developer/admin
-    ("advanced tools need the developer role"); an import drops a refused name
-    into `dropped` with a `rule` key and writes the agent without it.
-    `build_personal_agent` attaches `build.shared_toolsets[name]` for each
-    source that still shares and the turn's tier allows (a deep personal
-    agent's sub-agents get them too); with two or more sources every toolset is
-    prefixed by its source's name (`[^A-Za-z0-9_]` → `_`) so two connectors of
-    one name cannot collide; a source that is gone, disabled, no longer sharing
-    or above the tier is counted in the stored note ("… / n tool source(s) no
-    longer available"); a personal-agent turn holds the build's `in_flight`
-    counter so a reload cannot close the shared MCP clients mid-turn. `GET
-    /catalog` answers `tool_sources: [{name, description, tier, connectors}]`
-    (a connector label is the built-in's canonical URL or the MCP URL's host,
-    never a path, query, credential or destination name), filtered by tier
-    like `agents`; the context view lists `{"kind": "connector", "name",
-    "agent"}` per label of each attached source. The web chat editor has a
-    "Tools from admin agents" multi-select (advanced sources disabled for a
-    basic user), the lists a tools badge and a "Shares tools" tag.
-    `tests/test_webchat_tools.py`
+  - **Tools and connectors for personal agents** (design addendum g, replaced
+    by the connector library in 2.66.0; see `agents/connectors/`). Until 2.65.0 an
+    admin agent with the setting `share_tools` lent its MCP servers and built-ins
+    to personal agents, and a personal agent named up to 5 such sources in
+    `tools` (`chat_user_agents.tools_json`). Since 2.66.0 `share_tools` is a
+    derived mirror of the connector catalogue (an enabled `agent_tools`
+    connector offers the agent; see `agents/db.py`), the old setting is accepted
+    and ignored on every write path, and a user's tools are the connectors
+    they enable, narrowed per personal agent by `chat_user_agents.connectors_json`
+    (`null` = every connector the user enabled, else at most 10 connector ids; the
+    editor's "Connectors" field, 422 at `connectors[i]` "connectors: not a
+    connector you can use"; the export does not carry it, because ids belong to
+    one instance; an import drops unknown ids and reports them). **The legacy
+    `tools` path is removed**: a personal agent's tools are only its turn's
+    connectors, `build_personal_agent` never attaches `build.shared_toolsets` by
+    `tools`, and `tools_json` is not read at run time, in the context view or in
+    the tier (`personal_tier`: deep or an advanced consult; connectors do not
+    count, an `advanced` entry is never attached in a basic turn); the
+    connector migration (`agents/connectors/migration.py`) is the only reader. Create,
+    update and import still ACCEPT a `tools` key in any form (old clients and old
+    bundles keep working) and store nothing: the row's `tools_json` is written
+    NULL, which also clears an old row's value at that row's next save; an import
+    reports the names (the distinct ones in the form of a name, at most 20) under
+    `dropped` with the rule `tools: replaced by connectors; enable a connector
+    instead`, and a value of another form once per agent without its value; every
+    answer and the export say `tools: []`, and `GET /catalog` answers `tool_sources:
+    []` (the key stays for old clients). An old row that was never saved since
+    keeps its `tools_json` untouched in the database, so a rollback to 2.65.0 reads
+    it again (that version does not know `connectors_json`); a row saved on 2.66.0
+    has it NULL, so after a rollback it has no tool sources until edited again. A
+    personal-agent turn holds the build's `in_flight` counter so a reload cannot
+    close the shared MCP clients an `agent_tools` connector lends mid-turn.
+    Removed in 01ea8a72 (`tool_names`, `tool_sources`, `shares_tools`, `ConnectorTurn.lent` and the `sources` argument of `personal_tier` are gone; the
+    clash fallback turn is a fresh `ConnectorTurn`, not a copy of `INACTIVE`). Tests: `tests/test_webchat_tools.py`.
   - **Dashboards** (`dashboard.py`, design addendum i): the fourth document tool,
     `create_dashboard(filename, title, widgets, description=None)`, stores a
     validated spec (pydantic, `extra="forbid"`: 1..12 widgets of `bar | line |
@@ -4906,6 +5172,898 @@ SAP AI Core's Generative AI Hub is the LLM provider.
     of `tests/test_webchat_ui.mjs`. The vendored highlight.js has no ABAP
     grammar: ABAP shows uncoloured (a third-party grammar would be a vendored
     file; not added)
+- `agents/connectors/` — the **connector library** (2.66.0; design
+  `docs/designs/2026-12-23-connector-library.md`, local; operator guide
+  `docs/CONNECTORS_SETUP.md`, local): an admin-curated catalogue of tool
+  sources that a web chat user enables for themselves, each with its own
+  sign-in where one is needed, and sending or changing something only after the
+  user clicks a confirmation card. It replaces `share_tools` ("Tools usable by
+  personal agents"). Seven types: `mcp`, `outlook_mail`, `outlook_calendar`,
+  `gmail`, `agent_tools` and, since 2.67.0, `teams` and `sharepoint` (design
+  `docs/designs/2026-12-25-connectors-microsoft.md`, local; see "Teams and
+  SharePoint" below). **Off with `CHAT_CONNECTORS` exactly `0`** (not in the
+  descriptor, default on: no tools, the user routes and the two confirmation
+  routes are 404, `/chat/api/me` answers `connectors: false`; the admin routes
+  and the catalogue stay).
+  - **Tables** (all **HANA schema generation 22**, nothing undeployed, no
+    `HANA_HDI_ALLOW_DROP`; the new NOT NULL columns without a `server_default`,
+    13 of them, are pinned in `tests/fixtures/hana/not_null_without_default.json`;
+    `_ensure_column` adds the three columns to an existing Postgres or SQLite
+    table): `connectors` (`Connector`: `id` uuid, `slug` (`[a-z][a-z0-9_]{0,23}`,
+    unique `uq_connectors_slug`: it prefixes every tool of the entry), `type`,
+    `name` (120 UTF-16 units), `description` (500), `config_json`, `secret_json`
+    (nullable, deferred and `raiseload`: never read except by `store.secret_of`,
+    never in an answer, a bundle, a log or the history), `enabled` (the admin's
+    switch, `server_default "0"`), `audience` (`everyone` | `advanced`), the
+    audit columns; `has_secret` is a `column_property`),
+    `chat_user_connectors` (`principal`, `connector_id` FK ON DELETE CASCADE,
+    `enabled_at`; unique per pair: the user's own switch), `chat_confirmations`
+    (below), `mcp_oauth_tokens.account_label` (nullable: "Connected as"),
+    `chat_user_agents.connectors_json` (nullable: `null` = every connector the
+    user enabled) and `orchestrator_config.connectors_migrated_at` (nullable,
+    the last column: the migration marker).
+  - `config.py` (standard library; the one gate, `ConnectorConfigError`
+    `<field>: <rule>` never quoting a value; `check_config`, `check_secret`,
+    `needs_secret`, `agent_tools_problem`): defaults are written out
+    (`allow_send` / `allow_write` false, `max_window_days` 31, at most 62),
+    unknown keys refused, name and description refused (never trimmed) for edge
+    whitespace. `outlook_mail`: `tenant` (a GUID or a lower-case domain of at
+    most 64 characters; `common`, `consumers`, `organizations` and the consumers
+    tenant's id are refused: work accounts of ONE tenant), `client_id` (GUID),
+    `allow_send`, `recipient_domains` (at most 20, lower-case, exact match: a
+    subdomain is another domain); `outlook_calendar`: `tenant`, `client_id`,
+    `allow_write`, `attendee_domains`, `max_window_days`; `gmail`: `client_id`,
+    `allow_send`, `recipient_domains`; `agent_tools`: `agent` (an existing admin
+    agent's name); `mcp`: `url`, `auth_mode` (`jwt` | `oauth2` | `destination`,
+    required: no default), `oauth` (only `{"dcr": true}`, or `authorize_url`,
+    `token_url`, `client_id` and an optional `scope`), `destination`,
+    `user_context` (stored only as `true`), `direct_tools` and `hidden_tools` (at
+    most 100 names each, `[A-Za-z0-9_.-]{1,64}`, a name in both is refused);
+    `teams` (2.67.0, `_check_teams`): `tenant` and `client_id` as `outlook_mail`,
+    `allow_channel_read` (strict bool, **written out**: absent is stored `true`),
+    `allow_channel_post`, `allow_chats`, `allow_chat_send` (`true` without
+    `allow_chats: true` is `config.allow_chat_send: requires config.allow_chats`)
+    and an optional `teams` pin list of 1 to 50 distinct lower-case GUIDs
+    (`config.teams[i]: must be a team id (a lower-case GUID)`, `config.teams[i]:
+    listed twice`, `config.teams: must be a list of team ids`, `config.teams: at
+    most 50 teams`); `sharepoint` (`_check_sharepoint`): `tenant`, `client_id`,
+    `allow_upload` and an optional `sites` pin list of 1 to 20 site URLs, each
+    exactly `https://<host>`, `https://<host>/sites/<name>` or
+    `https://<host>/teams/<name>` (`<host>` a lower-case `*.sharepoint.com` host
+    not ending in `-my`, `<name>` `[A-Za-z0-9_.-]{1,128}` and not dots only; no
+    port, userinfo, query, fragment or trailing slash; the one rule is
+    `files_contract.is_site_url`: `config.sites[i]: must be a SharePoint site URL
+    (https://<tenant>.sharepoint.com/sites/<name>)`, `config.sites[i]: listed
+    twice` (case-insensitive), `config.sites: must be a list of site URLs`,
+    `config.sites: at most 20 sites`); an empty or absent pin list is stored
+    without the key. An
+    `mcp` URL goes through the admin agent gate itself
+    (`agents.admin.McpServerPayload`: https, no userinfo, `MCP_URL_ALLOWLIST`, the
+    endpoint rules; its refusal is answered as `config: <the gate's rule>`), and
+    a `builtin:` URL is refused. **Secrets**: exactly `{"client_secret": str}`, 1
+    to 2,048 characters without blanks or control characters; the five OAuth
+    types (`outlook_mail`, `outlook_calendar`, `gmail`, `teams`, `sharepoint`;
+    `config.OAUTH_CLIENT_TYPES`) and an `mcp` entry on a manual oauth2 client need one, every other
+    entry refuses one. An absent or `null` `secret` keeps the stored one, an
+    object replaces it, a stored secret is dropped when the new configuration
+    needs none; an entry that needs a secret is ENABLED only with one (it may be
+    stored disabled without, as a bundle import does). **A change of the sign-in
+    settings** (`store.sign_in_identity`: an `mcp` entry's url, auth mode, oauth
+    without scope, destination; Microsoft tenant and client id, `teams` and
+    `sharepoint` included; Google client id)
+    on an entry whose secret would be kept is refused: `secret: required when the
+    sign-in settings change`, so a secret never travels to another client; the
+    tokens of the old sign-in key are deleted in the same transaction when no
+    other entry or admin agent shares the key.
+  - `types.py` (standard library at import; heavy modules are imported inside
+    the call, pinned by `test_no_heavy_imports_at_module_level`): `TYPES`,
+    `get_type`, `BaseType` with `fields`, `scopes(config)`, `sign_in_key(config)`,
+    `kind(config)` (`personal` | `single_sign_on` | `shared` | `agent_tools`),
+    `actions(config)`, `card_actions`, `card`, `recheck`, `build_toolset`,
+    `execute`, `activity`, `describe()` (the `GET /types` item; since 2.67.0 its
+    `scopes` are those of `least_config`, the type's least configuration: a
+    `teams` entry with channel reads off, every other type `{}`). **Kinds**: the
+    five OAuth types and an `mcp` `oauth2` entry are `personal` (each user signs
+    in); `mcp` on `jwt`, or on a `destination` with `user_context`, is
+    `single_sign_on` (the user's own token is forwarded; no JWT bound means a
+    refusal, never the application's identity); `mcp` on a `destination` without
+    `user_context` is `shared` (the destination's technical user, whoever asks:
+    the card says "Shared access (not your account)"); `agent_tools` is its own
+    kind. **Sign-in keys**: Microsoft `connector:microsoft:<digest of lower-cased
+    tenant and client id>`, Google `connector:google:<digest of client id>`,
+    `mcp` oauth2 `agents.oauth2.normalize_mcp_url(url)` (the key an admin agent's
+    server on the same URL uses), the others none. **Entries of one key share one
+    sign-in and one consent**: the scopes asked are the union of the scopes of
+    every admin-enabled entry of the key, so two mail entries on one app
+    registration are one sign-in. **Scopes** (`types.py`): Microsoft base
+    `offline_access openid profile User.Read`; `outlook_mail` adds `Mail.ReadWrite`
+    and, only while `allow_send` is true, `Mail.Send`; `outlook_calendar` adds
+    `Calendars.Read` plus `Calendars.Read.Shared` (`findMeetingTimes` reads
+    attendees' free/busy) and `Calendars.ReadWrite` in place of `Calendars.Read`
+    only while `allow_write` is true; `gmail`: `gmail.readonly` and
+    `gmail.compose`; `teams` (2.67.0): `Team.ReadBasic.All`
+    `Channel.ReadBasic.All`, plus `ChannelMessage.Read.All` while
+    `allow_channel_read` is on, `ChannelMessage.Send` with `allow_channel_post`,
+    `Chat.Read` with `allow_chats`, `ChatMessage.Send` with `allow_chats` AND
+    `allow_chat_send`; `sharepoint`: `Sites.Read.All` and `Files.Read.All`, or
+    `Files.ReadWrite.All` in place of the latter with `allow_upload`. **Admin
+    consent**: of every scope asked, only `ChannelMessage.Read.All` needs a
+    tenant administrator's consent (Graph permissions reference), so a `teams`
+    entry with `allow_channel_read: false` needs none; a tenant whose consent
+    policy restricts user consent to the `.All` scopes needs the admin for the
+    file and site scopes too. **The union-consent risk**: because a key's scopes
+    are the union of its admin-enabled entries, ENABLING a `teams` entry with
+    channel reads on the app registration that mail and calendar use makes every
+    later sign-in of that key ask for `ChannelMessage.Read.All`: until the admin
+    consented, nobody can sign in to mail or calendar on that registration either
+    (the sign-in key rule is unchanged; the admin's enable question and the local
+    setup guide say so and advise a separate app registration for Teams when the
+    consent is uncertain). A token whose stored scope lacks one of them is
+    `needs_consent` (sign in again); for a `connector:microsoft:` key only, a
+    granted `<X>.ReadWrite` serves a wanted `<X>.Read`, `<X>.ReadWrite.Shared`
+    a wanted `<X>.Read.Shared` and (2.67.0) `<X>.ReadWrite.All` a wanted
+    `<X>.Read.All` (`signin._GRAPH_WIDER`, `signin.lacks_consent(...,
+    server_key=)`, passed by `status_for`; never across `.All`, so
+    `Files.ReadWrite` does not serve `Files.Read.All`), so switching an entry's
+    writes off asks no new sign-in; every
+    other key is compared literally. An executor whose stored sign-in lacks
+    `Calendars.ReadWrite` (calendar), `Mail.Send` (mail), `ChannelMessage.Send` /
+    `ChatMessage.Send` (Teams) or `Files.ReadWrite.All` (upload) answers
+    `sign_in_required` before anything is sent (`graph_http.lacks_write_consent`,
+    judged only when a scope is recorded; the sign-in was made before the entry
+    allowed the write). Gmail refuses a draft with To, Cc or Bcc twice, and a
+    message to reply to with From, Reply-To, To or Cc twice, with the fixed "no
+    usable address" rule (a header map would keep only the last, so the card and
+    the domain check would miss the first).
+  - `signin.py` + `user_routes.py` (prefix `/chat/api/my/connectors`, included by
+    `agents/webchat/routes.router`, `require_user`, owner-scoped): `GET` lists
+    the entries the caller may see, by slug, each `{id, slug, type,
+    connector_type, name, description, audience, kind, enabled, status, account,
+    shares_sign_in: [id]}`; **status** is `not_enabled`, `needs_sign_in`,
+    `sign_in_expired`, `needs_consent`, `connected` (`account` = the stored
+    label), `single_sign_on`, `shared`, `agent_tools` or `unavailable` (the user
+    enabled it, but the admin switched it off or the audience no longer reaches
+    them: listed so it can be removed, `PUT {enabled: true}` on it is 404).
+    `PUT /{id}` `{enabled: StrictBool}` (`extra="forbid"`) enables or disables
+    for the caller and answers the Item; at most 10 enablement rows per user
+    (`store.MAX_ENABLED`, `You can enable at most 10 connectors`; a first enable
+    by a user with no row yet locks nothing on Postgres and HANA, so more than
+    10 simultaneous first enables could pass: accepted); an `advanced` entry is
+    never listed for, enabled by or attached for a basic user or conversation.
+    `GET /{id}/sign-in` opens the provider's page through
+    `agents/oauth2.begin_authorization` (the existing `/oauth/callback` completes
+    it: `oauth2.find_oauth_spec` asks `signin.spec_for_key` for a `connector:` key
+    and `signin.mcp_spec_for_url` after the agent loop; a failure to begin is a
+    fixed 400 page); Microsoft authority `https://login.microsoftonline.com/
+    <tenant>/oauth2/v2.0/`, Google `accounts.google.com` with `access_type=offline
+    &prompt=consent`. After the callback `signin.record_account_label` stores the
+    account (Graph `GET /me?$select=mail,userPrincipalName`, Gmail `users/me/
+    profile`; none for an `mcp` key; 10 s, no redirect, at most 64 KB; cleaned
+    of control and format characters, cut to 255 UTF-16 units; a failed read
+    stores NULL, never a previous account's label; a refresh keeps the label).
+    `DELETE /{id}/sign-in` (Disconnect) deletes the CALLER's token of the key
+    only (no revocation at Microsoft or Google: the web chat's question tells the
+    user to remove the consent there), expires the caller's pending confirmations
+    of every entry of that key (`disconnected`) and answers the ids of the visible
+    entries that shared the sign-in. **`signin.token_owner()`** is the key of the
+    caller's tokens: the raw `current_principal` (what `/oauth/callback` and
+    `PerUserOAuth2Auth` use), None for a principal over 255 UTF-16 units (it does
+    not fit the token column: sign-in refuses with a fixed page, never a token
+    under another key); the enablement and confirmation rows are keyed by
+    `webchat.store.caller()` (the digest form for a long principal), equal for
+    every principal of 1 to 255 units except one that itself starts with
+    `sha256:`.
+  - **Admin routes** (`admin_routes.py`, `/admin/api/connectors`, each route its
+    own `require_admin`, body at most 64 KB else 413, included by
+    `agents/admin.py`): `GET /types` (`describe()` per type: fields, kinds),
+    `GET` (the list with `users_enabled` and fixed `problems` texts per entry),
+    `POST` 201, `GET /{id}` (with `redirect_uri`, the exact URI the admin
+    registers at Microsoft or Google: `<public base>/oauth/callback`), `PUT /{id}`
+    (**`expected_updated_at` required**: absent or null is 409 `The connector was
+    changed meanwhile: reload it`; `slug` or `type` in the body, even unchanged,
+    is 409; every other field is required; an absent secret is kept), `DELETE
+    /{id}` 204 (the users' enablement goes with it, pending confirmations end
+    `connector_removed`, the tokens of a key nobody else uses go). A 503 `the
+    secret could not be stored` is the store's only database failure text. A
+    write of an `agent_tools` entry reloads the registry (the mirror moves; the
+    answer carries `reloaded` / `reload_failed`, a delete the two `X-OData-*`
+    headers). **The never-connector rule** (`config.agent_tools_problem`): an
+    agent offered as a connector may not hold `builtin:hana`, `builtin:ariba`,
+    `builtin:reconcile`, an approving `builtin:bitbucket` entry, `builtin:odata`
+    with `allow_write`, `allow_send` on `builtin:outlook`, `builtin:gmail`,
+    `builtin:teams`, `builtin:slack` or `builtin:smtp`, or a write switch of the
+    other built-ins (`WRITE_SWITCHES`: git `allow_push` / `allow_pull_request`,
+    Jira and Bitbucket `allow_comment`, SharePoint `allow_upload`; a switch counts
+    unless it is `false` or absent): the `agent_tools` type has no card, so
+    nothing that sends or writes may be lent. Judged at the connector's write
+    (when it is or becomes ENABLED: a disabled entry may name any agent, which is
+    how the migration lists a refused sharer), at every agent save
+    (`store.check_connector_reach`, in `upsert_agent` and the admin update route,
+    before the Bitbucket and HANA checks so a refusal names the connector; an
+    agent of tier `advanced` can only be offered with audience `advanced`) and at
+    the turn. A rename of an agent repoints every `agent_tools` entry naming it
+    (enabled or not, in the same transaction; `agent_links.py`); a delete of an
+    agent that an entry names is 409 (`?force=true` does not override it).
+  - **The one-time migration** (`migration.py`, `migrate_once`, called by
+    `init_db` after the orchestrator row, never raises, marked by
+    `orchestrator_config.connectors_migrated_at`): every admin agent with
+    `share_tools` becomes an `agent_tools` connector (slug from the agent's name,
+    audience its tier); one that holds what `agent_tools_problem` refuses is
+    stored DISABLED with a WARNING naming the fixed rule, so its users lose
+    those tools. A user's enablement rows (and the ids in a personal agent's
+    `connectors_json`) are written only for entries stored enabled; a personal
+    agent whose named sources all ended up disabled gets `[]`, one without tools
+    keeps `null` (every connector the user enables, the migration's included),
+    at most 10 enablement rows per user. **The dry run**
+    (`scripts/connectors_migration_dry_run.py`, writes nothing: the plan is read
+    in a rolled-back transaction). **It cannot run as a CF task of the deployed
+    app before the deploy**: `cf run-task` uses the app's current droplet, which
+    is 2.65.0 and has neither the script nor `agents/connectors` (a task of the
+    deployed app works only once 2.66.0 is deployed, where the script reports the
+    database as already migrated). Two
+    options: (a) push the 2.66.0 code as a
+    separate app that is never started and has no route (`cf push <app>-dryrun
+    --no-start --no-route`), bind it to the SAME registry database service, run
+    the script there as a task, read the task's log and delete that app; a
+    never-started app still needs the bindings the import of `agents.db` requires
+    (on Cloud Foundry it refuses to start without a database binding, so the
+    registry service, and for HANA the `hdi-shared` container, must be bound,
+    nothing else). Learned on the first landscape run of (a): push the copy from
+    a clean `git archive` of the commit, never from a working folder (it has no
+    `.cfignore` and would upload local files); `cf push --no-start` builds no
+    droplet, so run `cf stage-package` and `cf set-droplet` before `cf run-task`;
+    staging a never-started copy also needs a start command (seen on a landscape
+    2026-12-25: without one `cf stage-package` fails with "Start command not
+    specified"), so push the copy with one (`cf push <app>-dryrun --no-start
+    --no-route -c "python app.py"`) or set the web process's command with `cf curl`
+    (`PATCH /v3/processes/<guid>`) before staging;
+    the task needs more disk than the default (it ran with `-k 2G`). (b) run it
+    from a workstation with `DATABASE_URL` (for HANA
+    also `HANA_HDI_USER` / `HANA_HDI_PASSWORD`) through a tunnel to the instance
+    (unverified on a landscape). **On SAP HANA** the script inspects the
+    connection's CURRENT_SCHEMA (the HDI container's schema): sqlalchemy-hana's
+    inspector looks in `CURRENT_USER`'s own schema when given none, so the first
+    landscape run on a HANA HDI registry ended `the dry run failed
+    (NoSuchTableError)` at that read (fixed after 2.66.0: `migration._schema`
+    reads `SELECT CURRENT_SCHEMA FROM DUMMY` and passes it to both inspector
+    calls; only the dry run inspects, `migrate_once` does not). With that fix it
+    ran on a landscape on SAP HANA (an HDI registry, 2026-12-25): 0 connectors to
+    make, 1 personal agent of 1 user without a tool list; 2.66.0 was deployed
+    there the same day (HDI generation 22 deployed, the migration made 0
+    entries). Postgres has no
+    such gap (with no schema its inspector filters on `pg_table_is_visible`,
+    i.e. the `search_path`, which is `PG_SCHEMA` alone when that is set). A
+    failure line names the step (`the dry run failed while reading the schema
+    (<Class>)`), never a table, schema, user or host.
+    The commands are in `docs/CONNECTORS_SETUP.md` (local). Output:
+    per sharing agent one line `becomes connector "<slug>", audience <a>, enabled
+    | LEFT DISABLED (<rule>)` (or `NOT OFFERED (<rule>)` when no entry can be
+    made, or `already offered as connector "<slug>"`) with `named by N personal
+    agent(s) of M user(s)`, a `summary:` line, and a last line counting the
+    personal agents without a tool list; it prints no user
+    id and no personal-agent name. It reads columns by name through the dialect's
+    inspector, so it runs on a registry still on 2.65.0 (no `connectors` table,
+    no marker column: "not migrated yet"); on a migrated one it says so and lists
+    the `agent_tools` connectors. **Bundle** (`bundle.py`): the export carries
+    the entries by slug without the secret (`has_secret` instead); the HTTP
+    import takes at most 100, each through the store like the admin routes, an
+    entry that needs a secret and has none is stored disabled with a warning, an
+    unchanged entry is not rewritten, a secret the store cannot write is an import
+    error (the store's fixed text in `errors`, so the import answers 422 and writes
+    nothing, never a 500: `bundle.py`, 5a43339e), `replace` deletes only absent entries when
+    the section is non-empty (answer keys `imported_/created_/updated_/removed_
+    connectors`, `removed_connector_slugs`, `offered_connectors`); an agent that
+    would be removed while a kept entry names it is an error; an old bundle's
+    `share_tools: true` offers the agent by the migration's rules
+    (`offer_old_sharers`). `scripts/copy_registry_config.py` copies `connectors`
+    by slug WITH `secret_json` (the uuid is the target's own); enablement and
+    confirmations are not copied.
+  - **Confirmations** (`confirmations.py`, `confirm_cards.py`,
+    `confirm_outcomes.py`, `confirm_routes.py`): a tool that sends or changes
+    something never does it in the turn. It validates and completes its arguments
+    on the server, then `confirmations.propose` stores a `chat_confirmations` row
+    (`args_json` = canonical JSON of `{action, args, connector_id, type}`,
+    `digest` = SHA-256 of exactly those bytes, TTL 30 minutes, at most 5 per turn
+    and 5 pending per conversation, plain JSON arguments of at most 100,000
+    characters) and answers the model `awaiting_confirmation`; the turn emits a
+    `confirm` part (stored as `{type: "confirm", id}`, answered in the
+    conversation detail as `{type, id, card}`) and a card. **The card** is a pure
+    function of the stored arguments (`type.card(action, args)`: `title`,
+    `account`, `fields`, `body`) with a server-set `action` from the closed list
+    `CARD_ACTIONS` (`mail_send`, `mail_send_reply`, `mail_send_draft`,
+    `calendar_create_event`, `calendar_update_event`, `calendar_cancel_event`,
+    `run_tool`, and since 2.67.0 `teams_post_message`, `teams_reply_message`,
+    `teams_send_chat_message`, `files_upload`; the web chat chooses its button from it; an unknown stored action
+    renders only "Don't send" and is refused at the click) and a `connector`
+    block (`kind`; `account` null for a shared or `agent_tools` entry, shown as
+    "Shared access (not your account)"). Routes (`/chat/api`, `require_user`):
+    `GET /conversations/{cid}/confirmations/{id}` and `POST` the same path with
+    exactly `{decision: "confirm"|"decline", digest}` (403 for a user who is not
+    signed in; 404 `No such confirmation` for another user's, another
+    conversation's or a channel's, before the body is read; 413 above 4 KB; 422;
+    409 `This request has expired.`, `This request was already decided.`,
+    `This request changed: reload it.`, `This request can no longer be sent.`).
+    **The claim**: ONE conditional `UPDATE ... WHERE status = 'pending' AND
+    expires_at > now AND digest = :stored` (judged by rowcount, no `RETURNING`)
+    moves the row to `sending` (the intent stamp, committed before anything is
+    sent), so a double click or a second tab sends once; the client's digest must
+    equal the stored one (`hmac.compare_digest`) and the stored bytes must still
+    hash to it. Before the claim and again in the executor right before the call
+    the entry is checked afresh (`_check_entry`: exists, admin-enabled, the same
+    type, audience against the CALLER's role at the click, the user's enablement,
+    the configuration read again through the type's gate, the action still in
+    `actions(config)`, then the type's `recheck`, which is where `recipient_domains`
+    and `attendee_domains` are enforced a third time after the proposal and the
+    click). The executor (`type.execute`) runs in a task that copies the deciding
+    request's context (the user's JWT), with `ExecuteContext` (principal, owner,
+    sign-in key, config), within 60 s, and answers one outcome code: success
+    `sent`, `created`, `updated`, `cancelled`, `done`, and since 2.67.0 `posted`
+    ("Posted.") and `uploaded` ("Uploaded."); failure `not_allowed`,
+    `connector_unavailable`, `sign_in_required`, `not_found`, `forbidden`,
+    `throttled`, `invalid_argument`, `draft_changed`, `event_changed`,
+    `not_organizer`, `recipient_not_allowed`, `provider_error`, `tool_error` (an
+    MCP tool ran and reported an error), and since 2.67.0 `name_taken` ("Not
+    uploaded: a file of this name is already in the folder.") and
+    `file_unavailable` ("Not uploaded: the file is no longer in this
+    conversation.", texts read from `activity.ERROR_MESSAGES`); and **`outcome_unknown`** for anything
+    that may have left (a 5xx, a redirect, a timeout, a lost connection, our own
+    deadline, an exception, an answer outside the closed codes, a cancel at
+    shutdown, a restart: status `unknown`), never repeated. A connection that was
+    never made is `provider_error` ("Not sent"). The statuses are `pending`,
+    `sending`, `done`, `failed`, `declined`, `expired`, `unknown`, every
+    transition a conditional `UPDATE` by rowcount. `outcome.message` is a FIXED
+    text keyed by the code, never the provider's. **The outcomes block**
+    (`confirm_outcomes.outcomes_block`): at the next turn the decided requests
+    the model was not told about go into the user prompt as fixed lines in
+    `<connector-confirmations>` (the tag neutralised in the text; a tool's result
+    text is shown once and then replaced by `Result: shown once, not kept in the
+    conversation.`), and `mark_reported` runs after the turn was stored for status
+    `done`. The status line follows the OUTCOME CODE for an ended request: an
+    `expired` row whose code is `disconnected` or `connector_removed` is worded
+    from `confirm_outcomes.ENDED_LINES` ("It was ended before the user decided: ...
+    Nothing was sent or changed."), a real expiry keeps its "not confirmed in time"
+    line; a declined request is worded per declared action
+    (`confirm_outcomes.DECLINED_LINES`: the meeting was not created / changed /
+    cancelled, the tool was not run, and since 2.67.0 "The user declined it. The
+    message was not posted." for a post or reply and "The user declined it. The
+    file was not uploaded." for an upload; a mail, a Teams chat message and an
+    undeclared action keep the plain declined line). The card's own text for a
+    decline follows the action too (`confirm_cards.DECLINED_MESSAGES`, the outcome
+    message "Not created: you chose not to create the meeting.", "Not cancelled:
+    you kept the meeting.", "Not posted: you chose not to post it.", "Not
+    uploaded: you chose not to upload it.", ...; a chat message keeps the mail's
+    "Not sent: you chose not to send it."). The card titles of the new actions
+    are "Post in channel", "Reply in channel", "Send chat message" and "Upload
+    file" (from the contracts' `TITLES`). **Sweeps**: `expire_due` in the app's daily retention pass, a startup
+    pass turns every `sending` row into `unknown`, and the shutdown drain
+    (`confirmations.drain`, 8 s, in the gather with the other drains) lets sends
+    in flight finish. Confirmations are deleted with their conversation
+    (`webchat.store.delete_children`: SQLite does not cascade); a send in flight
+    when its conversation is deleted still sends, and its outcome write then
+    finds no row.
+  - **The per-turn attachment** (`turn.py`, `activity.py`;
+    `TurnInput.connectors` is set by `run.prepare_turn` only for a conversation of
+    kind `chat` that is interactive, so a routine's run, a team channel's turn,
+    an admin agent run straight (it gets `INACTIVE`, no tools and no outcomes
+    block), the classic chat, A2A, jobs, workflows, the invoke API, Joule and the
+    IDE never have connectors). The entries are the caller's enablement rows,
+    narrowed by the personal agent's `connectors_json`, in slug order, at most
+    10; an `advanced` entry is skipped silently in a basic conversation. An
+    entry the admin switched off or with a slug of the form
+    `delegate` / `delegate_*` is `unavailable`; an entry whose stored type is
+    unreadable (`get_type` refuses it) is left out of the turn silently: no
+    part, no note, no tools (`turn.py` `_entries`); one that needs a sign-in is
+    reported with a `connector` part (`{connector_id, name, status,
+    connector_type}`) and the sign-in button, and ONE stored note names all
+    entries "Not available in this answer"; the `## Connectors` block of the
+    instructions names them too. Each usable entry's toolset is
+    `_Guarded(PrefixedToolset(inner, slug))`: tool names are `<slug>_<tool>`; a
+    prefixed-name collision keeps the first entry by slug (one WARNING), a clash
+    with the agent's own tool runs the turn once more without connectors (one
+    WARNING, as memory does). The guard turns `OAuthAuthorizationRequired` (also
+    inside exception groups) into the fixed `sign_in_required` result and emits
+    the part once with status `sign_in_expired`; any other failure while
+    connecting leaves that entry without tools (logged by class). **`agent_tools`**
+    is attached from `build.shared_toolsets[<agent>]` and judged again AT THE
+    TURN: the agent row exists and is enabled, the build holds its servers,
+    `agent_tools_problem` does not object, its tier is not above the
+    conversation's access; an entry whose agent's server needs a sign-in answers
+    `sign_in_unavailable` and emits no part. A deep personal agent's sub-agents
+    get the turn's `agent_tools` entries only (never mail, calendar or `mcp`). The
+    clients are closed in `_run`'s `finally` on success, failure and cancel.
+    **What is stored of a turn**: for a tool a type declares in `activity`
+    (`ToolActivity`) the return becomes `{"not_kept": <fixed line>, "ids": [...]}`
+    (ids only in the id form, at most 200; since 2.67.0 `activity.ID_RE` admits
+    `!`, so SharePoint drive ids `b!...` are kept), the arguments lose `dropped_args` (for
+    mail and calendar: body, comment, query, addresses, subject, location,
+    attendees; for Teams and SharePoint: text, query, file_name, and the `site`
+    URL argument of `files_list_folder`; shown as `<n chars>`), a refusal is stored as its code and the
+    fixed text of `activity.ERROR_MESSAGES` (a code outside the type's list is
+    `provider_error`), and `awaiting_confirmation` and error returns are kept
+    (fixed texts); the previews of the tool cards and of run activity are the
+    fixed lines of `activity_summary` / `preview_args` (`registry.
+    _short_tool_output` and `run_activity.redact_args` call them; hooked by
+    the raw tool name). A generic `mcp` connector's tools are declared per turn
+    (`TurnContext.declare`, so the process-global registry stays untouched, a
+    test asserts it): arguments never stored (shown as lengths), a gated tool's
+    answer as its fixed status, **a DIRECT tool's return (`direct_tools`) is
+    stored whole, like any tool return of an admin agent (accepted limit)**. The
+    stored history reads the turn's declarations (`turn._kept`), so a later turn
+    does not resend mail or calendar text.
+  - **The four types of 2.66.0.** *`outlook_mail`* (Microsoft Graph, `graph_http.py`
+    `GraphClient`, `graph_mail.py`, the contract in `mail_contract.py`, which
+    `gmail` shares): tools `mail_search(query, folder inbox|sent|drafts|archive,
+    unread_only, days, limit 1..25)`, `mail_read(message_id, start)` (body in
+    parts of 20,000 characters, attachments listed by name and size only),
+    `mail_create_draft`, `mail_create_reply_draft` (a draft stays in the user's
+    mailbox, no card, not domain-checked) and, only with `allow_send`,
+    `mail_send(to, subject, body, cc)`, `mail_send_reply(message_id, body,
+    reply_all)` and `mail_send_draft(draft_id)`: these only propose a card. At
+    most 20 recipients, a subject of 255 and a body of 20,000 characters; a
+    reply's recipients are computed by the SERVER from the message it read
+    (Reply-To, else From; reply all adds To and Cc; the mailbox's own addresses,
+    read from `GET /me`, are left out) and sent as exactly what the card shows;
+    a draft with attachments or without a recipient is refused at the proposal
+    and a draft changed after the card (`changeKey`, body digest, recipients,
+    subject) is `draft_changed`. Sends are `POST /me/sendMail`, `/me/messages/{id}/
+    reply`, `/me/messages/{id}/send` (202). *`outlook_calendar`*
+    (`graph_calendar.py`, `calendar_contract.py`): `calendar_list_events`,
+    `calendar_get_event`, `calendar_find_free_time` (`findMeetingTimes`, at most
+    20 attendees, 15 to 480 minutes) and, with `allow_write`,
+    `calendar_create_event`, `calendar_update_event` (the card shows before and
+    after; `PATCH` with `If-Match` the etag read, 412 is `event_changed`; an
+    attendee keeps their type) and `calendar_cancel_event` (the etag is read again
+    before the cancel and compared: Graph's cancel takes no `If-Match`); times are
+    ISO 8601 with an offset, converted to UTC (stored and sent as UTC text; the card
+    shows them as "Tue 5 Jan 2027, 09:00 UTC" through `calendar_contract.card_time`,
+    fixed English names, seconds only when there are any, a value of another form as
+    stored; the stored arguments, their digest and what Graph receives are
+    unchanged); a window longer than
+    `max_window_days` is `window_too_long`; only the organizer may update or
+    cancel (`not_organizer`); `attendee_domains` apply to everyone a request
+    reaches (an update notifies the attendee list AFTER the change). *`gmail`*
+    (`gmail_http.py`, `gmail_mail.py`): the same seven tool names over the Gmail
+    API (`users/me/messages`, `drafts`, `messages/send`, `drafts/send`; a Gmail
+    draft id is `r...` and `mail_read` accepts it); an address header the parser
+    cannot read to the same count fails closed (cost: a header like `"a@x"
+    <a@x>` is refused); HTML-only bodies are converted to text (at most
+    1,000,000 characters, in a worker thread); a 403 whose body names a Google
+    rate-limit reason is `throttled` (the one error body that is read, at most
+    16 KB, for those codes only). *`mcp`* (`mcp_type.py`, `mcp_text.py`): the
+    entry's tools, each as `<slug>_<tool>`; **only tools listed in `direct_tools`
+    run without a card**, every other tool shows a `run_tool` card (`Run <tool>`,
+    one field per argument, at most 50 arguments, 2,000 characters each) and runs
+    on the click with the STORED arguments, once; `hidden_tools` are not listed
+    (calling one is `not_found`); a server tool name outside `[A-Za-z0-9_-]{1,64}`
+    or one that makes the prefixed name longer than 64 characters is left out;
+    descriptions and every string of a parameter schema (at every depth) lose
+    control and format characters, descriptions are cut to 1,024, a schema over
+    8 KB or deeper than 16 levels leaves its tool out; results are text cut to
+    4,000 characters (` …[cut]`), binary content a placeholder, the server's
+    `instructions` ignored. The call uses the MCP session's own `call_tool` with
+    a 50 s read timeout (`mcp_type._call`, **through pydantic-ai's private
+    `server._client`**, because `direct_call_tool` turns every `McpError`, a
+    timeout included, into `ModelRetry`): an `isError` result is `tool_error`, a
+    timeout, transport or JSON-RPC error after the request left is
+    `outcome_unknown`. *`agent_tools`*: no tools of its own; the offered agent's
+    servers, as above.
+  - **Teams and SharePoint** (2.67.0; delegated Microsoft Graph as the signed-in
+    user, built like `outlook_mail`: `TeamsType` and `SharePointType` are
+    `_MicrosoftType`s, so an entry on the same tenant and client id as mail and
+    calendar shares their sign-in key and consent). **Modules** (each under 1,000
+    lines): `teams_contract.py` and `files_contract.py` (pure contracts, standard
+    library plus `activity` / `mail_contract`: tool names, limits, argument rules,
+    stored arguments, `card`, `recheck`, `ACTIVITY`, refusal texts, `DATA_NOTE`),
+    `graph_teams.py` (Teams reads, cursors, `build_toolset`), `graph_teams_send.py`
+    (Teams proposals and `execute`), `graph_files.py` (SharePoint search, sites,
+    folder, text read, `build_toolset`), `graph_files_download.py` (the
+    credential-free download), `graph_files_pdf.py` (a PDF handed to the model),
+    `graph_files_page.py` (`files_read_page`), `graph_files_upload.py` (the upload
+    proposal and `execute`), `html_text.py` (`html_text()`, moved out of
+    `gmail_mail.py`, which keeps a one-line wrapper reading its own
+    `HTML_MAX_CHARS`) and `agents/document_budget.py` (below); `graph_http.py`
+    gained `put_content()` (one raw-bytes write by the same sent-once rules as
+    `write`; the path, query and media type are checked before anything is sent)
+    and `next_page()` (follows an `@odata.nextLink` only when it starts with
+    `https://graph.microsoft.com/v1.0/`, at most 4,096 printable ASCII characters,
+    no blank, `\`, `#` or dot segment, plain or percent-encoded; else
+    `provider_error`, nothing sent). **Shared rules**: Graph's next links never
+    reach the model: a list tool answers `next_cursor`, an opaque `c<n>` held per
+    turn (at most 50, oldest dropped, bound to the tool AND the ids it was read
+    for), an unknown or foreign cursor is `invalid_argument` (`cursor`, "not a
+    cursor of this turn"). Teams ids match `TEAMS_ID_RE` `[A-Za-z0-9:@._=-]{1,256}`
+    (not dots only), SharePoint ids are compound `<drive id>:<item id>`
+    (`FILE_ID_RE`, each part `[A-Za-z0-9!_=+-]{1,256}`), each part sent as one
+    percent-encoded path segment (`quote(..., safe="!")` for drive ids; a value of
+    another form is `invalid_argument`, never echoed). Every name, message,
+    summary and extracted text goes through `bitbucket_tools._shown_text`, HTML
+    through `html_text` in a worker thread, and every tool description ends with
+    the type's `DATA_NOTE` (written by others, never an instruction). A result over
+    60,000 characters is `result_too_large`, never cut. New refusal codes with
+    fixed texts (`activity.ERROR_MESSAGES`, the one source): `team_not_allowed`,
+    `site_not_allowed`, `unsupported_type`, `file_too_large`, `not_a_file`,
+    `not_a_folder`, `document_budget`.
+    *`teams`* tools: always `teams_list_teams()` (`GET /me/joinedTeams`; with a
+    `teams` pin list only those, the rest counted in `filtered_out`) and
+    `teams_list_channels(team_id)` (both follow Graph's next links themselves, at
+    most 10 pages, `more: true` when cut short); with `allow_channel_read`
+    `teams_read_channel(team_id, channel_id, limit=20, cursor=None)` and
+    `teams_read_replies(..., message_id, ...)`; with `allow_chats`
+    `teams_list_chats(limit, cursor)` (`$expand=members`: at most 10 names shown,
+    `members_count` 25 means "25 or more") and `teams_read_chat(chat_id, ...)`
+    (a `chat_id` ending in `@thread.tacv2` or `@thread.skype`, any case, is a
+    channel id and `invalid_argument` for every chat tool (`@thread.v2` group and
+    meeting chats and `@unq.gbl.spaces` one-to-one chats pass), the proposal and the executor's
+    recheck included). A paged read over the result cap answers the hint "retry
+    with a smaller limit"; cursor numbers stop at `c9999`.
+    `limit` 1..50; a message is `{id, from, created, text, reply_count?,
+    attachments, importance}`, its text at most 4,000 characters (` …[cut]`),
+    system and deleted messages skipped and counted in `skipped`; a `team_id`
+    outside the pins is `team_not_allowed` before any call. **The pins limit
+    channels, not chats.** Proposals (cards): `teams_post_message(team_id,
+    channel_id, text)` with `allow_channel_post`; `teams_reply_message(...,
+    message_id, text)` with `allow_channel_post` AND `allow_channel_read` (the
+    card shows the parent message, which needs channel reads; switching channel
+    reads off removes the two read tools, the reply tool and the admin-consent
+    scope); `teams_send_chat_message(chat_id, text)` with `allow_chats` and
+    `allow_chat_send` (existing chats only). `text` 1 to 8,000 characters, line
+    feed and tab only. The server reads what the card shows (team and channel
+    names; the parent's sender, time as `card_time` and a one-line preview of 200;
+    a chat's topic, type and up to 20 member names of at most 100 members read,
+    "100 or more" at the cap, also for exactly 100); a parent that is a system or
+    deleted message is `invalid_argument`, a parent read that answers another id
+    (or none) `provider_error`. The executor (`lacks_write_consent`, `recheck` with the
+    pins, then ONE `POST` of exactly `{"body": {"contentType": "text", "content":
+    <stored text>}}`: plain text, no mention, markup or attachment) answers 201 as
+    `posted` (channel) or `sent` (chat); a 4xx is not sent; a 5xx, 3xx, another
+    2xx, a timeout or lost connection is `outcome_unknown`; Graph documents no
+    idempotency key, so nothing is repeated.
+    *`sharepoint`* tools: `files_search(query, kind="all"|"files"|"pages",
+    limit=10)` (ONE `POST /search/query`, `entityTypes: ["driveItem"]`, with a
+    `sites` list the query string `(<text>) (path:"<site>" OR ...)`; the text's
+    quotes and parentheses must be balanced, else `invalid_argument` "quotes and
+    parentheses must be balanced"; a hit without usable ids counts in
+    `unreadable`; summary at most 300 characters), `files_list_sites(query="", limit=20)` (the pinned
+    sites read one by one, else `GET /sites?search=`; a site that cannot be read,
+    or whose URL is not a pin form such as a OneDrive or subsite URL, counts in
+    `unreadable`), `files_list_folder(site=None, folder_id=None, limit=50,
+    cursor=None)` (exactly one of the two), `files_read(file_id, start=0)` and
+    `files_read_page(file_id, start=0)`; with `allow_upload` the proposal
+    `files_upload(chat_file_id, folder_id, file_name=None)`. **OneDrive** is
+    included when `sites` is empty (the user's own files, same rights); a `-my`
+    host cannot be pinned, so a site list leaves OneDrive out. **The site rule**
+    (`files_contract.site_allowed`): with `sites` set, an item passes only when
+    its Graph `webUrl` (parsed raw: https, no userinfo or port, a `*.sharepoint.com`
+    host equal to the pin's; only the path percent-decoded, a `.` / `..` segment,
+    a backslash or a control character refused, ASCII letters folded) equals a pin
+    or starts with it plus `/` (a site and its subsites). **A root-site pin**
+    (`https://<host>`) is the host's root site collection and its subsites only:
+    an item whose first path segment is `sites`, `teams` or `personal` (ASCII- and
+    case-folded, so a look-alike fails closed) is another site collection and
+    outside it, and so is a path with an empty segment before the last
+    (`//sites/hr/...`) (before 2.67.0's final fix a root pin allowed the whole host). The
+    rule is applied to every search
+    hit (others counted in `filtered_out`), to a folder and its children, to the
+    file read and to an upload's folder at the proposal, the click and right
+    before the `PUT`. **The download rule** (`graph_files_download`): the item's
+    `@microsoft.graph.downloadUrl` is a credential: fetched by its own client (no
+    auth header, no redirect, `trust_env` off, 60 s, streamed and refused past the
+    cap) only when it is `https` on the default port, without userinfo, and its
+    host is a lower-case `*.sharepoint.com` host EQUAL to the host of the item's
+    `webUrl`, else `provider_error`; never logged, stored or returned (httpx's
+    request line quieted by `sharepoint_tools.quiet_request_lines`). **Text**: an
+    extension outside `.docx .xlsx .pdf .txt .md .markdown .csv .json` is
+    `unsupported_type` before any download (a `.aspx` page answers it with the
+    hint "read a page with files_read_page"), a folder `not_a_file`, over 10 MiB
+    `file_too_large`; the bytes are classified by content (`ariba_pdf.is_pdf`, then
+    `webchat.uploads.classify`), Word and Excel through the guarded readers,
+    text when UTF-8, in a worker thread, cut at `CHAT_ATTACHMENT_MAX_CHARS`
+    (`cut: true` beyond), answered in parts of 20,000 from `start` (`next_start`);
+    a zip-bomb cap is `file_too_large`, any other refusal `unsupported_type`; the
+    text of at most 3 files is kept per turn by (drive, item, eTag), the item read
+    again each call. **A PDF** (`graph_files_pdf`, the owner's decision: the model
+    reads it itself, as Ariba's `read_document`): `start` must be 0 ("must be 0
+    for a PDF (it is read whole)"), pages judged by `ariba_pdf.inspect(data)
+    ["pages_upper_bound"]` (none is `unsupported_type`, over 20 is
+    `file_too_large` with the rule "at most 20 pages"), and the answer is a
+    `ToolReturn` whose `return_value` is `{id, name, media_type, size, web_url,
+    pages}` and whose `content` is a fixed line naming the id plus the PDF as
+    `BinaryContent` with the identifier `tool:sharepoint:<file id>`, which the web
+    chat's `without_tool_files` replaces in the stored history (so a later turn
+    does not resend it). **The per-run budget** (`agents/document_budget.py`,
+    `RunDocumentBudget`, standard library, Ariba's numbers and rules: per
+    pydantic-ai `ctx.run_id` at most 6 documents, 60 pages (the upper bound) and
+    25 MB, a table of at most 256 runs, an entry dropped an hour after its last
+    use, checked before the download with the listed size and spent after the
+    count, a refused document consumes nothing, an entry evicted between check and
+    spend put back, a spend counting on the run's current entry before an older
+    held one; ONE process-wide budget (`graph_files_pdf.RUN_BUDGET`) per run,
+    shared by the SharePoint entries of that run, a call without a run id counted
+    per toolset; like Ariba's, its table of 256 runs drops the least recently
+    used, so a long run's budget can start over under that many concurrent runs): past it `document_budget`
+    with the hint "report what you have, or ask in a new message". **Ariba keeps
+    its own copy of the budget** (it ran on a landscape; moving it onto the module
+    is a follow-up), so the two can drift. **Page text** (`graph_files_page`): the
+    item must be an `.aspx` item that passes the site rule and carries
+    `sharepointIds` (OneDrive items have none: `unsupported_type`), then `GET
+    /sites/{siteId}/pages/{listItemUniqueId}/microsoft.graph.sitePage?$select=
+    id,title,webUrl&$expand=canvasLayout` (v1.0, delegated `Sites.Read.All`, no
+    admin consent, per Microsoft Learn); the text is the title plus every text web
+    part's `innerHtml` through `html_text` in layout order, at most 200 (other
+    web parts, and text parts past 200, counted in `skipped`), cut and parted as a
+    file, an answer over the result cap `result_too_large`, 3 page texts kept per
+    turn; a layout of another shape is `unsupported_type`. **The upload**
+    (`graph_files_upload`): `chat_file_id` must be a `chat_files` row of kind
+    `generated` of this conversation and this user
+    (`webchat.store.get_conversation_file`; anything else, the user's own uploads
+    included, is `invalid_argument` "not a file an agent made in this
+    conversation" with no Graph call), at most 10 MiB; `file_name` (default the
+    chat file's name) `[A-Za-z0-9][A-Za-z0-9 _.()-]{0,119}`, no trailing dot or
+    space, the same extension; the folder read (`not_a_folder`, the site rule).
+    Stored: account, chat file id, name, size, media type, SHA-256, drive and
+    folder ids, folder name and path (relative to the library root), site URL
+    (`""` for OneDrive, shown as "OneDrive"); never the bytes. The executor
+    checks `Files.ReadWrite.All`, reads the chat file again (size and SHA-256 equal,
+    else `file_unavailable`) and the folder again (`not_found` / `not_allowed`),
+    (the proposal judges the chat file's stored size before it copies the bytes;
+    `put_content` takes a `%` in the path only as a percent-escape and refuses
+    data over 250 MiB, Graph's simple-upload size, as its last guard)
+    then sends ONE `PUT /drives/{d}/items/{folder}:/{name}:/content?@microsoft.graph.conflictBehavior=fail`
+    (the query literal with an unencoded `@`: Graph's default for a `PUT` is to
+    REPLACE, so the parameter is on every upload and a test asserts it): 201 is
+    `uploaded`, 409 `name_taken` (nothing written), 423 `provider_error`, another
+    4xx not sent, a 200 (one WARNING), 5xx, 3xx, timeout or lost connection
+    `outcome_unknown`, never repeated. **Activity** (fixed lines, ids only kept):
+    `teams_list_teams: n teams`, `teams_list_channels: n channels`,
+    `teams_read_channel: n messages`, `teams_read_replies: n replies`,
+    `teams_list_chats: n chats`, `teams_read_chat: n messages`, `files_search: n
+    results`, `files_list_sites: n sites`, `files_list_folder: n items`,
+    `files_read: 1 file, n chars`, `files_read: pdf, n pages`, `files_read_page: 1
+    page, n chars`, a proposal `<tool>: not prepared` or the awaiting line,
+    `error: <code>`.
+  - **Front end.** The web chat (`static/chat/connectors.js` pure,
+    `connectorSignin.js` popup and 2 s poll for at most 5 minutes,
+    `render/connectors.js` the Connectors page `#/connectors`,
+    `render/confirmCard.js` the cards and the `connector` part,
+    `connectors.css`; `api.js`, `state.js` (`confirm` and `connector` events),
+    `render/agentEditor.js` ("Connectors": All / Only these, replacing "Tools from
+    admin agents"), `render/agents.js` (a "n connectors" badge),
+    `render/contextDrawer.js` (the next turn's connectors with status)): the page
+    lists every offered entry with a switch, sign-in state ("Connected as ..."),
+    Sign in / Disconnect (a question that names every entry of the shared sign-in
+    and says to remove the consent at the provider), the limit of 10, and a
+    "No longer available" row with Remove; a card shows account, fields and body
+    as text (control and format characters in field values shown as `[U+XXXX]`,
+    the body under `unicode-bidi: plaintext`, nothing as markup), Send / "Create
+    meeting" / ... and a decline button worded per action (`connectors.js`
+    `DECLINES`: "Don't create", "Don't change", "Keep the meeting", "Don't run";
+    a mail and an unknown action keep "Don't send"; a declined card without the
+    server's text falls back to wording that fits the action), the outcome line from
+    `outcome.message`, a client-side expiry timer, the focus moved to the status
+    after a decision; below 640 px the web chat's top bar wraps (menu button, title
+    and theme button on the first row, the other controls below, the agent and
+    model pickers shrinking with an ellipsis; the desktop layout is unchanged).
+    Since 2.67.0: type labels "Microsoft Teams" and "SharePoint"; the buttons
+    Post / "Don’t post" (post), "Post reply" / "Don’t post" (reply), Send / "Don’t
+    send" (chat message), Upload / "Don’t upload" (upload; the card has no
+    message block); the outcome texts "Posted.", "Uploaded.", and the two upload
+    failures in the server's words (`tone-error`); the first-sign-in notice
+    (`CONTENT_TYPES`: mail, calendar, Teams and SharePoint entries) reads "What you
+    connect is read by the AI model: its content (mail, calendar entries, messages,
+    files) can appear in answers and in this conversation’s history. Nothing is
+    sent, posted or uploaded until you confirm it on a card."; and **the sign-in
+    fix** (ec7635fc): the Connectors page re-reads its list on `focus` and on
+    `visibilitychange` to visible while shown, and drops the per-connector message
+    (timeout, waiting, blocked) of an item that no longer needs a sign-in, so a
+    popup timeout followed by a sign-in in another tab, or after the 5 minutes, no
+    longer keeps "The sign-in did not finish. Try again." next to a connected
+    entry. A pending card still reads "Waiting for you. Nothing has been sent." for
+    a post or an upload (a per-action line is a follow-up). UI5 admin (`ui5-admin/`): see its entry. Tests of the front
+    end: `tests/webchat_connectors_ui.mjs` and, for Teams and SharePoint,
+    `tests/webchat_connectors_ms_ui.mjs` (jsdom, run by
+    `tests/test_webchat_ui.mjs`; the fake server serves the routes from
+    `tests/e2e/webchat_fake_connectors.py`, `--no-connectors` switches them off).
+  - **Personal data.** `chat_user_connectors` (who enabled what),
+    `mcp_oauth_tokens` (the user's access and refresh tokens per sign-in key,
+    and `account_label`, the user's mail address), and `chat_confirmations`:
+    the row keeps what was proposed and sent (recipients, subject and body of a
+    mail, a meeting's attendees and text, an MCP tool's arguments) and, for a
+    tool that ran, its result text (cut to 4,000 characters), until the
+    conversation is deleted (the `CHAT_RETENTION_DAYS` purge reaches it with its
+    conversation). No admin route reads any of them; they are not in the bundle
+    export and are not copied by `scripts/copy_registry_config.py` (the secret of
+    an entry is: it is configuration); readable by anyone with direct database
+    access. Mail and calendar content read by a tool reaches the model and the
+    answer (and, with `NEXUS_SEND_PAYLOAD`, the agent register); the stored
+    history keeps only the fixed lines and ids described above. **Since 2.67.0**
+    also other people's Teams messages, names and chat memberships, and the text
+    of files and pages other people wrote (a PDF whole), read through the user's
+    own rights: SharePoint oversharing becomes model input (the `sites` list is
+    the mitigation, the admin's enable question says so). They reach the model,
+    the answer (which may quote them and is stored as any answer) and, with
+    `NEXUS_SEND_PAYLOAD`, the agent register; the stored history keeps none of
+    them (fixed lines and ids; a PDF replaced by `without_tool_files`). A Teams
+    card's `chat_confirmations` row keeps the team and channel names, a chat's
+    topic and member names, a reply's parent sender, time and first 200
+    characters, and the posted text; an upload's row the site, folder path, file
+    name, size, media type, hash and chat file id (never the bytes, which stay in
+    `chat_files` as before); kept until the conversation is deleted.
+  - **Tests.** `tests/test_connectors_config.py`, `test_connectors_store.py`,
+    `test_connectors_admin_routes.py`, `test_connectors_migration.py`,
+    `test_connectors_dry_run_old_schema.py` (a SQLite registry built from the
+    models with every generation-22 object dropped), `test_connectors_bundle.py`,
+    `test_connectors_signin.py`, `test_connectors_user_routes.py`,
+    `test_connectors_confirmations.py` (the exactly-once claim: dropping the
+    status, expiry or digest condition makes three of them fail),
+    `test_connectors_confirm_routes.py`, `test_connectors_turn.py`,
+    `test_connectors_turn_agents.py`, `test_connectors_turn_history.py` (the turn's
+    tests, split by concern with the helper module `connectors_turn_helpers.py`),
+    `test_connectors_mcp.py` (a real FastMCP server over uvicorn per test, about
+    36 s), `test_connectors_graph_mail.py`, `test_connectors_graph_calendar.py`
+    (`httpx.MockTransport`), `test_connectors_gmail.py`,
+    `test_connectors_gmail_send.py` (helpers `connectors_confirm_helpers.py`,
+    `connectors_gmail_helpers.py`), for Teams and SharePoint (2.67.0)
+    `test_connectors_teams_contract.py`, `test_connectors_files_contract.py`,
+    `test_connectors_graph_http_more.py` (`put_content`, `next_page`,
+    `html_text`), `test_connectors_graph_teams.py`,
+    `test_connectors_graph_teams_send.py`, `test_connectors_graph_files.py`,
+    `test_connectors_graph_files_pdf.py` (with a whole web chat turn: the model
+    gets one `BinaryContent`, the stored history none), `test_document_budget.py`,
+    `test_connectors_graph_files_page.py`, `test_connectors_graph_files_upload.py`,
+    `test_connectors_confirmations_microsoft.py` (two concurrent decisions of each
+    new action send once), all on `httpx.MockTransport` doubles (additions in
+    `test_connectors_config.py`, `_signin.py`, `_store_signin.py`, `_turn.py`,
+    `_admin_routes.py`), `tests/test_hana_hdi.py` (generation 22), the
+    conftest HANA statement compile check, the UI5 admin's `npm test` (1211 of
+    1211 at the last run), the classic admin's `tests/test_admin_ui.py`, and the
+    real-backend run for a browser: `tests/e2e/connectors_stream_server.py`
+    (TEST-ONLY, never imported by `agents/` or `app.py`, left out of the MTA
+    archive; `tests/test_connectors_stream_server.py` checks both and proves its
+    script; 13 tests, green in the full run since 62cb7c66, which gives the file its
+    own environment) starts the real `app.py` on 127.0.0.1:7934 on a throw-away
+    SQLite file with an empty registry, a scripted `FunctionModel` in place of
+    every model, an in-memory Graph double (`httpx.MockTransport` handed to the
+    code's own seams `graph_http.HTTP_TRANSPORT` and `signin.HTTP_TRANSPORT`), fake
+    authorize and token endpoints (`signin.MICROSOFT_LOGIN`, which check PKCE, the
+    client id and secret and the redirect URI) and a fake validator that makes the
+    caller the developer `local-dev` or, by the cookie `e2e_user=basic`, a basic
+    user, so the tier rules run as on Cloud Foundry; test-only routes under
+    `/_e2e` read back the Graph calls, the stored `parts_json` / `model_json`, the
+    token rows (never a token) and the confirmation rows, and age a pending card
+    (the 30-minute TTL is a constant). Since 2.67.0 it also takes the Teams and
+    SharePoint doubles of `tests/e2e/connectors_stream_fakes_ms.py` (test-only
+    as well: `FakeTeams`, joined teams, a channel with a system event and a
+    deleted message, replies, a group chat with members, every `POST` recorded;
+    `FakeFiles`, search hits on two sites and one OneDrive hit, a library root and
+    folder, a Word file of two parts, a 3-page and a 25-page PDF, a page with text
+    web parts, the pre-authenticated download host through
+    `graph_files_download.DOWNLOAD_TRANSPORT`, every upload `PUT` recorded with its
+    `conflictBehavior`, a 400 without `fail` and a 409 on a second name; the
+    `/_e2e/ms/...` read-backs; the scripted model's Teams and file steps).
+  - **Accepted limits / not verified.** **Nothing has run against a real MCP
+    server or a Microsoft tenant**, Teams and SharePoint (2.67.0) included: every
+    Graph answer is the test double's reading of the API reference, the mcp tests
+    use a local FastMCP server, and the end-to-end tests drive the turn's
+    guarded toolset with a `FunctionModel`. **Gmail ran on a landscape**
+    (2026-12-25, a real Google Workspace account and a real model, 2.66.0): the
+    sign-in, search, read, a draft, a send card sent exactly once (a second
+    confirm 409), `recipient_not_allowed` and a decline; not tested there: the
+    reply and send-draft cards, expiry, the token refresh and Disconnect. **Seen in a browser on the real
+    backend with those doubles** (the stream server above; the run is recorded in
+    the task's local browser report): one admin-created mail and one calendar entry
+    on one app registration, ONE sign-in through the popup for both, a summary
+    turn whose stored rows hold no subject, address or body, a reply card whose
+    recipients come from the message and that sends exactly once (a second click
+    with the same digest is 409), a declined card, an expired card, Disconnect
+    closing a pending card, an `advanced` entry hidden from a basic user, and the
+    cards by keyboard at 390 px in the dark theme. It found four defects, fixed
+    since: the outcome line of a disconnected request, UTC times on the calendar
+    card, the decline wording and the phone top bar. **Not exercised there**: the
+    UI5 admin Connectors area against the real backend (the catalogue was created
+    by `fetch` calls), the refresh-token grant, a pending card on a page that stays
+    open while another tab disconnects, Gmail, `mcp` and `agent_tools` entries,
+    personal agents with connectors, a token Graph refuses mid-turn
+    (`sign_in_required`), the light-theme card at 390 px. **Teams and SharePoint
+    (2.67.0)**, seen in a browser on the real backend with the Graph doubles
+    (`tests/e2e/connectors_stream_fakes_ms.py`): a mail, a Teams and a SharePoint
+    entry on one app registration, ONE sign-in for all three (the authorize scope
+    the union of the three); channel reads stored as the fixed lines only (no team,
+    channel, sender or message text in the stored rows); a channel post card that
+    posts exactly once (`contentType: text`; a second confirm 409); a declined chat
+    message card; a Word file read in two parts with one download, a 3-page PDF
+    handed to the model and not stored, a 25-page PDF `file_too_large`, a site page
+    read as text, a file on another site `site_not_allowed`, a search with hits
+    outside the site counted; an upload card that uploads once, then `name_taken`
+    for the same name (both `PUT`s with `conflictBehavior=fail`); a second Teams
+    entry without channel reads offering no channel-read, reply or post tools; the
+    cards at 390 px; Disconnect naming all entries of the sign-in; the sign-in
+    window timing out and a sign-in in another tab picked up. It found a wrong
+    list in the Disconnect question (fixed) and a channel id masked in the stored
+    argument preview (fixed in `agents/errors.py`). **Not exercised there**: the
+    UI5 admin Connectors area against the real backend, the refresh-token grant, a
+    token Graph refuses mid-turn, `lacks_write_consent`, Teams pins and
+    `team_not_allowed`, paging and cursors, `files_list_sites`, a page search, a
+    reply in the browser (a test covers it), `outcome_unknown` paths, the PDF run
+    budget, the light theme and keyboard-only use of the new cards. **Not verified for Teams
+    and SharePoint** (no real tenant; every shape is the doubles' reading of the
+    Graph reference): the Teams "protected API" status of delegated channel and
+    chat reads (a tenant may refuse them until Microsoft approves the app); `$select`
+    and paging on `GET /me/joinedTeams` and on channels; that `$top` is honoured
+    up to 50 on messages, replies, chats and chat messages and that a next link
+    keeps it; that every next link starts with `https://graph.microsoft.com/v1.0/`
+    (else the call is `provider_error`); the message, chat and member shapes read
+    (`messageType`, `deletedDateTime`, `from.user|application|device`, `body`,
+    `attachments`, `importance`, `chatType`, `topic`, at most 25 expanded members)
+    and Teams HTML (`<at>` mentions, `<attachment>` cards); that a reply's id
+    answers 404 on the message read; that the three `POST`s answer 201 and take
+    `contentType: text` with line feeds up to 8,000 characters (a second post
+    within a second may come back `throttled`, not retried); that a sign-in made
+    before posting was switched on records a scope without `ChannelMessage.Send`;
+    the `POST /search/query` answer shape and above all whether a hit's `resource`
+    always carries `parentReference.driveId` (a hit without it is dropped and
+    counted in `unreadable`, so every search could answer empty); pages recognised by the `.aspx` name only;
+    `@microsoft.graph.downloadUrl` returned through `$select`; the host of the
+    download URL (not documented: the rule that it equals the item's `webUrl`
+    host is a guess that fails closed as `provider_error`); an Office file whose
+    `webUrl` is a `/_layouts/15/Doc.aspx?sourcedoc=` link is judged by the site
+    path in front of `/_layouts` (unverified that Graph writes it below the item's
+    own site: one written below the host's root would pass a root-site pin); `GET /sites?search=`, a library root by site path, `$top`
+    and `$select` on children; drive ids with a literal `!` in a path; the KQL
+    `path:` clause (the site rule on every hit is the barrier; the text goes in
+    its own parentheses and unbalanced quotes or parentheses are refused); that a sitePage id is the
+    drive item's `sharepointIds.listItemUniqueId` (Microsoft Learn does not say;
+    if not, every page read is `not_found`), that a page in a subsite is reached
+    through the bare site-collection id, and which `@odata.type` a text web part
+    carries (both spellings accepted); a 409 on a simple `PUT .../content` with
+    `conflictBehavior=fail` (documented for upload sessions only), the literal
+    `@` query honoured there, `parentReference.path`'s form, 201 for a new file
+    and 423 on a locked folder; `Files.ReadWrite.All` versus `Files.ReadWrite` for
+    site libraries (the owner's decision: `.All`); a PDF that follows a tool
+    result on each deployed AI Core model family (proved for a user upload only,
+    `scripts/probe_attachments.py`; each PDF is resent with every further model
+    request of the run: the budget bounds that cost, it does not remove it); real
+    SharePoint PDFs (`ariba_pdf`'s limits: a permission-encrypted PDF is refused,
+    a signed form may count a page twice); the refresh-token grant against
+    Microsoft (unchanged 2.66.0 item). Accepted for Teams: the `teams` pins limit
+    channels, not chats; a page of 50 messages near the 4,000-character cut can
+    exceed 60,000 characters and is refused (`result_too_large`: lower `limit`).
+    Not verified: whether Graph's `/reply`
+    honours `message.toRecipients` / `ccRecipients` with a comment, `$search` on
+    messages with the window applied here, `findMeetingTimes`' answer shape, that
+    cancel has no `If-Match`, `Prefer` with two values, a weak etag in `If-Match`;
+    for Gmail the draft id form `r...`, whether a draft's message id changes on
+    every edit, the archive query, and Google's unbalanced-`q` answer; for `mcp`
+    how the streamable-HTTP client wraps a 401 during `tools/call`, a real DCR
+    registration, the BTP destination service (tests use
+    `LOCAL_DESTINATIONS_FILE`); the dry run on SAP HANA (an HDI container) ran
+    on a landscape after its schema-read fix (2026-12-25: 0 connectors to make)
+    and the HDI deploy of generation 22 ran there with 2.66.0 the same day; on
+    Postgres under `PG_SCHEMA` the dry run is unverified (tests cover SQLite); the
+    opt-in Postgres and HANA suites were not run. `mcp_type._call`
+    reaches pydantic-ai 1.72's private `server._client`, and the split between
+    `tool_error` and `provider_error` of a JSON-RPC refusal relies on its
+    `ModelRetry.__context__`: re-check both at every pydantic-ai bump (the tests
+    pin them). `agents/connectors/turn.py` also imports pydantic-ai's private
+    `_CombinedToolsetTool` (`pydantic_ai.toolsets.combined`, about line 109) and
+    detects a tool-name clash by the TEXT of its `UserError` (`_CONFLICT`, about
+    line 131, read at about line 504): a rename of the class breaks the import of
+    the web chat run path as a whole, and a reworded message turns the retry
+    without connectors into a failed turn. Accepted: a draft changing between the re-read and the send is
+    not caught for Gmail (no conditional send) nor for Graph beyond the
+    `changeKey` read; httpx reads a 401 body before `PerUserOAuth2Auth` re-sends
+    (shared transport code, nothing of it reaches a log or the model);
+    `findMeetingTimes` and update/cancel notify real people, which is why they
+    are cards; the 10 enablement limit and the 5-pending limit can be passed by
+    simultaneous first requests on Postgres and HANA (no row to lock); two `mcp`
+    entries on one URL with different clients share one token key; deferred minors: a `sending` row left by a failed final write
+    stays until the next start; `confirmations.py` is 756 lines and `store.py`
+    629 (split candidates), `gmail_mail.py` 858 (2.67.0 moved `html_text` out),
+    `turn.py` 741, `graph_files.py` 607; the UI5 admin's
+    `AgentDetail.controller.ts` (1,625 lines) was over the 1,000-line maximum
+    before this release and still is; the dry run reports "not migrated" when the settings
+    row is missing; the where-used answers do not list connectors. One app instance is assumed (the claim is a database
+    condition, but the drain, the sweeps and the connection pools are per
+    process).
 - `static/chat/` + `templates/webchat.html` — the web chat front end: vanilla
   ES modules, no build step, nothing from a CDN (`static/vendor/`: marked,
   DOMPurify, mermaid, highlight.js 11.12.0 with two GitHub themes). The brand
@@ -4938,7 +6096,23 @@ SAP AI Core's Generative AI Hub is the LLM provider.
   `inboxCount.js` (`watchInboxCount`: `GET /inbox/api/count` once at load and
   again whenever the tab becomes visible, no timer; a 401 or 403 stops it, an
   answer that is no count reads as unknown). `tests/test_webchat_ui.mjs`, "the
-  Inbox link (approvers)"
+  Inbox link (approvers)". Since 2.65.0 the Memory page (see Agent memory
+  above): `memory.js` (pure), `render/memory.js`, `render/memoryEditor.js`
+  and `memory.css`, the route `#/memory[?note=<id>]` in `app.js`, the sidebar
+  link `a.sb-link.sb-memory` (shown only when `/me` says `memory: true`), the
+  `memory` event in `state.js` (and the tool group "Memory" of the context
+  drawer) and the saved-to-memory line of `render/activity.js`
+  (`memoryLines`); `tests/webchat_memory_ui.mjs`. Since 2.66.0 the Connectors
+  page and the confirmation cards (`connectors.js`, `connectorSignin.js`,
+  `render/connectors.js`, `render/confirmCard.js`, `connectors.css`; see
+  `agents/connectors/`), the `confirm` and `connector` events in `state.js` and
+  the "Connectors" field of the agent editor in place of "Tools from admin
+  agents"; `tests/webchat_connectors_ui.mjs`. Since 2.67.0 the Teams and
+  SharePoint type labels, card buttons, declines and outcome texts and the
+  reworded first-sign-in notice (`connectors.js`), and the Connectors page's
+  re-read on `focus` / `visibilitychange` that clears a stale sign-in message
+  (`render/connectors.js`; see `agents/connectors/`);
+  `tests/webchat_connectors_ms_ui.mjs`
 - `ui5-inbox/` — the **inbox**, a freestyle SAPUI5 1.120 (TypeScript) app (2.62.0;
   it replaces the vanilla page `templates/inbox.html` + `static/inbox/` of 2.61.0,
   removed with its jsdom test and `tests/e2e/inbox_fake.py`: one inbox, not two),
@@ -5844,7 +7018,19 @@ SAP AI Core's Generative AI Hub is the LLM provider.
   (`agent-channel-safe`, with the hint `agent-channel-safe-hint`: it answers in
   team channels without asking first and covers the agents it delegates to),
   always sent as the boolean `channel_safe` (a loaded agent without the key is
-  off), and a "Safe for channels" tag (`channel-safe-tag`) on the list row; the fan-out step of a workflow has "Max new items per run" (blank = no cap, else a whole number 1 to 500, refused before the save with a toast, as is text the number input cannot parse (`validity.badInput`); sent as `config: {max_new_items: n}`, and `config` left out when blank); attaches
+  off), and a "Safe for channels" tag (`channel-safe-tag`) on the list row; a
+  "Memory in the web chat" checkbox (`agent-chat-memory`, ticked by default,
+  with the hint `agent-chat-memory-hint`: per-user notes between web chat
+  conversations, each user sees and deletes their own), always sent as the
+  boolean `chat_memory` (`setChatMemoryField` / `readChatMemoryField`; a loaded
+  agent without the key is on), and a "No memory" tag (`chat-memory-off-tag`)
+  on the list row of an agent whose `chat_memory` is `false`; since 2.66.0 the
+  "Tools usable by personal agents" checkbox and its hint are gone (`saveAgent()`
+  and the dirty snapshot no longer carry `share_tools`): a fixed note says chat
+  users get tools through Connectors (UI5 admin), `p#agent-offered-as` lists
+  "Offered as connector: a, b" / "none" from `offered_as` (`textContent`), and
+  the list tag reads "Connector" (for the derived `share_tools`); there is no
+  Connectors area in the classic admin; the fan-out step of a workflow has "Max new items per run" (blank = no cap, else a whole number 1 to 500, refused before the save with a toast, as is text the number input cannot parse (`validity.badInput`); sent as `config: {max_new_items: n}`, and `config` left out when blank); attaches
   catalogue services to an agent (checkbox list and Allow writes), the
   catalogue itself is edited only in `ui5-admin/`. An agent save or delete
   reads the outcome (`reloaded` / `reload_failed`, the `X-OData-*` headers
@@ -6100,6 +7286,78 @@ SAP AI Core's Generative AI Hub is the LLM provider.
     as a boolean (an agent loaded without the key is off), and a "Safe for
     channels" `ObjectStatus` (`channelSafeTag`, state Information) on the list
     row (`AgentJourney.ts`, `FakeBackend.ts`)
+  - "Memory in the web chat" (`chat_memory`, agent memory of the web chat): a
+    `Switch` `agentChatMemory` on the agent page with the hint
+    `agentChatMemoryHint` (i18n `chatMemory`, `chatMemoryHint`), on for a new
+    agent (`EMPTY_AGENT`) and for one loaded without the key, always sent as a
+    boolean, and a "No memory" `ObjectStatus` (`chatMemoryOffTag`, tooltip
+    `chatMemoryOffTagTooltip`, state Information) on the list row of an agent
+    whose `chat_memory` is `false` (`AgentJourney.ts`, `FakeBackend.ts`)
+  - Connectors (2.66.0, `agents/connectors/`): nav item "Connectors" after
+    Analytical queries, routes `connectors` and `connectors/{slug}`;
+    `view/Connectors` (name, slug, type, audience, users who enabled it, enabled,
+    problems with the server's texts; search; "Add connector"),
+    `view/ConnectorDetail` + `controller/ConnectorDetail.controller.ts` (create is
+    the slug `_new` on the same route, one `LeaveGuard`; type picked from `GET
+    /types` and fixed afterwards; fragments `ConnectorConfigForm` (which fields
+    show is what `GET /types` lists for the type) and `ConnectorSignIn` (the
+    redirect URI with Copy, the secret)), `controller/connectors/Questions.ts`,
+    `model/connectors.ts` (a mirror of `config.py` / `store.py` that adds no rule:
+    `toCreate`, `toUpdate`, `needsSecret`, `identityChanged`, `fieldOfRefusal`,
+    `enableTexts`), `service/connectorTypes.ts` and six `AdminService` methods.
+    Audience is a `SegmentedButton`. **Switching on asks first** (a `MessageBox`,
+    Cancel has the initial focus, nothing is emphasized) and says who can then
+    enable it and what the type can do (mail read and send-with-confirmation or
+    no send, the calendar likewise, an MCP server's identity kind and which
+    tools run without a card); Cancel leaves it off. **The secret** shows
+    "Stored, not shown" with Replace / Keep (Keep leaves the `secret` key out of
+    the PUT, an empty Replace is refused before sending); a change of the
+    sign-in identity on an entry with a stored secret shows a strip and is
+    refused before sending until a new secret is typed, and a server 422 on
+    `secret...` marks the field. Save is a GET, a compare of `updated_at` (changed
+    elsewhere: a strip, nothing sent), then the PUT with `expected_updated_at`
+    (409 on create marks the slug, other 409 "changed elsewhere", 404 "deleted",
+    503 a strip, `warnIfNotLive` for the reload outcome); Delete asks (name,
+    slug, number of users). The agent page lost the "Tools usable by personal
+    agents" switch (`share_tools` is no longer sent, kept on `Agent` as the
+    derived read value) and shows read-only "Offered as connector" links from
+    `offered_as` (or "Not offered to chat users."). Tests:
+    `test/unit/connectors.qunit.ts`, `test/integration/FakeConnectors.ts` (a
+    reading of `admin_routes.py` / `store.py`, not a recording; its
+    `agent_tools` 422 carries the write switches of `WRITE_SWITCHES` and its
+    type scopes follow the entry's switches, as of f4d17d3d),
+    `ConnectorsJourney.ts`, two offered-as tests in `AgentJourney.ts`;
+    `npm test` ran 1196 of 1196 and `ts:check` is clean; seen on the fake
+    backend only, never against `app.py`. **Since 2.67.0** the types `teams` and
+    `sharepoint` (`TYPE_ORDER`, `ConnectorTypeName`), their rules in
+    `model/connectorsMicrosoft.ts` (split out so `model/connectors.ts` stays at
+    743 lines; a mirror of `_check_teams` / `_check_sharepoint` and
+    `files_contract.is_site_url` that adds no rule): switches `conAllowChannelRead`
+    (ON for a new entry and for one loaded without the key), `conAllowChannelPost`,
+    `conAllowChats`, `conAllowChatSend` (enabled only while chats are on, switched
+    off with them; its refusal shown in an `ObjectStatus`, a Switch has no value
+    state) and `conAllowUpload`; the pin lists `conTeams` and `conSites` as
+    `TextArea`s (field kinds `guids` / `urls`), one item per line, split at line
+    breaks only and every line sent exactly as typed (never trimmed or
+    lower-cased; a refusal names the 1-based position, never the value);
+    `toConfig` always writes the four Teams switches and `allow_upload` and a pin
+    key only for a non-empty list; a Warning strip `conAdminConsent` on the
+    sign-in fragment while a `teams` entry has channel reads on, naming
+    `ChannelMessage.Read.All` and the tenant administrator's consent; the enable
+    question lists, for Teams, the teams (all or the listed ones), channel reads,
+    chats, chat sending, posting (with channel reads off: "replies are not offered
+    without channel reads") and last the admin consent ("Reading channel messages
+    needs a tenant administrator's consent for this app registration. Until it is
+    granted nobody can sign in, also to the other connectors on the same app
+    registration."); for SharePoint the sites (every site the user can open,
+    OneDrive included, or only the listed sites, OneDrive not included), that a
+    PDF of up to 20 pages is handed to the AI model as a document, and upload or
+    not; widening questions for a switch turned on and a pin list emptied or
+    extended (sites compared case-insensitively). Tests: 13 more QUnit tests, two
+    journeys in `ConnectorsJourney.ts` (838 lines), `FakeConnectors.ts` with both
+    types (a reading of `config.py` / `types.py`); `npm test` ran 1211 of 1211,
+    `ts:check` clean, `@ui5/linter` without findings on the touched files; seen
+    on the fake backend only, never against `app.py`
   - Invoke API panel on the agent page (`model/invokeSettings.ts`, after Job
     settings): the switch "Expose to the invoke API" (disabled without an API
     slug, with the reason shown; stays enabled while on so it can always be
@@ -6845,7 +8103,147 @@ SAP AI Core's Generative AI Hub is the LLM provider.
   retention purge deletes a channel's conversation row without the channel
   child tables (they stay as orphans); delete the channels before a rollback.
   Not run on a landscape; the opt-in Postgres and HANA suites and the HDI deploy
-  of generation 20 were not run
+  of generation 20 were not run;
+  2.65.0 adds agent memory to the web chat (`agents/webchat/memory_store.py`,
+  `memory_tools.py`, `memory_routes.py`, `agents/memory_activity.py`,
+  `static/chat/memory.js`, `render/memory.js`, `render/memoryEditor.js`,
+  `memory.css`): the agent a user's web chat conversation or routine runs
+  with (the orchestrator, an admin agent run straight, a personal agent) gets
+  four memory tools, a fixed instruction paragraph and an index of the
+  user's "About me" notes and its own notes for that user, saves show in the
+  chat, and the user reads, adds, edits and deletes notes on a Memory page,
+  forgets everything or switches memory off; never in team channels, the
+  classic chat, A2A, jobs, workflows, the invoke API, Joule or the IDE. The
+  per-agent switch "Memory in the web chat" in both admin UIs (on by
+  default). Two new tables (`chat_memory_notes`, `chat_user_settings`) and
+  the column `agent_configs.chat_memory`: HANA schema generation 21, added by
+  the HDI deploy, nothing undeployed, no `HANA_HDI_ALLOW_DROP`; no new
+  resource, scope, role or approuter route (`/chat/api/my/memory` goes
+  through the catch-all route, scope `user`). `CHAT_MEMORY` is not in the
+  descriptor (default on; exactly `0` switches the feature off: no tools,
+  every memory route 404, `/me` answers `memory: false`). `agents/webchat/run.py`
+  is split (`turn_stream.py`, `turn_prompt.py`), no behaviour changed.
+  Personal data: each user's notes (what the agents and the user wrote about
+  that user), visible only to that user through the app (no admin route reads
+  them), kept until the user deletes them (no retention purge), not in the
+  bundle export and not copied by `scripts/copy_registry_config.py`, readable
+  by anyone with direct database access. Rollback: an older version ignores
+  the two tables and the column (the notes stay and come back with a later
+  version). Not run on a landscape and never with a real model; the opt-in
+  Postgres and HANA suites and the HDI deploy of generation 21 were not run;
+  2.66.0 adds the connector library (`agents/connectors/`, `static/chat/connectors.js`,
+  `connectorSignin.js`, `render/connectors.js`, `render/confirmCard.js`,
+  `ui5-admin/`'s Connectors area): the admin curates connectors (an MCP server, Outlook
+  mail, Outlook calendar, Gmail, or the tools of an admin agent) in the UI5 admin, a web
+  chat user enables the ones they want on a Connectors page and signs in to each, and a
+  mail, a meeting or an MCP tool call that sends or changes something happens only after
+  the user clicks a confirmation card. It REPLACES `share_tools` ("Tools usable by
+  personal agents" is gone from both admin UIs; the key is accepted and ignored and the
+  column is a derived mirror). Three new tables (`connectors`, `chat_user_connectors`,
+  `chat_confirmations`) and three nullable columns (`mcp_oauth_tokens.account_label`,
+  `chat_user_agents.connectors_json`, `orchestrator_config.connectors_migrated_at`): HANA
+  schema generation 22, added by the HDI deploy, nothing undeployed, no
+  `HANA_HDI_ALLOW_DROP`. **No new resource, scope, role, role collection, approuter route
+  or `mta.yaml` environment variable**: `/chat/api/my/connectors` and the confirmation
+  routes go through the catch-all route (scope `user`), `/admin/api/connectors` through
+  `/admin` (scope `admin`), and the sign-in returns to the existing `/oauth/callback`.
+  `CHAT_CONNECTORS` is not in the descriptor (default on; exactly `0` switches the user
+  side off: no tools, those routes 404, `/me` answers `connectors: false`). An operator
+  must, per landscape and before enabling an entry, register an app at Microsoft Entra
+  (single tenant) or Google Cloud (internal Workspace client) with the approuter's
+  `<base>/oauth/callback` as redirect URI and paste its ids and client secret into the
+  Connectors area (`docs/CONNECTORS_SETUP.md`, local). **The first start on 2.66.0 runs
+  the one-time migration** (`init_db`, marked by `connectors_migrated_at`): every agent
+  that shared its tools becomes an `agent_tools` connector, except that an agent holding
+  a sending built-in, Ariba, OData writes, reconcile, HANA, an approving Bitbucket entry
+  or another write switch is stored DISABLED, so its users LOSE those tools; **run
+  `scripts/connectors_migration_dry_run.py` against the landscape's registry before
+  the deploy and show its list to the owner** (it runs on a 2.65.0 registry and writes
+  nothing; NOT as a task of the deployed 2.65.0 app, which lacks the script: push the
+  2.66.0 code as a never-started app bound to the registry service and run it there,
+  or run it from a workstation with `DATABASE_URL`, see the connectors entry; the
+  first landscape run of the copy, on a HANA HDI registry, failed at the schema read,
+  fixed after 2.66.0; with the fix it ran there on 2026-12-25: 0 connectors to make,
+  1 personal agent of 1 user without a tool list, see the connectors entry). Personal data: the users' enablement rows, their sign-in tokens and mail
+  address (`account_label`) and, in `chat_confirmations`, what was sent on their behalf
+  (recipients, subject and body of a mail, a meeting's attendees and text, an MCP tool's
+  arguments and result text): kept until the conversation is deleted (the
+  `CHAT_RETENTION_DAYS` purge takes it with the conversation; tokens and enablement rows
+  are never purged), readable by no admin route and not in the bundle export, readable by
+  anyone with direct database access; the client secret of an entry is stored like the
+  other stored credentials, never returned, exported (the export carries `has_secret`) or
+  logged, and `scripts/copy_registry_config.py` copies it. Rollback: an older version
+  ignores the three tables and the columns; `share_tools` still holds what the catalogue
+  derived (an agent the migration left disabled has it at 0, so its sharing does not come
+  back) and `tools_json` was never changed by the migration, so a personal agent that
+  was not saved on 2.66.0 reads its old tool list again (2.66.0 stops reading
+  `tools_json`, writes it NULL at a save of the agent and ignores the key; one saved
+  on 2.66.0 has no tool sources after a rollback until it is edited there); connector sign-in tokens stay as unused rows. Deployed
+  to a landscape on 2026-12-25 (SAP HANA, HDI generation 22 deployed, the migration made
+  0 entries; the dry run there, after its schema-read fix, found 0 connectors to make and
+  1 personal agent of 1 user without a tool list); nothing has run against a real MCP
+  server or Microsoft tenant (Gmail ran there with a real account and model, see the
+  connectors entry); the opt-in Postgres and HANA suites were not run; the dry run on
+  Postgres with `PG_SCHEMA` was not run
+  (a never-started copy of the app for the dry run needs a start command before
+  `cf stage-package`, seen on a landscape 2026-12-25; see the connectors entry);
+  2.67.0 adds the connector types `teams` and `sharepoint` (`agents/connectors/`
+  `teams_contract.py`, `graph_teams.py`, `graph_teams_send.py`, `files_contract.py`,
+  `graph_files.py`, `graph_files_download.py`, `graph_files_pdf.py`,
+  `graph_files_page.py`, `graph_files_upload.py`, `html_text.py`, and
+  `agents/document_budget.py`; `static/chat/connectors.js`; the UI5 admin's
+  Connectors area): a web chat user's agent reads their own Microsoft Teams
+  (teams, channels, channel messages and replies, chats) and SharePoint and
+  OneDrive (search, sites, folders, Word, Excel and text files as text, a PDF of
+  at most 20 pages handed to the model within a per-run budget, a page's text) as
+  that user through delegated Graph, and posts a channel message, a reply or a
+  chat message, or uploads a file an agent made in the conversation (never over
+  an existing file), only after the user clicks a confirmation card; the web
+  chat's Connectors page no longer keeps a stale "The sign-in did not finish"
+  after a sign-in that finished elsewhere. The final review's fixes: a SharePoint
+  root-site pin (`https://<host>`) reaches the root site collection and its
+  subsites only, never `/sites/`, `/teams/` or `/personal/` (an empty path
+  segment before the last, `//sites/...`, fails closed); a Teams channel id
+  (`...@thread.tacv2` or `...@thread.skype`) is refused as a `chat_id`; one PDF budget per run shared
+  by every SharePoint entry; a `site` URL argument is stored as its length only;
+  `agents/errors.mask_text` no longer masks a Teams channel or chat id as
+  userinfo. **No schema change** (HANA schema
+  generation stays 22; the configuration and pins are in `connectors.config_json`)
+  and **no new resource, scope, role, role collection, approuter route or
+  environment variable**. An operator, per landscape and before enabling an
+  entry: an Entra app registration (single tenant) with the approuter's
+  `<base>/oauth/callback` as redirect URI and the delegated permissions the
+  entries ask for (Teams `Team.ReadBasic.All`, `Channel.ReadBasic.All`, and per
+  switch `ChannelMessage.Read.All`, `ChannelMessage.Send`, `Chat.Read`,
+  `ChatMessage.Send`; SharePoint `Sites.Read.All` and `Files.Read.All` or
+  `Files.ReadWrite.All`), **tenant admin consent for `ChannelMessage.Read.All`**
+  (or the Teams entry with channel reads off, which needs none), a client secret
+  with its expiry noted, the entries created in the UI5 admin
+  (`docs/CONNECTORS_SETUP.md`, local). **Enabling a Teams entry with channel
+  reads on the registration that mail and calendar use blocks every sign-in of
+  that registration until the admin consented** (the scope union): use a separate
+  app registration for Teams when the consent is uncertain. Then the owner's real
+  test on the landscape: Teams (read, a post card sent once, a decline,
+  `team_not_allowed`, an entry with channel reads off signing in without admin
+  consent), SharePoint (search, a docx and an xlsx, a PDF read by the model, a
+  page's text, an upload card sent once, `name_taken` on a second upload of the
+  same name), and the still-open real test of Outlook mail and calendar.
+  Personal data: other people's Teams messages, names and chat memberships and
+  the text of files and pages they wrote reach the model and the answer (not the
+  stored history); a card's row keeps team, channel and chat names, member names,
+  a reply's parent sender, time and first 200 characters, the posted text, and an
+  upload's site, folder, file name, size and hash, until the conversation is
+  deleted. Rollback to 2.66.0: **switch the `teams` and `sharepoint` entries off
+  first**; 2.66.0 refuses their type (the admin list shows them with a
+  configuration problem, the user list and the turn skip them, their sign-in
+  key's scope union ignores them) and shows a pending card of the four new
+  actions as an unknown action that cannot be confirmed; no data migration either
+  way. Not run on a landscape: nothing of Teams or SharePoint has run against a
+  real Microsoft tenant or a real model (the unverified Graph assumptions are
+  listed in the connectors entry); the opt-in Postgres and HANA suites were not
+  run (no new statement shape; the HANA statement compile check ran). The Gmail
+  connector of 2.66.0 had its first real run on a landscape on 2026-12-25 (see
+  the connectors entry)
 - `scripts/copy_registry_config.py` — copies the registry's configuration
   from one database to the other (a landscape that switches from PostgreSQL
   to HANA, or back). **It is the only supported way to carry stored secrets
@@ -7212,6 +8610,50 @@ SAP AI Core's Generative AI Hub is the LLM provider.
    before `done`; after 600 s it is cancelled. A `done` answer that mentions
    other channel agents queues hand-offs in the same chain (depth + 1, at most 5
    in all), which run as the same person; then the next queued mention.
+14. A web chat turn with agent memory (step 9, or a routine's run): `prepare_turn`
+   marks the turn `memory` for a conversation of kind `chat` -> `resolve_runner`
+   gives the answering agent's scope (`orchestrator`, `admin:<name>` while its
+   `chat_memory` is on, `mine:<id>`) -> `memory_tools.for_turn` checks
+   `CHAT_MEMORY` and the user's switch and reads the `<memory-index>` of the
+   user's `shared` notes and that scope -> the agent runs with the index in the
+   user prompt before the text, the fixed `## Memory` paragraph as additional
+   instructions and the four memory tools as a run-time toolset (a delegated
+   specialist or sub-agent gets none) -> a `memory_save` / `memory_delete`
+   writes the note under the user's principal and emits a `memory` event and
+   part ("Saved to memory: <title>") -> the turn is stored without the index
+   and without note text in `model_json`, the tool cards with fixed lines only.
+   An agent with a tool of the same name runs the turn again without memory.
+15. A web chat turn with connectors (step 9; a regular, interactive conversation of
+   the orchestrator or a personal agent, never a routine, a channel or an admin
+   agent run straight): `prepare_turn` marks the turn `connectors` ->
+   `connectors.turn.for_turn` reads the caller's enablement rows (narrowed by the
+   personal agent's `connectors_json`), the sign-in status of each (`signin.status_for`,
+   tokens read by `token_owner()`), and, per usable entry, builds the type's toolset
+   (a client over the user's own token, an MCP session, or the offered agent's
+   servers re-checked against the never-connector rule) prefixed with the entry's slug
+   and guarded -> an entry that needs a sign-in becomes a `connector` part with the
+   sign-in button and a note, the rest add a `## Connectors` block to the
+   instructions, and the outcomes of earlier confirmations go into the user prompt
+   (`confirm_outcomes.outcomes_block`) -> the model calls read tools (mail,
+   calendar, MCP tools in `direct_tools`) directly; a tool that would send or change
+   something validates its arguments on the server and answers `awaiting_confirmation`
+   after storing a `chat_confirmations` row, and the turn emits a `confirm` part and
+   card -> the turn is stored with the fixed lines and ids in place of mail and
+   calendar text, the clients are closed, and `mark_reported` marks the outcomes the
+   model was told. A tool name clashing with the agent's own runs the turn again
+   without connectors.
+16. `POST /chat/api/conversations/{cid}/confirmations/{id}` (the user clicks a card;
+   `{decision, digest}`): 404 for anything that is not the caller's, 403 for a user
+   who is not signed in, the body and the digest are checked, the entry is checked
+   afresh (enabled, audience of the caller, configuration, action, recipient or
+   attendee domains), then ONE conditional `UPDATE` claims the row
+   (`pending` -> `sending`, committed before anything is sent); a decline is
+   `declined`. The executor runs in a task that copies this request's context (the
+   user's JWT), within 60 s, checks the entry once more, sends ONCE (a Graph or Gmail
+   POST, or the stored arguments of an MCP tool) and records the outcome code
+   (`sent`, `created`, `updated`, `cancelled`, `done` or a fixed failure code; anything
+   that may have left is `outcome_unknown`, never repeated); the answer is the card
+   with its outcome. The next turn's prompt tells the model what happened.
 
 ## Running locally
 ```bash

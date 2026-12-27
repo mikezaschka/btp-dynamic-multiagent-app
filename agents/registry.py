@@ -29,6 +29,7 @@ from agents.ariba_tools import activity_summary as ariba_activity_summary
 from agents.bitbucket_config import BUILTIN_BITBUCKET_URL, asks_to_approve
 from agents.bitbucket_tools import activity_summary as bitbucket_activity_summary
 from agents.builtins import build_builtin_toolset, is_builtin_url
+from agents.connectors.activity import activity_summary as connector_activity_summary
 from agents.db import (
     AgentConfig,
     SessionLocal,
@@ -55,6 +56,7 @@ from agents.ide.readonly import ReadOnlyGuard
 from agents.ina import BUILTIN_INA_URL
 from agents.ina.tools import NoUsableQueryError, attached_queries
 from agents.ina.tools import activity_summary as ina_activity_summary
+from agents.memory_activity import activity_summary as memory_activity_summary
 from agents.odata import BUILTIN_ODATA_URL
 from agents.odata.tools import NoUsableServiceError, attached_services
 from agents.reconcile.config import endpoint_key
@@ -319,6 +321,20 @@ def _short_tool_output(result) -> str:
         # The Ariba tools return supplier names, event titles, file names and
         # signer names: counts, fixed words and codes only.
         fixed = ariba_activity_summary(
+            getattr(result, "tool_name", None), getattr(result, "content", None)
+        )
+        if fixed is not None:
+            return fixed
+        # The web chat's memory tools return notes the user may delete later:
+        # counts, fixed words and codes only.
+        fixed = memory_activity_summary(
+            getattr(result, "tool_name", None), getattr(result, "content", None)
+        )
+        if fixed is not None:
+            return fixed
+        # A web chat connector's mail and calendar tools return the user's
+        # mail: counts, fixed words and codes only.
+        fixed = connector_activity_summary(
             getattr(result, "tool_name", None), getattr(result, "content", None)
         )
         if fixed is not None:

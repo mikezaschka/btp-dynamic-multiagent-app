@@ -32,7 +32,9 @@ length only.
 
 **Figures.** The token estimate is a rough figure (characters / 4 plus a
 fixed amount per binary); the measured figure is the ``input_tokens`` of the
-last model request of the last stored turn.
+last model request of the last stored turn. When agent memory is on for the
+next turn (``memory_tools``), its four tools are listed (kind ``memory``) and
+its instructions and index count in the estimate.
 """
 
 from __future__ import annotations
@@ -62,6 +64,7 @@ from sqlalchemy import select, update
 
 from agents import model_prices, model_usage_store
 from agents.access import BASIC, agent_allowed, is_admin, tier_of
+from agents.connectors import turn as connector_turn
 from agents.data_catalog.scope import allowed_sources_of
 from agents.data_catalog.tool import TOOL_NAMES as DATA_CATALOG_TOOL_NAMES
 from agents.db import (
@@ -78,9 +81,10 @@ from agents.db import (
     get_orchestrator_instructions,
 )
 from agents.deep import DeepConfig, deep_toolset
+from agents.memory_activity import TOOL_NAMES as MEMORY_TOOL_NAMES
 from agents.multipart_form import count_pdf_pages
 from agents.registry import _approves, hana_withheld
-from agents.webchat import run, store, uploads, user_agents
+from agents.webchat import memory_store, memory_tools, run, store, uploads, user_agents
 from agents.webchat.docgen import TOOL_NAMES
 
 logger = logging.getLogger(__name__)
@@ -454,9 +458,8 @@ async def describe(conv: ChatConversation, principal: str,
                           for n in DATA_CATALOG_TOOL_NAMES]
         else:
             mine = target.user_row
-            sources = {r.name: r for r in rows if user_agents.shares_tools(r)}
             agent = {"ref": conv.agent_ref, "name": mine.name, "kind": "mine",
-                     "tier": user_agents.personal_tier(mine, usable, sources)}
+                     "tier": user_agents.personal_tier(mine, usable)}
             text, visible = mine.instructions or "", True
             checked = await run.personal_model_name(mine.model_name, conv.model_name)
             model_id = checked or run.catalog.default_name()
@@ -483,12 +486,16 @@ async def describe(conv: ChatConversation, principal: str,
             tools += [{"kind": "delegate", "name": delegation_tool_name(n), "agent": n}
                       for n in user_agents.consult_names(mine)
                       if n in usable and agent_allowed(usable[n], access)]
-            # The shared tool sets of the next turn (addendum (g)): one entry
-            # per connector label of each source that still shares.
-            tools += [{"kind": "connector", "name": label, "agent": n}
-                      for n in user_agents.tool_names(mine)
-                      if n in sources and agent_allowed(sources[n], access)
-                      for label in user_agents.connector_labels(sources[n])]
+            # Its tools are the turn's connectors (listed below), never the
+            # old tool sources of addendum (g).
+        memory_texts = await _memory(db, conv, principal, target, tools)
+        # The user's connectors of the next turn (orchestrator, personal agent).
+        if getattr(conv, "kind", store.CHAT) == store.CHAT and not isinstance(target, str):
+            build = (getattr(run.registry, "build", None)
+                     if getattr(run.registry, "loaded", False) else None)
+            items, block = await connector_turn.context_items(principal, access, target, build)
+            tools += items
+            memory_texts += [block] if block else []
         turns = await _stored_turns(db, conv.id)
         files = (await db.execute(
             select(ChatFile.id, ChatFile.message_id, ChatFile.name, ChatFile.media_type,
@@ -508,7 +515,8 @@ async def describe(conv: ChatConversation, principal: str,
             attachments.append({"file_id": f.id, "name": f.name, "media_type": f.media_type,
                                 "size": f.size, "excluded": state})
     chars, _ = history_figures(history)
-    estimated = await asyncio.to_thread(estimate_tokens, history, text, skill_texts)
+    estimated = await asyncio.to_thread(estimate_tokens, history, text,
+                                        skill_texts + memory_texts)
     return {
         "agent": agent,
         "access": access,
@@ -526,6 +534,40 @@ async def describe(conv: ChatConversation, principal: str,
         "tools": tools,
         "usage": usage,
     }
+
+
+def _takes_memory(target: Any, scope: str) -> bool:
+    """``memory_tools.takes_memory`` for the agent the next turn would run:
+    an agent with a tool of a memory name runs without memory (a personal
+    agent is built per turn: only a clash its turns met is known). Never
+    raises."""
+    try:
+        build = getattr(run.registry, "build", None)
+        if target.kind == "orchestrator":
+            agent = run.registry.orchestrator
+        elif target.kind == "admin":
+            agent = (getattr(build, "specialists", None) or {}).get(target.name)
+        else:
+            agent = None
+        return memory_tools.takes_memory(agent, build, scope)
+    except Exception:  # noqa: BLE001 - the context view never fails on it
+        return True
+
+
+async def _memory(db: Any, conv: ChatConversation, principal: str, target: Any,
+                  tools: list[dict[str, Any]]) -> list[str]:
+    """The agent memory of the next turn, by ``memory_tools.for_turn``'s
+    rules: its four tools added to ``tools`` (kind ``memory``), and the
+    instructions and the index answered as text for the estimate; nothing
+    when memory is off for this conversation."""
+    scope = None if isinstance(target, str) else memory_tools.scope_of(target)
+    if (scope is None or not memory_store.memory_enabled_feature()
+            or getattr(conv, "kind", store.CHAT) != store.CHAT
+            or not _takes_memory(target, scope)
+            or not await memory_store.memory_enabled(db, principal)):
+        return []
+    tools += [{"kind": "memory", "name": n} for n in MEMORY_TOOL_NAMES]
+    return [memory_tools.INSTRUCTIONS, await memory_tools.index_block(db, principal, scope)]
 
 
 def _kind_of(ref: str | None) -> tuple[str, str | None]:
