@@ -404,6 +404,22 @@ cq-scroll-area.wsConfirmBody::part(viewport) {
 .wsConfirmBody .wsPlain {
 	unicode-bidi: plaintext;
 }
+/* What an agent remembered: one quiet line in the answer. */
+.wsMemories {
+	color: var(--ws-quiet);
+	font-size: 0.875rem;
+	--cq-icon-size: 1rem;
+}
+.wsMemories cq-icon,
+.wsMemoryLead {
+	flex: none;
+}
+.wsMemorySwitch {
+	flex: 1 1 18rem;
+}
+cq-button.wsNoteDelete {
+	margin-inline-end: auto;
+}
 .wsConnectorCount {
 	margin-inline: auto 0.5rem;
 }

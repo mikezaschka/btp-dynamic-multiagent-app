@@ -119,7 +119,7 @@ export function fileView(f: any) {
 }
 
 const TOOL_KINDS: Record<string, [string, string]> = {
-  document: ['Document tool', 'file-text'], deep: ['Planning tool', 'brain'], delegate: ['Agent', 'robot'],
+  document: ['Document tool', 'file-text'], deep: ['Planning tool', 'brain'], memory: ['Memory', 'brain'], delegate: ['Agent', 'robot'],
   connector: ['Connector', 'plug-connected'], data_catalog: ['Data catalogue', 'book-2']
 };
 

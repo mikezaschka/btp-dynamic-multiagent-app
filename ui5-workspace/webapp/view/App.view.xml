@@ -14,6 +14,11 @@
 						<cq:Icon id="navAgentsIcon" name="robot" />
 					</cq:Button>
 				</cq:Tooltip>
+				<cq:Tooltip id="memoryTip" text="Memory" placement="right" visible="{/memoryOn}">
+					<cq:Button id="navMemory" variant="{= ${/nav} === 'memory' ? 'secondary' : 'ghost' }" size="icon" accessibleName="Memory" class="wsNav" click=".onMemory">
+						<cq:Icon id="navMemoryIcon" name="brain" />
+					</cq:Button>
+				</cq:Tooltip>
 				<cq:Tooltip id="connectorsTip" text="Connectors" placement="right" visible="{/connectorsOn}">
 					<cq:Button id="navConnectors" variant="{= ${/nav} === 'connectors' ? 'secondary' : 'ghost' }" size="icon" accessibleName="Connectors" class="wsNav" click=".onConnectors">
 						<cq:Icon id="navConnectorsIcon" name="plug-connected" />
@@ -53,7 +58,7 @@
 					<cq:MenuItem id="userClassic" value="classic" icon="external-link" text="Classic chat" />
 				</cq:Menu>
 				<cq:Tooltip id="listTip" text="{= ${/listOpen} ? 'Hide the list' : 'Show the list' }" placement="right">
-					<cq:Button id="listToggle" variant="ghost" size="icon" accessibleName="{= ${/listOpen} ? 'Hide the list' : 'Show the list' }" visible="{= ${/nav} !== 'inbox' &amp;&amp; ${/nav} !== 'connectors' }" class="wsNav wsRailList" click=".onToggleList">
+					<cq:Button id="listToggle" variant="ghost" size="icon" accessibleName="{= ${/listOpen} ? 'Hide the list' : 'Show the list' }" visible="{= ${/nav} === 'chat' || ${/nav} === 'agents' }" class="wsNav wsRailList" click=".onToggleList">
 						<cq:Icon id="listToggleIcon" name="layout-sidebar" />
 					</cq:Button>
 				</cq:Tooltip>
@@ -115,6 +120,10 @@
 			<core:Fragment fragmentName="agent.workspace.view.Chat" type="XML" />
 			<core:Fragment fragmentName="agent.workspace.view.Agents" type="XML" />
 			<core:Fragment fragmentName="agent.workspace.view.Editor" type="XML" />
+			<mvc:XMLView id="memory" viewName="agent.workspace.view.Memory" class="wsInbox" visible="{= ${/nav} === 'memory' &amp;&amp; ${/memoryOn} }" />
+			<cq:Stack id="memoryOff" gap="0" class="wsPane" visible="{= ${/nav} === 'memory' &amp;&amp; !${/memoryOn} &amp;&amp; !${/loading} }">
+				<cq:Empty id="memoryOffText" icon="brain" heading="Memory is switched off" text="Your administrator has not switched it on for this app." class="wsInboxNone" />
+			</cq:Stack>
 			<mvc:XMLView id="connectors" viewName="agent.workspace.view.Connectors" class="wsInbox" visible="{= ${/nav} === 'connectors' &amp;&amp; ${/connectorsOn} }" />
 			<cq:Stack id="connectorsOff" gap="0" class="wsPane" visible="{= ${/nav} === 'connectors' &amp;&amp; !${/connectorsOn} &amp;&amp; !${/loading} }">
 				<cq:Empty id="connectorsOffText" icon="plug-connected" heading="Connectors are switched off" text="Your administrator has not switched them on for this app." class="wsInboxNone" />

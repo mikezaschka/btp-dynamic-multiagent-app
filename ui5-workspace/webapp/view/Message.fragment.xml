@@ -29,6 +29,15 @@
 		<cq:Stack gap="2" visible="{= ${notes}.length > 0 }" content="{path: 'notes', templateShareable: false}">
 			<cq:Markdown text="{text}" class="wsMarkdown wsNoteText" />
 		</cq:Stack>
+		<!-- What an agent saved or deleted about the reader is never silent. -->
+		<cq:Stack gap="1" visible="{= ${memories}.length > 0 }" class="wsMemories" content="{path: 'memories', templateShareable: false}">
+			<cq:Stack direction="row" gap="2" alignItems="center">
+				<cq:Icon name="brain" />
+				<cq:Text variant="small" text="{lead}" class="wsMemoryLead" />
+				<cq:Link href="{href}" text="{title}" visible="{= !!${href} }" />
+				<cq:Text variant="small" text="{title}" visible="{= !${href} }" />
+			</cq:Stack>
+		</cq:Stack>
 		<!-- An agent could not use a connector: the sign-in, where it is missed. -->
 		<cq:Stack gap="3" visible="{= ${signIns}.length > 0 }" class="wsConfirms" content="{path: 'signIns', key: 'id', templateShareable: false}">
 			<cq:Card size="sm" class="wsConfirm wsSignIn">

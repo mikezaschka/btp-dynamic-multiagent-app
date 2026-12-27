@@ -63,6 +63,14 @@
           "pattern": "agents/{scope}/{id}"
         },
         {
+          "name": "memory",
+          "pattern": "memory"
+        },
+        {
+          "name": "memoryNote",
+          "pattern": "memory/{note}"
+        },
+        {
           "name": "connectors",
           "pattern": "connectors"
         },

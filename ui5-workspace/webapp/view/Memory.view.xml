@@ -1,0 +1,84 @@
+<mvc:View controllerName="agent.workspace.controller.Memory" xmlns:mvc="sap.ui.core.mvc" xmlns:cq="@cinque/ui/dist" displayBlock="true" height="100%">
+	<!-- What the agents remember about the reader, by who reads it. -->
+	<cq:Stack id="stage" direction="row" gap="0" class="wsStage">
+		<cq:Stack id="pane" gap="0" class="wsPane">
+			<cq:Stack id="head" direction="row" gap="2" alignItems="center" class="wsHead">
+				<cq:Icon id="headIcon" name="brain" class="wsHeadIcon" />
+				<cq:Text id="headTitle" variant="subheading" text="Memory" class="wsTitle" />
+			</cq:Stack>
+			<cq:ScrollArea id="scroll" accessibleName="Memory" class="wsCanvas">
+				<cq:Stack id="body" gap="6" class="wsCanvasBody wsForm">
+					<cq:Stack id="intro" gap="2">
+						<cq:Heading id="heading" level="1" size="1" text="Memory" class="wsPageHeading" />
+						<cq:Text id="introText" variant="muted" text="What the agents remember about you between conversations. The conversation shows it when an agent saves something. Only you see these notes here, and you can change or delete each of them." />
+					</cq:Stack>
+					<cq:Alert id="error" variant="destructive" icon="alert-circle" text="{/memory/error}" visible="{= !!${/memory/error} }" class="wsAlert">
+						<cq:action>
+							<cq:Button id="retry" text="{= ${/memory/expired} ? 'Sign in again' : 'Reload' }" size="sm" variant="outline" click=".onRetry" />
+						</cq:action>
+					</cq:Alert>
+					<cq:Alert id="missing" icon="brain" text="This note no longer exists." visible="{/memory/missing}" />
+					<cq:Skeleton id="loading" class="wsInboxSkeleton" visible="{= !${/memory/loaded} &amp;&amp; !${/memory/error} }" />
+					<cq:Card id="settings" class="wsFormCard" visible="{/memory/loaded}">
+						<cq:Stack id="settingsRow" direction="row" gap="4" wrap="true" alignItems="center" justifyContent="between">
+							<cq:Switch id="enabled" text="Remember things between conversations" description="{= ${/memory/enabled} ? 'The agent you talk to reads its notes and adds new ones.' : 'Agents neither read nor save notes. Yours stay here until you delete them.' }" checked="{/memory/enabled}" enabled="{= !${/memory/switching} }" change=".onSwitch" class="wsMemorySwitch" />
+							<cq:Button id="forgetAll" variant="outline" text="Forget everything" visible="{/memory/some}" click=".onForgetAll" />
+						</cq:Stack>
+					</cq:Card>
+					<cq:Stack id="scopes" gap="4" content="{path: '/memory/scopes', key: 'scope', templateShareable: false}">
+						<cq:Card heading="{title}" headingLevel="2" description="{about}" class="wsFormCard wsMemory">
+							<cq:actions>
+								<cq:Stack direction="row" gap="2" alignItems="center">
+									<cq:Badge variant="secondary" text="{kind}" visible="{= !!${kind} }" class="wsBadge" />
+									<cq:Text variant="caption" text="{count}" />
+								</cq:Stack>
+							</cq:actions>
+							<cq:Stack gap="4">
+								<cq:Text variant="muted" text="No notes yet." visible="{= !${some} }" />
+								<cq:ItemGroup accessibleName="Notes of {title}" visible="{some}" class="wsInboxRows" content="{path: 'notes', key: 'id', templateShareable: false}">
+									<cq:Item interactive="true" variant="outline" heading="{title}" description="{summary}" class="wsChatRow wsInboxRow wsNoteRow" click=".onOpenNote">
+										<cq:Stack direction="row" gap="2" wrap="true" class="wsInboxMeta">
+											<cq:Text variant="caption" text="{by}" />
+											<cq:RelativeTime datetime="{at}" format="short" />
+										</cq:Stack>
+									</cq:Item>
+								</cq:ItemGroup>
+								<cq:Text variant="muted" text="{hint}" visible="{= !!${hint} }" />
+								<cq:Stack direction="row" gap="2" wrap="true">
+									<cq:Button variant="outline" text="Add a note" accessibleName="Add a note to {title}" visible="{may}" click=".onNew">
+										<cq:start>
+											<cq:Icon name="plus" />
+										</cq:start>
+									</cq:Button>
+									<cq:Button variant="ghost" text="Delete these notes" accessibleName="Delete the notes of {title}" visible="{some}" click=".onForgetScope" />
+								</cq:Stack>
+							</cq:Stack>
+						</cq:Card>
+					</cq:Stack>
+				</cq:Stack>
+			</cq:ScrollArea>
+		</cq:Stack>
+		<cq:Dialog id="noteDialog" open="{/memory/note/open}" heading="{= ${/memory/note/id} ? 'Note' : 'New note' }" description="{= ${/memory/note/where} ? ${/memory/note/where} + ' · ' + ${/memory/note/about} : '' }" close=".onNoteClose">
+			<cq:Stack id="noteForm" gap="4">
+				<cq:Field id="noteTitleField" label="Title" required="true" error="{/memory/note/titleError}">
+					<cq:Input id="noteTitle" value="{/memory/note/title}" autofocus="true" enabled="{= !${/memory/note/loading} &amp;&amp; !${/memory/note/busy} }" input=".onNoteInput" class="wsFull" />
+				</cq:Field>
+				<cq:Field id="noteContentField" label="Note" required="true" description="{/memory/note/length}" error="{/memory/note/contentError}">
+					<cq:Textarea id="noteContent" value="{/memory/note/content}" rows="8" placeholder="A preference, or what you work on" enabled="{= !${/memory/note/loading} &amp;&amp; !${/memory/note/busy} }" input=".onNoteInput" class="wsFull" />
+				</cq:Field>
+				<cq:Alert id="noteError" variant="destructive" icon="alert-circle" text="{/memory/note/error}" visible="{= !!${/memory/note/error} }" class="wsAlert" />
+			</cq:Stack>
+			<cq:footer>
+				<cq:Button id="noteDelete" text="Delete" variant="ghost" visible="{= !!${/memory/note/id} }" enabled="{= !${/memory/note/loading} &amp;&amp; !${/memory/note/busy} }" class="wsNoteDelete" click=".onNoteDelete" />
+				<cq:Button id="noteCancel" text="Cancel" variant="outline" enabled="{= !${/memory/note/busy} }" click=".onNoteCancel" />
+				<cq:Button id="noteSave" text="{= ${/memory/note/busy} ? 'Saving…' : 'Save note' }" enabled="{= !${/memory/note/loading} &amp;&amp; !${/memory/note/busy} }" click=".onNoteSave" />
+			</cq:footer>
+		</cq:Dialog>
+		<cq:AlertDialog id="ask" open="{/memory/ask/open}" heading="{/memory/ask/title}" description="{/memory/ask/text}" close=".onAskClose">
+			<cq:footer>
+				<cq:Button id="askCancel" text="Cancel" variant="outline" click=".onAskClose" />
+				<cq:Button id="askOk" text="{/memory/ask/label}" variant="destructive" click=".onAskOk" />
+			</cq:footer>
+		</cq:AlertDialog>
+	</cq:Stack>
+</mvc:View>

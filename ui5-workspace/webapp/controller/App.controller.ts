@@ -12,7 +12,9 @@ import Confirmations from './Confirmations';
 import type { CardDecision } from '../model/confirm';
 import { BLOCKED, signInView, TIMEOUT, WAITING, wantsSignIn, type Connector, type Note } from '../model/connectors';
 import { listConnectors, signIn } from '../service/SignIn';
+import { lineView } from '../model/memory';
 import type Connectors from './Connectors.controller';
+import type Memory from './Memory.controller';
 import type Inbox from './Inbox.controller';
 import type View from 'sap/ui/core/mvc/View';
 import type Component from '../Component';
@@ -77,6 +79,7 @@ export default class App extends Controller {
   private set(path: string, value: any) { this.model().setProperty(path, value); }
   private row(event: Event): any { return (event.getSource() as Control).getBindingContext()?.getObject(); }
   private inbox(): Inbox { return (this.byId('inbox') as View).getController() as Inbox; }
+  private memory(): Memory { return (this.byId('memory') as View).getController() as Memory; }
   private connectors(): Connectors { return (this.byId('connectors') as View).getController() as Connectors; }
   private phone(): boolean { return window.innerWidth <= PHONE; }
 
@@ -138,7 +141,7 @@ export default class App extends Controller {
   private async bootstrap() {
     try {
       const me = await request('/chat/api/me');
-      this.set('/principal', me.principal); this.set('/developer', me.developer); this.set('/limits', me.limits); this.set('/connectorsOn', !!me.connectors);
+      this.set('/principal', me.principal); this.set('/developer', me.developer); this.set('/limits', me.limits); this.set('/connectorsOn', !!me.connectors); this.set('/memoryOn', !!me.memory);
       if (me.approver) { this.set('/approver', true); this.inbox().start(); }
       const models = [{name: '', label: 'Default model'}, ...me.models.map((m: any) => typeof m === 'string' ? {name: m, label: m} : {...m, name: m.name || m.id, label: m.label || m.name || m.id})];
       this.set('/models', models); this.set('/modelMenu', models);
@@ -208,9 +211,13 @@ export default class App extends Controller {
     this.closeSide(false); this.files = []; this.updateFiles();
     this.set('/error', '');
     if (this.get('/nav') === 'inbox' && !name.startsWith('inbox')) this.inbox().leave();
+    if (this.get('/nav') === 'memory' && !name.startsWith('memory')) this.memory().leave();
     if (this.get('/nav') === 'connectors' && name !== 'connectors') this.connectors().leave();
     try {
-      if (name === 'connectors') {
+      if (name === 'memory' || name === 'memoryNote') {
+        this.set('/nav', 'memory'); this.set('/editor', null);
+        if (this.get('/memoryOn')) await this.memory().open(args.note || '');
+      } else if (name === 'connectors') {
         this.set('/nav', 'connectors'); this.set('/editor', null);
         if (this.get('/connectorsOn')) await this.connectors().open();
       } else if (name === 'inbox' || name === 'inboxItem') {
@@ -244,6 +251,7 @@ export default class App extends Controller {
 
   onChat(): void { this.navigate(this.get('/chat/id') ? 'chat' : 'home', this.get('/chat/id') ? {id: this.get('/chat/id')} : {}); }
   onAgents(): void { this.navigate('agents', {scope: this.get('/scope') || 'mine'}); }
+  onMemory(): void { this.navigate('memory'); }
   onConnectors(): void { this.navigate('connectors'); }
   onInbox(): void { this.navigate('inbox'); }
   onScope(): void { this.navigate('agents', {scope: this.get('/scope')}); }
@@ -357,6 +365,7 @@ export default class App extends Controller {
       usage: usageRows(usage),
       hasArtifacts: files.length > 0 || (this.get('/chat/access') === 'advanced' && /```[\s\S]*```/.test(m.content || '')),
       notes: parts.filter((p: any) => ['note', 'message'].includes(p.type) && p.text),
+      memories: parts.map(lineView).filter(Boolean),
       signIns: parts.map((p: any) => signInView(p, this.signIns.get(String(p.connector_id)))).filter(Boolean),
       cards: this.confirmations.views(parts, this.get('/chat/id')),
       files: files.map(fileView), authUrl};
@@ -489,6 +498,7 @@ export default class App extends Controller {
         if (previous) Object.assign(previous, d); else parts.push({type: event.type, ...d});
       }
       if (event.type === 'note') this.set('/working', d.text || 'Working…');
+      if (event.type === 'memory') parts.push({type: 'memory', ...d});
       if (event.type === 'message') parts.push({type: event.type, ...d});
       if (event.type === 'file' && !parts.some((p: any) => p.type === 'file' && p.file_id === d.file_id)) parts.push({type: 'file', ...d});
       if (event.type === 'connector') {
