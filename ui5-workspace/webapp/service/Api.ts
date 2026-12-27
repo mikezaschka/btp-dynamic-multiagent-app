@@ -45,10 +45,21 @@ export async function sendTurn(id: string, text: string, files: File[], onEvent:
   if (!res.ok) await refused(res);
   await consumeStream(res, onEvent);
 }
-export async function reattach(id: string, onEvent: (event: StreamEvent) => void, signal: AbortSignal) {
-  const res = await fetch(`/chat/api/conversations/${encodeURIComponent(id)}/stream`, {signal, credentials: 'same-origin', headers: {'X-Requested-With': 'XMLHttpRequest', Accept: 'text/event-stream'}});
+export async function openStream(path: string, onEvent: (event: StreamEvent) => void, signal: AbortSignal, onOpen?: () => void) {
+  const res = await fetch(path, {signal, credentials: 'same-origin', headers: {'X-Requested-With': 'XMLHttpRequest', Accept: 'text/event-stream'}});
   if (!res.ok) await refused(res);
+  onOpen?.();
   await consumeStream(res, onEvent);
+}
+export function reattach(id: string, onEvent: (event: StreamEvent) => void, signal: AbortSignal) {
+  return openStream(`/chat/api/conversations/${encodeURIComponent(id)}/stream`, onEvent, signal);
+}
+export async function postForm<T = any>(path: string, text: string, files: File[]): Promise<T> {
+  const body = new FormData(); body.append('text', text);
+  files.forEach(file => body.append('files', file, file.name));
+  const res = await fetch(path, {method: 'POST', body, credentials: 'same-origin', headers: {'X-Requested-With': 'XMLHttpRequest'}});
+  if (!res.ok) await refused(res);
+  return res.json();
 }
 async function consumeStream(res: Response, onEvent: (event: StreamEvent) => void) {
   if (!res.body) throw new Error('The server did not return a stream.');

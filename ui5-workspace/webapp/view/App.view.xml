@@ -9,6 +9,12 @@
 						<cq:Icon id="navChatIcon" name="{= ${/nav} === 'chat' ? 'messages-filled' : 'messages' }" />
 					</cq:Button>
 				</cq:Tooltip>
+				<cq:Tooltip id="channelsTip" text="Channels" placement="right" visible="{/channelsOn}">
+					<cq:Button id="navChannels" variant="{= ${/nav} === 'channels' ? 'secondary' : 'ghost' }" size="icon" accessibleName="{= ${/channels/unread} ? 'Channels, ' + ${/channels/unread} + ' unread' : 'Channels' }" class="wsNav" click=".onChannels">
+						<cq:Icon id="navChannelsIcon" name="users" />
+						<cq:Badge id="navChannelsCount" size="sm" text="{= ${/channels/unread} > 99 ? '99+' : '' + ${/channels/unread} }" visible="{= ${/channels/unread} > 0 }" class="wsNavCount" />
+					</cq:Button>
+				</cq:Tooltip>
 				<cq:Tooltip id="agentsTip" text="Agents" placement="right">
 					<cq:Button id="navAgents" variant="{= ${/nav} === 'agents' ? 'secondary' : 'ghost' }" size="icon" accessibleName="Agents" class="wsNav" click=".onAgents">
 						<cq:Icon id="navAgentsIcon" name="robot" />
@@ -120,6 +126,10 @@
 			<core:Fragment fragmentName="agent.workspace.view.Chat" type="XML" />
 			<core:Fragment fragmentName="agent.workspace.view.Agents" type="XML" />
 			<core:Fragment fragmentName="agent.workspace.view.Editor" type="XML" />
+			<mvc:XMLView id="channels" viewName="agent.workspace.view.Channels" class="wsInbox" visible="{= ${/nav} === 'channels' &amp;&amp; ${/channelsOn} }" />
+			<cq:Stack id="channelsOff" gap="0" class="wsPane" visible="{= ${/nav} === 'channels' &amp;&amp; !${/channelsOn} &amp;&amp; !${/loading} }">
+				<cq:Empty id="channelsOffText" icon="users" heading="Channels are not available" text="This app does not offer team channels." class="wsInboxNone" />
+			</cq:Stack>
 			<mvc:XMLView id="memory" viewName="agent.workspace.view.Memory" class="wsInbox" visible="{= ${/nav} === 'memory' &amp;&amp; ${/memoryOn} }" />
 			<cq:Stack id="memoryOff" gap="0" class="wsPane" visible="{= ${/nav} === 'memory' &amp;&amp; !${/memoryOn} &amp;&amp; !${/loading} }">
 				<cq:Empty id="memoryOffText" icon="brain" heading="Memory is switched off" text="Your administrator has not switched it on for this app." class="wsInboxNone" />

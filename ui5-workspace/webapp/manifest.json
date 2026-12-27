@@ -71,6 +71,18 @@
           "pattern": "memory/{note}"
         },
         {
+          "name": "channels",
+          "pattern": "channels"
+        },
+        {
+          "name": "channel",
+          "pattern": "channels/{id}"
+        },
+        {
+          "name": "join",
+          "pattern": "join/{token}"
+        },
+        {
           "name": "connectors",
           "pattern": "connectors"
         },

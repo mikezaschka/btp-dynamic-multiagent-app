@@ -13,6 +13,7 @@ import type { CardDecision } from '../model/confirm';
 import { BLOCKED, signInView, TIMEOUT, WAITING, wantsSignIn, type Connector, type Note } from '../model/connectors';
 import { listConnectors, signIn } from '../service/SignIn';
 import { lineView } from '../model/memory';
+import type Channels from './Channels.controller';
 import type Connectors from './Connectors.controller';
 import type Memory from './Memory.controller';
 import type Inbox from './Inbox.controller';
@@ -80,6 +81,7 @@ export default class App extends Controller {
   private row(event: Event): any { return (event.getSource() as Control).getBindingContext()?.getObject(); }
   private inbox(): Inbox { return (this.byId('inbox') as View).getController() as Inbox; }
   private memory(): Memory { return (this.byId('memory') as View).getController() as Memory; }
+  private channels(): Channels { return (this.byId('channels') as View).getController() as Channels; }
   private connectors(): Connectors { return (this.byId('connectors') as View).getController() as Connectors; }
   private phone(): boolean { return window.innerWidth <= PHONE; }
 
@@ -142,6 +144,7 @@ export default class App extends Controller {
     try {
       const me = await request('/chat/api/me');
       this.set('/principal', me.principal); this.set('/developer', me.developer); this.set('/limits', me.limits); this.set('/connectorsOn', !!me.connectors); this.set('/memoryOn', !!me.memory);
+      if (me.channels) { this.set('/channelsOn', true); this.channels().start(me.principal, me.limits); }
       if (me.approver) { this.set('/approver', true); this.inbox().start(); }
       const models = [{name: '', label: 'Default model'}, ...me.models.map((m: any) => typeof m === 'string' ? {name: m, label: m} : {...m, name: m.name || m.id, label: m.label || m.name || m.id})];
       this.set('/models', models); this.set('/modelMenu', models);
@@ -212,11 +215,15 @@ export default class App extends Controller {
     this.set('/error', '');
     if (this.get('/nav') === 'inbox' && !name.startsWith('inbox')) this.inbox().leave();
     if (this.get('/nav') === 'memory' && !name.startsWith('memory')) this.memory().leave();
+    if (this.get('/nav') === 'channels' && !['channels', 'channel', 'join'].includes(name)) this.channels().leave();
     if (this.get('/nav') === 'connectors' && name !== 'connectors') this.connectors().leave();
     try {
       if (name === 'memory' || name === 'memoryNote') {
         this.set('/nav', 'memory'); this.set('/editor', null);
         if (this.get('/memoryOn')) await this.memory().open(args.note || '');
+      } else if (name === 'channels' || name === 'channel' || name === 'join') {
+        this.set('/nav', 'channels'); this.set('/editor', null);
+        if (this.get('/channelsOn')) { if (name === 'join') await this.channels().join(args.token); else await this.channels().open(args.id || ''); }
       } else if (name === 'connectors') {
         this.set('/nav', 'connectors'); this.set('/editor', null);
         if (this.get('/connectorsOn')) await this.connectors().open();
@@ -252,6 +259,7 @@ export default class App extends Controller {
   onChat(): void { this.navigate(this.get('/chat/id') ? 'chat' : 'home', this.get('/chat/id') ? {id: this.get('/chat/id')} : {}); }
   onAgents(): void { this.navigate('agents', {scope: this.get('/scope') || 'mine'}); }
   onMemory(): void { this.navigate('memory'); }
+  onChannels(): void { this.navigate('channels'); }
   onConnectors(): void { this.navigate('connectors'); }
   onInbox(): void { this.navigate('inbox'); }
   onScope(): void { this.navigate('agents', {scope: this.get('/scope')}); }

@@ -1,0 +1,75 @@
+<mvc:View controllerName="agent.workspace.controller.ChannelPeople" xmlns:mvc="sap.ui.core.mvc" xmlns:cq="@cinque/ui/dist">
+	<!-- Who is in the channel, and how somebody gets in. The controls are there for the owner. -->
+	<cq:Dialog id="dialog" open="{/channels/people/open}" heading="People and agents" class="wsPeopleDialog" close=".onClose">
+		<cq:Stack id="body" gap="6">
+			<cq:Alert id="error" variant="destructive" icon="alert-circle" text="{/channels/people/error}" visible="{= !!${/channels/people/error} }" class="wsAlert" />
+			<cq:Field id="nameField" label="Name" error="{/channels/people/nameError}" visible="{= !!${/channels/people/owner} }">
+				<cq:Stack id="nameRow" direction="row" gap="2">
+					<cq:Input id="name" value="{/channels/people/name}" enabled="{= !${/channels/people/busy} }" input=".onNameInput" class="wsFull" />
+					<cq:Button id="rename" variant="outline" text="Rename" enabled="{= !${/channels/people/busy} }" click=".onRename" />
+				</cq:Stack>
+			</cq:Field>
+
+			<cq:Stack id="peoplePart" gap="3">
+				<cq:Heading id="peopleTitle" level="3" size="5" text="People" />
+				<cq:ItemGroup id="people" accessibleName="People" class="wsInboxRows" content="{path: '/channels/people/people', key: 'principal', templateShareable: false}">
+					<cq:Item size="sm" variant="outline" heading="{name}" description="{detail}">
+						<cq:media>
+							<cq:Avatar name="{name}" size="sm" />
+						</cq:media>
+						<cq:actions>
+							<cq:Badge variant="secondary" text="{tag}" visible="{= !!${tag} }" class="wsBadge" />
+							<cq:Button variant="ghost" size="sm" text="Remove" accessibleName="Remove {name}" visible="{removable}" enabled="{= !${/channels/people/busy} }" click=".onRemovePerson" />
+						</cq:actions>
+					</cq:Item>
+				</cq:ItemGroup>
+				<cq:Combobox id="addPerson" manual="true" searchDelay="250" loading="{/channels/people/searching}" noMatchText="{/channels/people/hint}" placeholder="Add a person" accessibleName="Add a person" enabled="{= !${/channels/people/busy} }" visible="{= !!${/channels/people/owner} }" search=".onSearch" change=".onAddPerson" class="wsFull" content="{path: '/channels/people/found', templateShareable: false}">
+					<cq:SelectOption value="{key}" text="{text}" description="{detail}" />
+				</cq:Combobox>
+			</cq:Stack>
+
+			<cq:Stack id="agentsPart" gap="3">
+				<cq:Heading id="agentsTitle" level="3" size="5" text="Agents" />
+				<cq:Text id="noAgents" variant="muted" text="No agents yet." visible="{= ${/channels/people/agents}.length === 0 }" />
+				<cq:ItemGroup id="agents" accessibleName="Agents" class="wsInboxRows" visible="{= ${/channels/people/agents}.length > 0 }" content="{path: '/channels/people/agents', key: 'name', templateShareable: false}">
+					<cq:Item size="sm" variant="outline" heading="{name}" description="{detail}">
+						<cq:media>
+							<cq:Avatar icon="robot" size="sm" />
+						</cq:media>
+						<cq:actions>
+							<cq:Badge variant="secondary" text="{tag}" visible="{= !!${tag} }" class="wsBadge" />
+							<cq:Button variant="ghost" size="sm" text="Remove" accessibleName="Remove {name}" visible="{removable}" enabled="{= !${/channels/people/busy} }" click=".onRemoveAgent" />
+						</cq:actions>
+					</cq:Item>
+				</cq:ItemGroup>
+				<cq:Combobox id="addAgent" placeholder="Add an agent" accessibleName="Add an agent" noMatchText="No other agent is offered." enabled="{= !${/channels/people/busy} }" visible="{= !!${/channels/people/owner} }" change=".onAddAgent" class="wsFull" content="{path: '/channels/people/offered', templateShareable: false}">
+					<cq:SelectOption value="{key}" text="{text}" description="{detail}" />
+				</cq:Combobox>
+			</cq:Stack>
+
+			<cq:Stack id="linkPart" gap="3" visible="{= !!${/channels/people/owner} }">
+				<cq:Heading id="linkTitle" level="3" size="5" text="Invite link" />
+				<cq:Text id="linkText" variant="muted" text="{= ${/channels/people/link} ? 'Copy it now: it is shown only once. Whoever opens it joins the channel.' : ${/channels/people/linkActive} ? 'A link is active. A new one replaces it.' : 'Whoever opens the link joins the channel.' }" />
+				<cq:Stack id="linkRow" direction="row" gap="2" alignItems="center" visible="{= !!${/channels/people/link} }">
+					<cq:Input id="link" value="{/channels/people/link}" readonly="true" accessibleName="Invite link" class="wsFull" />
+					<cq:CopyButton id="linkCopy" value="{/channels/people/link}" accessibleName="Copy the invite link" copied=".onCopied" />
+				</cq:Stack>
+				<cq:Stack id="linkActions" direction="row" gap="2" wrap="true">
+					<cq:Button id="linkMake" variant="outline" text="{= ${/channels/people/linkActive} ? 'Make a new link' : 'Create a link' }" enabled="{= !${/channels/people/busy} }" click=".onMakeLink" />
+					<cq:Button id="linkDrop" variant="ghost" text="Switch it off" visible="{= !!${/channels/people/linkActive} }" enabled="{= !${/channels/people/busy} }" click=".onDropLink" />
+				</cq:Stack>
+			</cq:Stack>
+		</cq:Stack>
+		<cq:footer>
+			<cq:Button id="delete" text="Delete channel" variant="ghost" visible="{= !!${/channels/people/owner} }" class="wsNoteDelete" click=".onDelete" />
+			<cq:Button id="leave" text="Leave channel" variant="ghost" visible="{= !${/channels/people/owner} }" class="wsNoteDelete" click=".onLeave" />
+			<cq:Button id="done" text="Done" variant="outline" click=".onClose" />
+		</cq:footer>
+	</cq:Dialog>
+	<cq:AlertDialog id="ask" open="{/channels/ask/open}" heading="{/channels/ask/title}" description="{/channels/ask/text}" close=".onAskClose">
+		<cq:footer>
+			<cq:Button id="askCancel" text="Cancel" variant="outline" click=".onAskClose" />
+			<cq:Button id="askOk" text="{/channels/ask/label}" variant="destructive" click=".onAskOk" />
+		</cq:footer>
+	</cq:AlertDialog>
+</mvc:View>
