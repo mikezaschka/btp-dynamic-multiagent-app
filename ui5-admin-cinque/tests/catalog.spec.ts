@@ -88,7 +88,7 @@ test('two entries of one source are not linked', async ({page}, info) => {
   test.skip(small(page), 'Drawn with a pointer.');
   const s = await fake(page, d => { d.catalog.nodes.push({...d.catalog.nodes[1], id: 5, name: 'Items', label: 'Items'}); }); await page.goto('index.html#/data-catalog'); await expect(page.locator('cq-flow-node')).toHaveCount(3); await settled(page);
   // While the line is drawn, what it cannot end at is pale and says so.
-  await block(page, 'Centres').getByRole('button', {name: /^Connect/}).focus(); await page.keyboard.press('Enter'); await expect(block(page, 'Items')).toHaveAttribute('aria-disabled', 'true'); await expect(block(page, 'Plan query')).not.toHaveAttribute('aria-disabled', 'true'); await shot(page, 'catalog-map-drawing', info.project.name); await page.keyboard.press('Escape');
+  await block(page, 'Centres').getByRole('button', {name: /^Connect .*Right edge/}).focus(); await page.keyboard.press('Enter'); await expect(block(page, 'Items')).toHaveAttribute('aria-disabled', 'true'); await expect(block(page, 'Plan query')).not.toHaveAttribute('aria-disabled', 'true'); await shot(page, 'catalog-map-drawing', info.project.name); await page.keyboard.press('Escape');
   await draw(page, 'Centres', 'Items'); await settled(page); expect(s.sent('POST', '/data-catalog/edges')).toHaveLength(0);
 });
 
