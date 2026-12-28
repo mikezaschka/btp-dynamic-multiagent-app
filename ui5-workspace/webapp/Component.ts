@@ -56,7 +56,8 @@ export default class Component extends UIComponent {
       connectorsOn: false,
       connectors: {rows: [], count: '', loaded: false, error: '', expired: false, ask: {open: false, title: '', text: ''}},
       scope: 'mine', agentQuery: '', counts: {mine: 0, shared: 0, skills: 0}, agentCards: [], skillRows: [],
-      skill: {open: false, name: '', description: '', content: ''},
+      skill: {open: false, name: '', description: ''},
+      skills: {form: {open: false}, ask: {open: false, title: '', text: '', label: ''}},
       editor: null, editable: false, dirty: false, saving: false, selectedRef: '',
       skillChoices: [], consultChoices: []
     });

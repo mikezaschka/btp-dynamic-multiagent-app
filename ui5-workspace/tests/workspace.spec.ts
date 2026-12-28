@@ -324,7 +324,7 @@ test('context meter sits before Send; steps open by keyboard; no overflow', asyn
   await steps.focus();
   await page.keyboard.press('Enter');
   await expect(page.locator('cq-plan-step')).toHaveCount(2);
-  const first = page.locator('cq-plan-step').first().getByRole('button');
+  const first = page.locator('cq-plan-step').first().getByRole('button').first();
   await first.focus();
   await page.keyboard.press('Enter');
   await expect(first).toHaveAttribute('aria-expanded', 'true');

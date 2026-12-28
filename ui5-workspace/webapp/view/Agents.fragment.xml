@@ -1,14 +1,19 @@
 <core:FragmentDefinition xmlns:core="sap.ui.core" xmlns:cq="@cinque/ui/dist" xmlns:html="sap.html">
-	<!-- The agents a question can be addressed to: the reader's own, the shared ones, and the skills they read. -->
+	<!-- The agents a question can be addressed to: the reader's own, the shared ones, and the skills they use. -->
 	<cq:Stack id="agentsStage" direction="row" gap="0" class="wsStage" visible="{= ${/nav} === 'agents' &amp;&amp; !${/editor} }">
 		<cq:Stack id="agentsPane" gap="0" class="wsPane">
 			<cq:Stack id="agentsHead" direction="row" gap="2" alignItems="center" class="wsHead">
 				<cq:Icon id="agentsHeadIcon" name="robot" class="wsHeadIcon" />
 				<cq:Text id="agentsTitle" variant="subheading" text="Agents" class="wsTitle" />
-				<cq:Search id="agentSearch" value="{/agentQuery}" placeholder="Search" accessibleName="Search agents" size="sm" class="wsHeadSearch" input=".onAgentSearch" />
+				<cq:Search id="agentSearch" value="{/agentQuery}" placeholder="Search" accessibleName="{= ${/scope} === 'skills' ? 'Search skills' : 'Search agents' }" size="sm" class="wsHeadSearch" input=".onAgentSearch" />
 				<cq:Button id="newAgent" variant="outline" text="New agent" class="wsNew" visible="{= ${/scope} === 'mine' || (${/scope} === 'shared' &amp;&amp; ${/admin}) }" click=".onCreateAgent">
 					<cq:start>
 						<cq:Icon id="newAgentIcon" name="plus" />
+					</cq:start>
+				</cq:Button>
+				<cq:Button id="newSkill" variant="outline" text="New skill" class="wsNew" visible="{= ${/scope} === 'skills' }" click=".onCreateSkill">
+					<cq:start>
+						<cq:Icon id="newSkillIcon" name="plus" />
 					</cq:start>
 				</cq:Button>
 			</cq:Stack>
@@ -16,7 +21,7 @@
 				<cq:Stack id="agentsBody" gap="6" class="wsCanvasBody">
 					<cq:Stack id="agentsIntro" gap="2">
 						<cq:Heading id="agentsHeading" level="1" size="1" text="Agents" class="wsPageHeading" />
-						<cq:Text id="agentsIntroText" variant="muted" text="The agents a question can be addressed to, and the skills they read." />
+						<cq:Text id="agentsIntroText" variant="muted" text="The agents a question can be addressed to, and the skills they use." />
 					</cq:Stack>
 					<cq:Alert id="agentsError" variant="destructive" icon="alert-circle" text="{/error}" dismissible="true" visible="{= !!${/error} }" class="wsAlert" close=".onDismissError" />
 					<cq:Tabs id="agentTabs" value="{/scope}" variant="line" accessibleName="Agents" tabChange=".onScope">
@@ -64,11 +69,16 @@
 								<cq:Icon name="book-2" />
 							</cq:media>
 							<cq:actions>
+								<cq:Text variant="caption" text="{used}" visible="{= !!${used} }" />
 								<cq:Badge variant="secondary" text="{scopeLabel}" />
 							</cq:actions>
 						</cq:Item>
 					</cq:ItemGroup>
-					<cq:Empty id="skillsEmpty" icon="book-2" heading="No skills yet" text="Skills are reusable instructions an agent reads on demand." visible="{= ${/scope} === 'skills' &amp;&amp; ${/skillRows}.length === 0 &amp;&amp; !${/loading} }" class="wsEmpty" />
+					<cq:Empty id="skillsEmpty" icon="book-2" heading="{= ${/agentQuery} ? 'No matching skills' : 'No skills yet' }" text="{= ${/agentQuery} ? '' : 'A skill holds instructions you write once and give to several of your agents.' }" visible="{= ${/scope} === 'skills' &amp;&amp; ${/skillRows}.length === 0 &amp;&amp; !${/loading} }" class="wsEmpty">
+						<cq:actions>
+							<cq:Button id="emptyNewSkill" text="New skill" visible="{= !${/agentQuery} }" click=".onCreateSkill" />
+						</cq:actions>
+					</cq:Empty>
 				</cq:Stack>
 			</cq:ScrollArea>
 		</cq:Stack>

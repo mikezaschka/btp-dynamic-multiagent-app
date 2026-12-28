@@ -64,11 +64,19 @@
 
 					<cq:Card id="skillsCard" heading="Skills" headingLevel="2" class="wsFormCard" visible="{/editable}">
 						<cq:Stack id="skills" gap="3">
-							<cq:Text id="skillsNote" variant="muted" text="Reusable instructions the agent reads on demand." />
+							<cq:Text id="skillsNote" variant="muted" text="Reusable instructions this agent gets besides its own." />
 							<cq:Stack id="skillGrid" class="wsChoiceGrid" content="{path: '/skillChoices', templateShareable: false}">
 								<cq:Checkbox text="{label}" checked="{selected}" change=".onDirty" />
 							</cq:Stack>
 							<cq:Text id="noSkills" variant="caption" text="No skills available yet." visible="{= ${/skillChoices}.length === 0 }" />
+							<!-- An agent of the reader takes skills of the reader; a shared one only those of the administration. -->
+							<cq:Stack id="skillsAdd" direction="row" visible="{= ${/scope} === 'mine' }">
+								<cq:Button id="addSkill" variant="outline" size="sm" text="New skill" click=".onAddSkill">
+									<cq:start>
+										<cq:Icon id="addSkillIcon" name="plus" />
+									</cq:start>
+								</cq:Button>
+							</cq:Stack>
 						</cq:Stack>
 					</cq:Card>
 

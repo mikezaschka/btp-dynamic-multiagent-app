@@ -17,6 +17,8 @@ import type Channels from './Channels.controller';
 import type Connectors from './Connectors.controller';
 import type Memory from './Memory.controller';
 import type Routines from './Routines.controller';
+import type Skills from './Skills.controller';
+import { rows } from '../model/skills';
 import type Inbox from './Inbox.controller';
 import type View from 'sap/ui/core/mvc/View';
 import type Component from '../Component';
@@ -83,6 +85,7 @@ export default class App extends Controller {
   private inbox(): Inbox { return (this.byId('inbox') as View).getController() as Inbox; }
   private memory(): Memory { return (this.byId('memory') as View).getController() as Memory; }
   private channels(): Channels { return (this.byId('channels') as View).getController() as Channels; }
+  private skills(): Skills { return (this.byId('skillForm') as View).getController() as Skills; }
   private routines(): Routines { return (this.byId('routines') as View).getController() as Routines; }
   private connectors(): Connectors { return (this.byId('connectors') as View).getController() as Connectors; }
   private phone(): boolean { return window.innerWidth <= PHONE; }
@@ -219,6 +222,7 @@ export default class App extends Controller {
     if (this.get('/nav') === 'inbox' && !name.startsWith('inbox')) this.inbox().leave();
     if (this.get('/nav') === 'memory' && !name.startsWith('memory')) this.memory().leave();
     if (this.get('/nav') === 'channels' && !['channels', 'channel', 'join'].includes(name)) this.channels().leave();
+    if (this.get('/nav') === 'agents') this.skills().leave();
     if (this.get('/nav') === 'routines' && name !== 'routines') this.routines().leave();
     if (this.get('/nav') === 'connectors' && name !== 'connectors') this.connectors().leave();
     try {
@@ -707,10 +711,7 @@ export default class App extends Controller {
     await this.loadCatalog();
     if (this.get('/admin')) { this.shared = await request('/admin/api/agents'); this.set('/counts/shared', this.shared.length); }
     else this.shared = this.catalog.agents;
-    this.set('/skillRows', [
-      ...this.personalSkills.map(s => ({...s, scope: 'mine', scopeLabel: 'Mine'})),
-      ...this.catalog.skills.map((s: any) => ({...s, scope: 'admin', scopeLabel: 'Shared'}))]);
-    this.agentCards();
+    this.skillRows(); this.agentCards();
   }
 
   private agentCards() {
@@ -730,7 +731,9 @@ export default class App extends Controller {
     this.set('/agentCards', cards.filter((a: any) => `${a.name} ${a.description || ''}`.toLowerCase().includes(query)));
   }
 
-  onAgentSearch(): void { this.agentCards(); }
+  private skillRows() { this.set('/skillRows', rows(this.personalSkills, this.catalog.skills, this.mine, this.get('/agentQuery') || '')); }
+
+  onAgentSearch(): void { this.agentCards(); this.skillRows(); }
   onCreateAgent(): void { this.navigate('agent', {scope: this.get('/scope') === 'shared' ? 'shared' : 'mine', id: 'new'}); }
   onOpenAgent(event: Event): void {
     if (Date.now() - this.menuClicked < 100) return;
@@ -744,7 +747,19 @@ export default class App extends Controller {
   }
   onSkill(event: Event): void {
     const skill = this.row(event);
-    this.set('/skill', {open: true, name: skill.name, description: `${skill.scopeLabel} skill${skill.description ? ' · ' + skill.description : ''}`, content: skill.content || ''});
+    if (skill.scope === 'mine') this.editSkill(this.personalSkills.find(s => s.id === skill.id));
+    else this.set('/skill', {open: true, name: skill.name, description: skill.description || 'Shared skill'});
+  }
+  onCreateSkill(): void { this.editSkill(); }
+  private editSkill(skill?: any) { this.skills().edit(skill, {skills: this.personalSkills, agents: this.mine}, () => this.loadAgents().catch(e => this.report(e))); }
+  /** From the form of an agent: the new skill is there at once, and chosen. The rest of the form stays as it is. */
+  onAddSkill(): void {
+    this.skills().edit(undefined, {skills: this.personalSkills, agents: this.mine}, async saved => {
+      if (!saved || !this.get('/editor')) return;
+      this.set('/skillChoices', [...this.get('/skillChoices'), {...saved, scope: 'mine', label: `${saved.name} (yours)`, selected: true}]);
+      this.onDirty();
+      await this.loadAgents().catch(e => this.report(e));
+    });
   }
   onSkillClose(): void { this.set('/skill/open', false); }
 
@@ -767,7 +782,7 @@ export default class App extends Controller {
       servers: (agent.mcp_servers || []).map((s: any) => ({...s, auth_mode: s.auth_mode || 'none'}))});
     this.set('/dirty', false);
     const skills = shared ? (admin ? await request('/admin/api/skills') : []) : [...this.catalog.skills.map((s: any) => ({...s, scope: 'admin'})), ...this.personalSkills.map(s => ({...s, scope: 'mine'}))];
-    this.set('/skillChoices', skills.map((s: any) => ({...s, label: `${s.name}${shared ? '' : s.scope === 'mine' ? ' · Mine' : ' · Shared'}`, selected: shared ? agent.skills.includes(s.name) : agent.skills?.some((r: any) => r.name === s.name && r.scope === s.scope)})));
+    this.set('/skillChoices', skills.map((s: any) => ({...s, label: `${s.name}${shared ? '' : s.scope === 'mine' ? ' (yours)' : ' (shared)'}`, selected: shared ? agent.skills.includes(s.name) : agent.skills?.some((r: any) => r.name === s.name && r.scope === s.scope)})));
     this.set('/consultChoices', (shared ? this.shared : this.catalog.agents).filter((a: any) => a.name !== agent.name).map((a: any) => ({...a, selected: (shared ? agent.peers : agent.consults)?.includes(a.name) || false})));
   }
 

@@ -21,7 +21,7 @@ Updated: 2026-12-23. Scope: the unified workspace at `/workspace`, rebuilt on th
 | Files of an answer | Item (outline) cards with Link download; Artifact side panel | The existing sanitized renderer in a same-origin frame. Focus returns to the opener. |
 | Pane and side | Resizable + ResizablePanel; the handle is the gap between them | The reader drags the handle or uses the arrow keys; the share is kept per panel kind (details, files) in localStorage. At ≤ 52rem the side lies over the pane and there is no handle. |
 | Errors | Alert (destructive, dismissible); toast for confirmations | Errors stay until dismissed; "Sign in again" on 401. |
-| Agents | Tabs (line), Item cards, Status, Menu, Empty, Search | Personal via `/chat/api/my/agents`, shared via catalog (or admin API for admins). Skills listed read-only. |
+| Agents | Tabs (line), Item cards, Status, Menu, Empty, Search | Personal via `/chat/api/my/agents`, shared via catalog (or admin API for admins). Own skills via `/chat/api/my/skills` in a Dialog, also from the form of an agent; shared skills read-only. |
 | Agent editor | Card sections, Field, Input, Textarea, Select, Checkbox | Unchanged payloads; unsaved-changes guard (AlertDialog). |
 | Inbox: place | Rail Button with Badge, only for `/chat/api/me.approver` | The count of `/inbox/api/count`, also in the button's name. Hiding it is no authorisation: `/inbox/api` checks the role on every call. |
 | Inbox: list | Tabs (line), ItemGroup + Item (outline), Status, RelativeTime, Empty, Skeleton | `items?status=waiting\|decided`, at most 200, newest first. Read again every 15 s while the page is visible and in use; the count alone once a minute elsewhere. |
@@ -56,7 +56,7 @@ Updated: 2026-12-23. Scope: the unified workspace at `/workspace`, rebuilt on th
 
 ## Not carried over from the original chat
 
-Personal skill editing, import/export of agents and skills. Dashboards, documents and code are shown through the existing preview renderer.
+Import/export of agents and skills. Dashboards, documents and code are shown through the existing preview renderer.
 
 ## Verification
 

@@ -1,0 +1,28 @@
+<mvc:View controllerName="agent.workspace.controller.Skills" xmlns:mvc="sap.ui.core.mvc" xmlns:cq="@cinque/ui/dist">
+	<!-- The form of an own skill, over the list of skills and over the form of an agent. -->
+	<cq:Dialog id="form" open="{/skills/form/open}" heading="{= ${/skills/form/id} ? 'Skill' : 'New skill' }" description="{= ${/skills/form/used} || 'Instructions you write once and give to several of your agents.' }" class="wsSkillDialog" close=".onFormClose">
+		<cq:Stack id="formBody" gap="4">
+			<cq:Field id="nameField" label="Name" required="true" error="{/skills/form/nameError}">
+				<cq:Input id="form-name" value="{/skills/form/name}" autofocus="true" enabled="{= !${/skills/form/busy} }" input=".onInput" class="wsFull" />
+			</cq:Field>
+			<cq:Field id="descriptionField" label="Description" error="{/skills/form/descriptionError}">
+				<cq:Input id="form-description" value="{/skills/form/description}" placeholder="What it is for, in one line" enabled="{= !${/skills/form/busy} }" input=".onInput" class="wsFull" />
+			</cq:Field>
+			<cq:Field id="contentField" label="Text" required="true" description="{/skills/form/length}" error="{/skills/form/contentError}">
+				<cq:Textarea id="form-content" value="{/skills/form/content}" rows="12" placeholder="What the agent should know or do. Markdown is fine." enabled="{= !${/skills/form/busy} }" input=".onInput" class="wsFull wsSkillText" />
+			</cq:Field>
+			<cq:Alert id="formError" variant="destructive" icon="alert-circle" text="{/skills/form/error}" visible="{= !!${/skills/form/error} }" class="wsAlert" />
+		</cq:Stack>
+		<cq:footer>
+			<cq:Button id="formDelete" text="Delete" variant="ghost" visible="{= !!${/skills/form/id} }" enabled="{= !${/skills/form/busy} }" class="wsNoteDelete" click=".onDelete" />
+			<cq:Button id="formCancel" text="Cancel" variant="outline" enabled="{= !${/skills/form/busy} }" click=".onFormCancel" />
+			<cq:Button id="formSave" text="{= ${/skills/form/busy} ? 'Saving…' : 'Save skill' }" enabled="{= !${/skills/form/busy} }" click=".onSave" />
+		</cq:footer>
+	</cq:Dialog>
+	<cq:AlertDialog id="ask" open="{/skills/ask/open}" heading="{/skills/ask/title}" description="{/skills/ask/text}" close=".onAskClose">
+		<cq:footer>
+			<cq:Button id="askCancel" text="Cancel" variant="outline" click=".onAskClose" />
+			<cq:Button id="askOk" text="{/skills/ask/label}" variant="destructive" click=".onAskOk" />
+		</cq:footer>
+	</cq:AlertDialog>
+</mvc:View>

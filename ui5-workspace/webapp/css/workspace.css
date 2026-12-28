@@ -731,7 +731,6 @@ cq-item.wsAgentCard:hover {
 	min-height: 2.625rem;
 }
 .wsStudioList {
-	display: block;
 	max-width: 60rem;
 }
 .wsEmpty {
@@ -776,6 +775,13 @@ cq-button.wsSave {
 cq-badge.wsBadge {
 	height: 1.375rem;
 	padding: 0 0.5rem;
+}
+/* Room to write in, as far as the window has it. */
+.wsSkillText {
+	min-height: min(18rem, 34vh);
+}
+.wsSkillText::part(input) {
+	min-height: min(18rem, 34vh);
 }
 .wsSkillDialog {
 	--cq-dialog-width: 44rem;

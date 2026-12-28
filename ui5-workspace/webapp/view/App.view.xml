@@ -167,12 +167,13 @@
 		</cq:Dialog>
 
 		<cq:Dialog id="skillDialog" heading="{/skill/name}" description="{/skill/description}" open="{/skill/open}" class="wsSkillDialog">
-			<cq:Markdown id="skillText" text="{/skill/content}" visible="{= !!${/skill/content} }" />
-			<cq:Text id="skillHidden" variant="muted" visible="{= !${/skill/content} }" text="The text of a shared skill is managed by your administrator." />
+			<cq:Text id="skillHidden" variant="muted" text="The text of a shared skill is managed by your administrator." />
 			<cq:footer>
 				<cq:Button id="skillClose" text="Close" click=".onSkillClose" />
 			</cq:footer>
 		</cq:Dialog>
+
+		<mvc:XMLView id="skillForm" viewName="agent.workspace.view.Skills" width="0" height="0" />
 
 		<cq:AlertDialog id="confirmDialog" open="{/confirm/open}" heading="{/confirm/title}" description="{/confirm/message}" close=".onCancelConfirm">
 			<cq:footer>
