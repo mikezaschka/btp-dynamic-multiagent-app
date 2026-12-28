@@ -3,7 +3,7 @@
  * texts follow static/chat/channels.js and agents/webchat/channel_rules.py.
  * Pure: no model, no DOM, no request.
  */
-import { fileView, steps, timeLabel, workedLabel, type Step } from './present';
+import { dayLabel, fileView, steps, workedLabel, type Step } from './present';
 
 export type ChannelRow = {id: string; name: string; owner: string; role: string; unread: number; updated_at: string; members: number; agents: number; status: string};
 export type Member = {principal: string; name: string | null; role: string};
@@ -38,9 +38,10 @@ export function checkName(name: string): string {
 
 export function rowView(c: ChannelRow) {
   return {id: c.id, name: c.name, at: c.updated_at, unread: c.unread > 99 ? '99+' : c.unread > 0 ? String(c.unread) : '',
-    label: c.unread > 0 ? `${c.name}, ${c.unread} unread` : c.name, running: c.status === 'running',
-    meta: `${count(c.members, 'person', 'people')}, ${count(c.agents, 'agent', 'agents')}`};
+    label: c.unread > 0 ? `${c.name}, ${c.unread} unread` : c.name, running: c.status === 'running'};
 }
+/** The channels whose name holds what is searched for. */
+export const matching = (rows: ChannelRow[], query: string) => rows.filter(r => r.name.toLowerCase().includes((query || '').trim().toLowerCase()));
 export const unreadTotal = (rows: ChannelRow[]) => rows.reduce((sum, r) => sum + (r.unread > 0 ? r.unread : 0), 0);
 
 /** Who is there, for the two buttons of the head, and what the prompt field offers after an @. */
@@ -126,26 +127,27 @@ export class Thread {
   }
 
   /** The messages as the view shows them. */
-  view(me: string, now: Date) {
+  view(now: Date, agents: string[] = []) {
     let before = '';
+    const names = [...new Set([...agents, ...this.mentions.map(m => m.agent)])];
     const known = new Set(this.messages.map(m => m.mention_id));
     const rows = this.messages.map(m => {
-      const time = timeLabel(m.created_at, before, now); before = m.created_at;
+      const day = dayLabel(m.created_at, before, now); before = m.created_at;
       const turn = m.status === 'running' && m.mention_id ? this.live.get(m.mention_id) : undefined;
-      return this.message(turn ? {...m, content: turn.content, parts: turn.parts} : m, me, time, turn?.error);
+      return this.message(turn ? {...m, content: turn.content, parts: turn.parts} : m, day, names, turn?.error);
     });
     // A turn whose message did not arrive yet stands at the end.
     for (const [mid, turn] of this.live) {
       const mention = this.mentions.find(m => m.id === mid);
       if (known.has(mid) || !mention) continue;
       rows.push(this.message({id: `live-${mid}`, position: 0, role: 'assistant', author_kind: 'agent', author: mention.agent, author_name: mention.agent,
-        content: turn.content, parts: turn.parts, status: 'running', created_at: '', mention_id: mid, files: []}, me, '', turn.error));
+        content: turn.content, parts: turn.parts, status: 'running', created_at: '', mention_id: mid, files: []}, '', names, turn.error));
     }
     return rows;
   }
 
-  private message(m: ChannelMessage, me: string, time: string, liveError = '') {
-    const agent = m.author_kind === 'agent', parts = m.parts || [], mine = !agent && m.author === me;
+  private message(m: ChannelMessage, day: string, names: string[], liveError = '') {
+    const agent = m.author_kind === 'agent', parts = m.parts || [];
     const all: Step[] = steps(parts), working = agent && m.status === 'running' && !liveError;
     const files = [...(m.files || [])];
     for (const p of parts) if (p.type === 'file' && !files.some(f => f.id === p.file_id)) files.push({...p, id: p.file_id});
@@ -153,8 +155,8 @@ export class Thread {
     const mention = this.mentions.find(x => x.id === m.mention_id);
     const failed = m.status === 'failed' && !notes.length ? FAILED[mention?.error || ''] || 'The answer failed. Mention the agent again.' : '';
     const name = m.author_name || m.author || (agent ? 'Agent' : 'Someone');
-    return {id: m.id, mine, agent, from: mine ? 'user' : 'assistant', variant: agent || mine ? '' : 'outline', time,
-      author: agent || mine ? '' : name, agentName: agent ? name : '', text: agent ? '' : m.content || '', markdown: agent ? m.content || '' : '',
+    return {id: m.id, agent, day, sent: m.created_at, from: agent ? 'assistant' : 'user', author: name, icon: agent ? 'robot' : '', tag: agent ? 'Agent' : '',
+      mentions: names, text: agent ? '' : m.content || '', markdown: agent ? m.content || '' : '',
       working, waiting: working && !m.content ? 'Working…' : '', live: working ? all.slice(-5) : [],
       worked: working || !agent ? '' : workedLabel(m.status, parts.find(p => p.type === 'usage'), all.length),
       stopped: m.status === 'canceled', error: liveError || failed, notes,

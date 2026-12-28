@@ -58,6 +58,8 @@ export default class App extends Controller {
   private ignoreRoute = false;
   /** When a menu inside a row or a card was last clicked: that click reaches the row as well and is not meant for it. */
   private menuClicked = 0;
+  /** The channel that was open last, where it was the last of the conversations. */
+  private lastChannel = '';
   private listening: HTMLElement | null = null;
   private narrow = window.matchMedia('(max-width: 52rem)');
   private sideShares: Record<'details' | 'files', number> = {details: 30, files: 46};
@@ -195,6 +197,7 @@ export default class App extends Controller {
   async onLoadMore(): Promise<void> { try { await this.loadConversations(true); } catch (e) { this.report(e); } }
   onGroup(event: Event): void { const key = this.row(event).key; this.set(`/groupOpen/${key}`, !this.get(`/groupOpen/${key}`)); this.regroup(); }
   onSearch(): void {
+    this.channels().showList();
     clearTimeout(this.searchTimer);
     this.searchTimer = setTimeout(() => void this.loadConversations().catch(e => this.report(e)), 250);
   }
@@ -230,8 +233,10 @@ export default class App extends Controller {
         this.set('/nav', 'memory'); this.set('/editor', null);
         if (this.get('/memoryOn')) await this.memory().open(args.note || '');
       } else if (name === 'channels' || name === 'channel' || name === 'join') {
-        this.set('/nav', 'channels'); this.set('/editor', null);
+        this.set('/nav', 'channels'); this.set('/editor', null); this.lastChannel = args.id || '';
         if (this.get('/channelsOn')) { if (name === 'join') await this.channels().join(args.token); else await this.channels().open(args.id || ''); }
+        // Without a channel there is nothing to read in a narrow window but the list, or why there is none.
+        if (this.narrow.matches && version === this.routeVersion && this.get('/nav') === 'channels') this.set('/listOpen', name === 'channels' && !this.get('/channels/notice'));
       } else if (name === 'routines') {
         this.set('/nav', 'routines'); this.set('/editor', null);
         if (this.get('/routinesOn')) await this.routines().open();
@@ -242,7 +247,7 @@ export default class App extends Controller {
         this.set('/nav', 'inbox'); this.set('/editor', null);
         if (this.get('/approver')) await this.inbox().open(args.id || '');
       } else if (name === 'home' || name === 'chat') {
-        this.set('/nav', 'chat'); this.set('/editor', null);
+        this.set('/nav', 'chat'); this.set('/editor', null); this.lastChannel = '';
         if (name === 'home') this.resetChat(); else await this.openConversation(args.id, version);
       } else {
         const scope = ['mine', 'shared', 'skills'].includes(args.scope) ? args.scope : 'mine';
@@ -267,10 +272,23 @@ export default class App extends Controller {
     this.lastHash = window.location.hash;
   }
 
-  onChat(): void { this.navigate(this.get('/chat/id') ? 'chat' : 'home', this.get('/chat/id') ? {id: this.get('/chat/id')} : {}); }
+  /** Back to what was open last, a channel or a conversation. */
+  onChat(): void {
+    if (this.lastChannel) this.navigate('channel', {id: this.lastChannel});
+    else this.navigate(this.get('/chat/id') ? 'chat' : 'home', this.get('/chat/id') ? {id: this.get('/chat/id')} : {});
+  }
   onAgents(): void { this.navigate('agents', {scope: this.get('/scope') || 'mine'}); }
   onMemory(): void { this.navigate('memory'); }
-  onChannels(): void { this.navigate('channels'); }
+  onOpenChannel(event: Event): void {
+    if (this.narrow.matches) this.set('/listOpen', false);
+    this.navigate('channel', {id: this.row(event).id});
+  }
+  onChannelGroup(): void { this.set('/groupOpen/channels', this.get('/groupOpen/channels') === false); }
+  onRetryChannels(): void { this.channels().retry(); }
+  onNewChannel(): void { this.set('/channels/create', {open: true, name: '', error: '', busy: false}); }
+  onNewChannelInput(): void { this.set('/channels/create/error', ''); }
+  onNewChannelClose(): void { this.set('/channels/create/open', false); }
+  async onCreateChannel(): Promise<void> { if (!await this.channels().create()) (this.byId('channelName') as Control).focus(); }
   onRoutines(): void { this.navigate('routines'); }
   onConnectors(): void { this.navigate('connectors'); }
   onInbox(): void { this.navigate('inbox'); }
@@ -286,7 +304,7 @@ export default class App extends Controller {
 
   onOpenConversation(event: Event): void {
     if (Date.now() - this.menuClicked < 100) return;
-    if (this.phone()) this.set('/listOpen', false);
+    if (this.narrow.matches) this.set('/listOpen', false);
     this.navigate('chat', {id: this.row(event).id});
   }
 
@@ -379,7 +397,7 @@ export default class App extends Controller {
     const working = m.role === 'assistant' && m.status === 'running';
     return {...m, content: m.content || '', error: m.error || '', working,
       time: m.time || '',
-      speaker: m.role === 'assistant' && this.get('/chat/agent_ref') ? this.get('/chat/agent_name') : '',
+      speaker: m.role === 'assistant' ? this.get('/chat/agent_name') || 'Orchestrator' : '',
       steps: all, live: all.slice(-5),
       worked: working ? '' : workedLabel(m.status, usage, all.length),
       usage: usageRows(usage),

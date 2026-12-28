@@ -56,7 +56,7 @@ body {
 	--cq-conversation-width: 52rem;
 	--cq-conversation-gap: 1.625rem;
 	--cq-conversation-message-width: 100%;
-	--cq-conversation-message-gap: 1.5rem;
+	--cq-conversation-message-gap: 0.75rem;
 	--cq-bubble-gap: 1.5rem;
 	/* A step of an answer: a plain check. */
 	--cq-plan-step-padding: 0.5rem;
@@ -123,12 +123,6 @@ body {
 	border-radius: 0.75rem;
 	background: var(--look-nav);
 	box-shadow: var(--look-shadow);
-}
-/* Square, without a size of Cinque's icon buttons: those show a tooltip of their own above
-   them, over the next place. The one of the rail stands beside it. */
-cq-button.wsNav::part(base) {
-	width: var(--cq-control-height);
-	padding: 0;
 }
 cq-button.wsNav {
 	--cq-icon-size: 1.375rem;
@@ -197,6 +191,9 @@ cq-button.wsGroupHead::part(base) {
 	color: var(--ws-quiet);
 	font-weight: 400;
 }
+.wsGroupGrow {
+	flex: 1;
+}
 cq-item.wsChatRow {
 	--cq-item-padding: 0.375rem 0.75rem;
 	--cq-item-radius: 0.5rem;
@@ -211,6 +208,10 @@ cq-item.wsChatRow[selected] {
 cq-item.wsChatRow[selected] .wsChatTitle {
 	color: var(--ws-accent);
 	font-weight: 600;
+}
+/* As high as a row with a menu. */
+cq-item.wsChannelRow {
+	min-height: 2.875rem;
 }
 /* The menu of a row is there for the row the pointer is on, and for the one that is open. */
 cq-item.wsChatRow .wsRowMore {
@@ -338,7 +339,8 @@ cq-link.wsHeroLink {
 	/* The first line of a conversation stands close under the title. */
 	margin-top: -1.1875rem;
 }
-cq-message.wsMessage {
+cq-message.wsMessage,
+cq-message.wsPost {
 	min-width: 0;
 	overflow-wrap: anywhere;
 }
@@ -354,10 +356,6 @@ cq-message.wsMessage[from="user"] {
 }
 .wsTime {
 	align-self: center;
-}
-.wsSpeaker {
-	color: var(--ws-accent);
-	font-weight: 600;
 }
 .wsSteps cq-icon,
 .wsStepMark {
@@ -435,10 +433,6 @@ cq-button.wsNoteDelete {
 }
 .wsConnectorCount {
 	margin-inline: auto 0.5rem;
-}
-.wsConfirmDot {
-	flex: none;
-	height: 1.25rem;
 }
 .wsConfirmState:focus {
 	outline: none;
@@ -753,10 +747,6 @@ cq-item.wsAgentCard:hover {
 cq-button.wsSave {
 	--cq-control-height: 2.125rem;
 }
-.wsInstructions::part(input) {
-	min-height: 12rem;
-	line-height: 1.5;
-}
 .wsChoiceGrid {
 	display: grid;
 	grid-template-columns: repeat(auto-fit, minmax(min(15rem, 100%), 1fr));
@@ -775,13 +765,6 @@ cq-button.wsSave {
 cq-badge.wsBadge {
 	height: 1.375rem;
 	padding: 0 0.5rem;
-}
-/* Room to write in, as far as the window has it. */
-.wsSkillText {
-	min-height: min(18rem, 34vh);
-}
-.wsSkillText::part(input) {
-	min-height: min(18rem, 34vh);
 }
 .wsSkillDialog {
 	--cq-dialog-width: 44rem;
@@ -862,13 +845,8 @@ cq-badge.wsNavCount {
 	text-overflow: ellipsis;
 	white-space: nowrap;
 }
-/* The people of a channel: close together, but no initial is covered. */
 .wsHead cq-avatar-group {
 	--cq-color-background: var(--ws-pane);
-}
-.wsHead cq-avatar-group cq-avatar:not(:first-child),
-.wsHead cq-avatar-group::part(count) {
-	margin-inline-start: -0.0625rem;
 }
 /* Between the people and the agents of a channel. */
 .wsHeadLine {
@@ -879,17 +857,35 @@ cq-badge.wsNavCount {
 .wsChannelSkeleton {
 	margin: 0 1.5rem;
 }
-/* The name stands close over what it belongs to. */
-.wsThread cq-message.wsMessage {
-	--cq-conversation-message-gap: 0.5rem;
+/* A name that is asked, in the colour of the assistant. */
+.wsThread cq-message::part(mention),
+.wsThread cq-markdown::part(mention) {
+	background: var(--ws-soft);
+	color: var(--ws-accent);
 }
-/* What another person wrote: a bubble at the start of the line, as wide as its text. */
-.wsThread cq-message.wsMessage[variant="outline"] {
-	--cq-conversation-message-width: 78%;
-	--cq-bubble-padding: 0.4375rem 1rem;
-	--cq-bubble-radius: 0.75rem 0.75rem 0.75rem 0.25rem;
-	--cq-bubble-font-size: 1rem;
-	--cq-bubble-line-height: 1.4375;
+.wsThread.wsConversation {
+	margin-top: 0;
+}
+.wsChannelRule {
+	flex: none;
+	align-self: center;
+	width: min(100% - 3rem, 49.125rem);
+	margin-bottom: 0.5rem;
+	padding: 0.5rem 0.75rem;
+	border-radius: 0.5rem;
+	background: var(--ws-tint);
+	color: var(--ws-quiet);
+	--cq-icon-size: 1rem;
+}
+.wsChannelRule cq-icon {
+	flex: none;
+}
+cq-alert.wsChannelNotice {
+	align-self: center;
+	width: min(100% - 3rem, 49.125rem);
+}
+.wsChannelComposer {
+	padding-bottom: 1.25rem;
 }
 .wsChannelWidth {
 	width: min(100%, 49.125rem);
@@ -981,6 +977,20 @@ cq-badge.wsNavCount {
 	}
 }
 
+/* ---------- A low window: the places of the rail stand closer, so the last is not cut off ---------- */
+
+@media (max-height: 40rem) and (min-width: 40.0625rem) {
+	.wsRail {
+		padding-block: 0.75rem;
+	}
+	.wsRailGroup {
+		gap: 0.125rem;
+	}
+	cq-button.wsNav {
+		--cq-control-height: 2.375rem;
+	}
+}
+
 /* ---------- A phone: the rail lies under the page ---------- */
 
 @media (max-width: 40rem) {
@@ -1069,6 +1079,9 @@ cq-badge.wsNavCount {
 	cq-item.wsChatRow {
 		min-height: 2.75rem;
 	}
+	cq-item.wsChannelRow {
+		min-height: 3.125rem;
+	}
 	cq-item.wsChatRow .wsRowMore {
 		opacity: 1;
 	}
@@ -1098,6 +1111,13 @@ cq-badge.wsNavCount {
 	}
 	.wsComposer {
 		padding: 0.25rem 0.75rem 0;
+	}
+	.wsChannelComposer {
+		padding-bottom: 0.75rem;
+	}
+	.wsChannelRule,
+	cq-alert.wsChannelNotice {
+		width: calc(100% - 1.5rem);
 	}
 	/* 16px keeps the browser from zooming in on a field that takes the focus. */
 	.wsPrompt::part(input),
@@ -1135,7 +1155,7 @@ cq-badge.wsNavCount {
 		--cq-card-padding: 1rem;
 	}
 }
-/* Seven places and the account beside each other, down to a phone of 360px. */
+/* Six places and the account beside each other, down to a phone of 360px. */
 @media (max-width: 27rem) {
   /* On its own line there. */
   .wsRoutineAnswer { margin-inline-start: 0 !important; padding-inline-start: 0 !important; }

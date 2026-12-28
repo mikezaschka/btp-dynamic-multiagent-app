@@ -33,10 +33,7 @@
 							<cq:Stack gap="3">
 								<cq:Text text="{next}" />
 								<cq:Stack gap="1">
-									<cq:Stack direction="row" gap="2" class="wsConfirmState">
-										<cq:Status variant="{variant}" pulse="{running}" class="wsConfirmDot" />
-										<cq:Text variant="small" text="{last}" />
-									</cq:Stack>
+									<cq:Status variant="{variant}" pulse="{running}" text="{last}" wrap="true" class="wsConfirmState" />
 									<cq:Text variant="muted" text="{detail}" visible="{= !!${detail} }" />
 								</cq:Stack>
 								<cq:Alert variant="destructive" icon="alert-circle" text="{error}" visible="{= !!${error} }" class="wsAlert" />

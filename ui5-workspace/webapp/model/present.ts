@@ -38,6 +38,15 @@ export function timeLabel(created: string, previous: string | undefined, now: Da
   return `${day}, ${time}`;
 }
 
+/** "Today" over the first message of a day. */
+export function dayLabel(created: string, previous: string | undefined, now: Date): string {
+  const at = new Date(created);
+  if (!Number.isFinite(at.getTime()) || (previous && startOfDay(new Date(previous)) === startOfDay(at))) return '';
+  const today = startOfDay(now), time = at.getTime();
+  return time >= today ? 'Today' : time >= today - DAY ? 'Yesterday'
+    : at.toLocaleDateString('en-US', {month: 'long', day: 'numeric', ...(at.getFullYear() === now.getFullYear() ? {} : {year: 'numeric'})});
+}
+
 export function duration(ms: unknown): string {
   const value = Number(ms);
   if (!Number.isFinite(value) || value < 0) return '';

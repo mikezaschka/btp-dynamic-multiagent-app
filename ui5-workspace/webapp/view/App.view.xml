@@ -4,49 +4,32 @@
 		<cq:Stack id="rail" gap="0" alignItems="center" justifyContent="between" class="wsRail">
 			<ws:Mark id="mark" label="Agent workspace" />
 			<cq:Stack id="places" gap="1" alignItems="center" class="wsRailGroup wsPlaces">
-				<cq:Tooltip id="chatTip" text="Conversations" placement="right">
-					<cq:Button id="navChat" variant="{= ${/nav} === 'chat' ? 'secondary' : 'ghost' }" accessibleName="Conversations" class="wsNav" click=".onChat">
-						<cq:Icon id="navChatIcon" name="{= ${/nav} === 'chat' ? 'messages-filled' : 'messages' }" />
-					</cq:Button>
-				</cq:Tooltip>
-				<cq:Tooltip id="channelsTip" text="Channels" placement="right" visible="{/channelsOn}">
-					<cq:Button id="navChannels" variant="{= ${/nav} === 'channels' ? 'secondary' : 'ghost' }" accessibleName="{= ${/channels/unread} ? 'Channels, ' + ${/channels/unread} + ' unread' : 'Channels' }" class="wsNav" click=".onChannels">
-						<cq:Icon id="navChannelsIcon" name="users" />
-						<cq:Badge id="navChannelsCount" size="sm" text="{= ${/channels/unread} > 99 ? '99+' : '' + ${/channels/unread} }" visible="{= ${/channels/unread} > 0 }" class="wsNavCount" />
-					</cq:Button>
-				</cq:Tooltip>
-				<cq:Tooltip id="agentsTip" text="Agents" placement="right">
-					<cq:Button id="navAgents" variant="{= ${/nav} === 'agents' ? 'secondary' : 'ghost' }" accessibleName="Agents" class="wsNav" click=".onAgents">
-						<cq:Icon id="navAgentsIcon" name="robot" />
-					</cq:Button>
-				</cq:Tooltip>
-				<cq:Tooltip id="routinesTip" text="Routines" placement="right" visible="{/routinesOn}">
-					<cq:Button id="navRoutines" variant="{= ${/nav} === 'routines' ? 'secondary' : 'ghost' }" accessibleName="Routines" class="wsNav" click=".onRoutines">
-						<cq:Icon id="navRoutinesIcon" name="calendar-time" />
-					</cq:Button>
-				</cq:Tooltip>
-				<cq:Tooltip id="memoryTip" text="Memory" placement="right" visible="{/memoryOn}">
-					<cq:Button id="navMemory" variant="{= ${/nav} === 'memory' ? 'secondary' : 'ghost' }" accessibleName="Memory" class="wsNav" click=".onMemory">
-						<cq:Icon id="navMemoryIcon" name="brain" />
-					</cq:Button>
-				</cq:Tooltip>
-				<cq:Tooltip id="connectorsTip" text="Connectors" placement="right" visible="{/connectorsOn}">
-					<cq:Button id="navConnectors" variant="{= ${/nav} === 'connectors' ? 'secondary' : 'ghost' }" accessibleName="Connectors" class="wsNav" click=".onConnectors">
-						<cq:Icon id="navConnectorsIcon" name="plug-connected" />
-					</cq:Button>
-				</cq:Tooltip>
+				<cq:Button id="navChat" variant="{= ${/nav} === 'chat' || ${/nav} === 'channels' ? 'secondary' : 'ghost' }" size="icon" accessibleName="{= ${/channels/unread} ? 'Conversations, ' + ${/channels/unread} + ' unread in channels' : 'Conversations' }" tooltip="Conversations" tooltipPlacement="right" class="wsNav" click=".onChat">
+					<cq:Icon id="navChatIcon" name="{= ${/nav} === 'chat' || ${/nav} === 'channels' ? 'messages-filled' : 'messages' }" />
+					<cq:Badge id="navChatCount" size="sm" text="{= ${/channels/unread} > 99 ? '99+' : '' + ${/channels/unread} }" visible="{= ${/channels/unread} > 0 }" class="wsNavCount" />
+				</cq:Button>
+				<cq:Button id="navAgents" variant="{= ${/nav} === 'agents' ? 'secondary' : 'ghost' }" size="icon" accessibleName="Agents" tooltipPlacement="right" class="wsNav" click=".onAgents">
+					<cq:Icon id="navAgentsIcon" name="robot" />
+				</cq:Button>
+				<cq:Button id="navRoutines" variant="{= ${/nav} === 'routines' ? 'secondary' : 'ghost' }" size="icon" accessibleName="Routines" visible="{/routinesOn}" tooltipPlacement="right" class="wsNav" click=".onRoutines">
+					<cq:Icon id="navRoutinesIcon" name="calendar-time" />
+				</cq:Button>
+				<cq:Button id="navMemory" variant="{= ${/nav} === 'memory' ? 'secondary' : 'ghost' }" size="icon" accessibleName="Memory" visible="{/memoryOn}" tooltipPlacement="right" class="wsNav" click=".onMemory">
+					<cq:Icon id="navMemoryIcon" name="brain" />
+				</cq:Button>
+				<cq:Button id="navConnectors" variant="{= ${/nav} === 'connectors' ? 'secondary' : 'ghost' }" size="icon" accessibleName="Connectors" visible="{/connectorsOn}" tooltipPlacement="right" class="wsNav" click=".onConnectors">
+					<cq:Icon id="navConnectorsIcon" name="plug-connected" />
+				</cq:Button>
 				<!-- Only for a reader who may decide; the server checks the role on every call. -->
-				<cq:Tooltip id="inboxTip" text="Inbox" placement="right" visible="{/approver}">
-					<cq:Button id="navInbox" variant="{= ${/nav} === 'inbox' ? 'secondary' : 'ghost' }" accessibleName="{= ${/inbox/waiting} ? 'Inbox, ' + ${/inbox/waiting} + ' waiting' : 'Inbox' }" class="wsNav" click=".onInbox">
-						<cq:Icon id="navInboxIcon" name="inbox" />
-						<cq:Badge id="navInboxCount" size="sm" text="{= ${/inbox/waiting} > 99 ? '99+' : '' + ${/inbox/waiting} }" visible="{= ${/inbox/waiting} > 0 }" class="wsNavCount" />
-					</cq:Button>
-				</cq:Tooltip>
+				<cq:Button id="navInbox" variant="{= ${/nav} === 'inbox' ? 'secondary' : 'ghost' }" size="icon" accessibleName="{= ${/inbox/waiting} ? 'Inbox, ' + ${/inbox/waiting} + ' waiting' : 'Inbox' }" tooltip="Inbox" visible="{/approver}" tooltipPlacement="right" class="wsNav" click=".onInbox">
+					<cq:Icon id="navInboxIcon" name="inbox" />
+					<cq:Badge id="navInboxCount" size="sm" text="{= ${/inbox/waiting} > 99 ? '99+' : '' + ${/inbox/waiting} }" visible="{= ${/inbox/waiting} > 0 }" class="wsNavCount" />
+				</cq:Button>
 			</cq:Stack>
 			<cq:Stack id="own" gap="1" alignItems="center" class="wsRailGroup wsOwn">
 				<cq:Menu id="userMenu" accessibleName="Account" placement="right-end" select=".onUserMenu">
 					<cq:trigger>
-						<cq:Button id="userButton" variant="ghost" size="icon" accessibleName="Account of {/principal}" class="wsNav">
+						<cq:Button id="userButton" variant="ghost" size="icon" accessibleName="Account of {/principal}" tooltipPlacement="right" class="wsNav">
 							<cq:Avatar id="userAvatar" name="{/principal}" size="sm" />
 						</cq:Button>
 					</cq:trigger>
@@ -68,16 +51,14 @@
 					<cq:MenuItem id="userAdmin" value="admin" icon="settings" text="Administration" visible="{/admin}" />
 					<cq:MenuItem id="userClassic" value="classic" icon="external-link" text="Classic chat" />
 				</cq:Menu>
-				<cq:Tooltip id="listTip" text="{= ${/listOpen} ? 'Hide the list' : 'Show the list' }" placement="right">
-					<cq:Button id="listToggle" variant="ghost" accessibleName="{= ${/listOpen} ? 'Hide the list' : 'Show the list' }" visible="{= ${/nav} === 'chat' || ${/nav} === 'agents' }" class="wsNav wsRailList" click=".onToggleList">
-						<cq:Icon id="listToggleIcon" name="layout-sidebar" />
-					</cq:Button>
-				</cq:Tooltip>
+				<cq:Button id="listToggle" variant="ghost" size="icon" accessibleName="{= ${/listOpen} ? 'Hide the list' : 'Show the list' }" visible="{= ${/nav} === 'chat' || ${/nav} === 'channels' || ${/nav} === 'agents' }" tooltipPlacement="right" class="wsNav wsRailList" click=".onToggleList">
+					<cq:Icon id="listToggleIcon" name="layout-sidebar" />
+				</cq:Button>
 			</cq:Stack>
 		</cq:Stack>
 
-		<!-- The list next to the rail: the conversations, by when they were last used. -->
-		<cq:Stack id="list" gap="4" class="wsList" visible="{= ${/listOpen} &amp;&amp; ${/nav} === 'chat' }">
+		<!-- The list next to the rail: the channels, and the conversations by when they were last used. -->
+		<cq:Stack id="list" gap="4" class="wsList" visible="{= ${/listOpen} &amp;&amp; (${/nav} === 'chat' || ${/nav} === 'channels') }">
 			<cq:Stack id="listHead" direction="row" gap="2" alignItems="center" class="wsListHead">
 				<cq:Heading id="listTitle" level="2" size="5" text="Conversations" class="wsListTitle" />
 				<cq:Popover id="searchPop" placement="bottom-end" accessibleName="Search conversations">
@@ -97,6 +78,36 @@
 					<cq:Icon id="listCloseIcon" name="x" />
 				</cq:Button>
 			</cq:Stack>
+			<cq:Stack id="channelGroup" gap="1" class="wsGroups" visible="{= ${/channelsOn} &amp;&amp; (!${/query} || ${/channels/rows}.length > 0) }">
+				<cq:Stack id="channelHead" direction="row" gap="1" alignItems="center">
+					<cq:Button id="channelFold" variant="ghost" size="sm" text="Channels" accessibleName="Channels, {= ${/groupOpen/channels} === false ? 'closed' : 'open' }" class="wsGroupHead wsGroupGrow" click=".onChannelGroup">
+						<cq:end>
+							<cq:Icon id="channelFoldIcon" name="{= ${/groupOpen/channels} === false ? 'chevron-right' : 'chevron-down' }" />
+						</cq:end>
+					</cq:Button>
+					<cq:Button id="channelNew" variant="ghost" size="icon-sm" accessibleName="New channel" click=".onNewChannel">
+						<cq:Icon id="channelNewIcon" name="plus" />
+					</cq:Button>
+				</cq:Stack>
+				<cq:Alert id="channelsError" variant="destructive" icon="alert-circle" text="{/channels/listError}" visible="{= !!${/channels/listError} }" class="wsAlert">
+					<cq:action>
+						<cq:Button id="channelsRetry" text="{= ${/channels/expired} ? 'Sign in again' : 'Reload' }" size="sm" variant="outline" click=".onRetryChannels" />
+					</cq:action>
+				</cq:Alert>
+				<cq:Stack id="channelRows" gap="1" visible="{= ${/groupOpen/channels} !== false }" content="{path: '/channels/rows', key: 'id', templateShareable: false}">
+					<cq:Item interactive="true" size="sm" variant="outline" accessibleName="{label}" selected="{= ${id} === ${/channels/selected} }" class="wsChatRow wsChannelRow" click=".onOpenChannel">
+						<cq:media>
+							<cq:Text variant="muted" text="#" />
+						</cq:media>
+						<cq:Text lines="1" text="{name}" class="wsChatTitle" />
+						<cq:actions>
+							<cq:Spinner size="sm" accessibleName="An agent is answering" visible="{running}" />
+							<cq:Badge size="sm" text="{unread}" visible="{= !!${unread} }" />
+						</cq:actions>
+					</cq:Item>
+				</cq:Stack>
+				<cq:Text id="noChannels" variant="muted" text="No channels yet." visible="{= ${/channels/loaded} &amp;&amp; ${/channels/count} === 0 &amp;&amp; ${/groupOpen/channels} !== false }" class="wsListEmpty" />
+			</cq:Stack>
 			<cq:Stack id="groups" gap="4" class="wsGroups" content="{path: '/groups', templateShareable: false}">
 				<cq:Stack gap="1">
 					<cq:Button variant="ghost" size="sm" text="{label}" accessibleName="{label}, {= ${open} ? 'open' : 'closed' }" class="wsGroupHead" click=".onGroup">
@@ -105,7 +116,7 @@
 						</cq:end>
 					</cq:Button>
 					<cq:Stack gap="1" visible="{open}" content="{path: 'items', templateShareable: false}">
-						<cq:Item interactive="true" size="sm" variant="outline" selected="{= ${id} === ${/chat/id} }" class="wsChatRow" click=".onOpenConversation">
+						<cq:Item interactive="true" size="sm" variant="outline" selected="{= ${/nav} === 'chat' &amp;&amp; ${id} === ${/chat/id} }" class="wsChatRow" click=".onOpenConversation">
 							<cq:Text lines="1" text="{title}" class="wsChatTitle" />
 							<cq:actions>
 								<cq:Spinner size="sm" accessibleName="Answering" visible="{= ${status} === 'running' }" />
@@ -123,7 +134,7 @@
 					</cq:Stack>
 				</cq:Stack>
 			</cq:Stack>
-			<cq:Text id="noChats" variant="muted" class="wsListEmpty" visible="{= ${/groups}.length === 0 &amp;&amp; !${/searchLoading} }" text="{= ${/query} ? 'No matching conversations.' : 'No conversations yet.' }" />
+			<cq:Text id="noChats" variant="muted" class="wsListEmpty" visible="{= ${/groups}.length === 0 &amp;&amp; !${/searchLoading} &amp;&amp; !(${/query} &amp;&amp; ${/channelsOn} &amp;&amp; ${/channels/rows}.length > 0) }" text="{= ${/query} ? 'No matching conversations.' : 'No conversations yet.' }" />
 			<cq:Button id="loadMore" variant="ghost" size="sm" text="Load older conversations" visible="{/canLoadMore}" enabled="{= !${/searchLoading} }" class="wsLoadMore" click=".onLoadMore" />
 		</cq:Stack>
 
@@ -166,6 +177,15 @@
 			</cq:footer>
 		</cq:Dialog>
 
+		<cq:Dialog id="channelDialog" open="{/channels/create/open}" heading="New channel" description="You can add people and agents once it is there." close=".onNewChannelClose">
+			<cq:Field id="channelField" label="Name" description="Or paste an invite link to join a channel." required="true" error="{/channels/create/error}">
+				<cq:Input id="channelName" value="{/channels/create/name}" autofocus="true" enabled="{= !${/channels/create/busy} }" input=".onNewChannelInput" change=".onNewChannelInput" class="wsFull" />
+			</cq:Field>
+			<cq:footer>
+				<cq:Button id="channelCancel" text="Cancel" variant="outline" click=".onNewChannelClose" />
+				<cq:Button id="channelOk" text="{= ${/channels/create/busy} ? 'Creating…' : 'Create' }" enabled="{= !${/channels/create/busy} }" click=".onCreateChannel" />
+			</cq:footer>
+		</cq:Dialog>
 		<cq:Dialog id="skillDialog" heading="{/skill/name}" description="{/skill/description}" open="{/skill/open}" class="wsSkillDialog">
 			<cq:Text id="skillHidden" variant="muted" text="The text of a shared skill is managed by your administrator." />
 			<cq:footer>

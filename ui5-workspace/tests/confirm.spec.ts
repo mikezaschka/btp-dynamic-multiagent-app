@@ -152,9 +152,9 @@ test('failed, shared, unknown, hidden characters, and a request that is gone', a
     mail({id: 'card-3', action: 'unknown', title: 'Request'}), null]);
   await open(page);
   await expect(card(page)).toHaveCount(3);
-  const failed = card(page).nth(0).locator('.wsConfirmState cq-text');
+  const failed = card(page).nth(0).locator('.wsConfirmState');
   await expect(failed).toHaveText('Not sent: the draft changed since this card was made.');
-  expect(await card(page).nth(1).locator('.wsConfirmState cq-text').evaluate(e => e.scrollWidth <= e.clientWidth + 1)).toBe(true);
+  expect(await card(page).nth(1).locator('.wsConfirmState').evaluate(e => e.scrollWidth <= e.clientWidth + 1)).toBe(true);
   const tool = card(page).nth(1);
   await expect(tool).toContainText('Shared access (not your account)');
   await expect(tool).toContainText('a[U+202E]b');

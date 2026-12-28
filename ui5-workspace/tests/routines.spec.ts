@@ -53,7 +53,7 @@ test('the list says when it runs on the reader’s clock, and how it went', asyn
   await expect(cards(page).nth(1)).toContainText('It was switched off after 5 failed runs in a row. A tool needed your sign-in');
   await expect(page.getByText('2 of 3')).toBeVisible();
   // Every place of the rail is there, also on a phone.
-  for (const name of ['Conversations', 'Channels', 'Agents', 'Routines', 'Memory', 'Connectors', 'Inbox, 12 waiting', 'Account of test-user']) await expect(button(page, name).first()).toBeInViewport({ratio: 1});
+  for (const name of ['Conversations', 'Agents', 'Routines', 'Memory', 'Connectors', 'Inbox, 12 waiting', 'Account of test-user']) await expect(button(page, name).first()).toBeInViewport({ratio: 1});
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await shot(page, 'routines', info.project.name);
 });
@@ -70,15 +70,15 @@ test('a button shows one tooltip, in the rail beside it', async ({page}, info) =
     });
     walk(document); return found;
   });
-  for (const name of ['Conversations', 'Channels', 'Agents', 'Routines', 'Memory', 'Connectors', 'Inbox, 12 waiting']) {
+  for (const name of ['Conversations', 'Agents', 'Routines', 'Memory', 'Connectors', 'Inbox, 12 waiting']) {
     const place = button(page, name).first(); await place.hover();
     const box = (await place.boundingBox())!;
     expect(Math.abs(box.width - box.height)).toBeLessThan(1);
     await expect.poll(async () => (await tips()).map(t => t.text)).toEqual([name.split(',')[0]]);
     expect((await tips())[0].left).toBeGreaterThanOrEqual(box.x + box.width);
     // The icon stays light on dark under the pointer.
-    if (name === 'Channels') await expect.poll(() => place.evaluate(e => { const sum = (c: string) => c.match(/\d+/g)!.slice(0, 3).reduce((n, x) => n + Number(x), 0), s = getComputedStyle(e); return sum(s.color) - sum(s.backgroundColor); })).toBeGreaterThan(300);
-    if (name === 'Channels') await shot(page, 'tooltip', info.project.name);
+    if (name === 'Agents') await expect.poll(() => place.evaluate(e => { const sum = (c: string) => c.match(/\d+/g)!.slice(0, 3).reduce((n, x) => n + Number(x), 0), s = getComputedStyle(e); return sum(s.color) - sum(s.backgroundColor); })).toBeGreaterThan(300);
+    if (name === 'Agents') await shot(page, 'tooltip', info.project.name);
   }
   await button(page, 'Conversations list').hover();
   await expect.poll(async () => (await tips()).map(t => t.text)).toEqual([expect.stringMatching(/ the conversations$/)]);

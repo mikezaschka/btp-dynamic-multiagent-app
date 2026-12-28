@@ -9,9 +9,10 @@ import { ApiError, postForm, request } from '../service/Api';
 import ChannelStream from '../service/ChannelStream';
 import Beat from '../model/Beat';
 import {
-  CATCH_UP_PAGES, checkName, headView, inviteToken, PAGE, rowView, Thread, unreadTotal,
+  CATCH_UP_PAGES, checkName, headView, inviteToken, matching, PAGE, rowView, Thread, unreadTotal,
   type Channel, type ChannelMessage, type ChannelRow, type Mention
 } from '../model/channels';
+import type Component from '../Component';
 import type ChannelPeople from './ChannelPeople.controller';
 
 const API = '/chat/api/channels';
@@ -20,7 +21,7 @@ const LIST_EVERY = 20000;
 const READ_AFTER = 600;
 
 /**
- * Team channels: the list, and the channel that is open. Every member sees the
+ * Team channels: their rows in the list of conversations, and the channel that is open. Every member sees the
  * same thread and the same answers as they are written. The server checks the
  * membership on every call; this controller holds the part of the model under
  * /channels. The people and agents of a channel have a dialog of their own.
@@ -88,16 +89,19 @@ export default class Channels extends Controller {
       this.set('listError', this.text(e, 'The channels could not be read.'));
     }
   }
-  private showList() { this.set('rows', this.rows.map(rowView)); this.set('unread', unreadTotal(this.rows)); }
-  onRetry(): void { if (this.get('expired')) window.location.reload(); else void this.loadList(); }
-  onOpen(event: Event): void { this.go(this.row(event).id); }
-  onBack(): void { this.go(''); }
+  /** The rows, as far as the search of the list leaves them. */
+  showList(): void {
+    const query = String(this.model().getProperty('/query') || '');
+    this.set('rows', matching(this.rows, query).map(rowView)); this.set('count', this.rows.length); this.set('unread', unreadTotal(this.rows));
+  }
+  retry(): void { if (this.get('expired')) window.location.reload(); else void this.loadList(); }
 
   // ---------------------------------------------------------------- one channel
 
   async open(id: string): Promise<void> {
     if (!this.active) void this.loadList();
     this.active = true;
+    if (id) this.set('notice', '');
     if (this.channel?.id === id) return;
     this.close();
     const version = ++this.version;
@@ -131,11 +135,11 @@ export default class Channels extends Controller {
     catch (e) {
       this.go('', true);
       const text = e instanceof ApiError && e.status === 404 ? 'This invite link does not work any more. Ask for a new one.' : this.text(e, 'You could not join the channel.');
-      setTimeout(() => this.set('listError', text), 0);
+      this.set('notice', text);
     }
   }
 
-  leave(): void { this.active = false; this.close(); this.set('selected', ''); this.set('create/open', false); }
+  leave(): void { this.active = false; this.close(); this.set('selected', ''); this.set('notice', ''); }
   private close() {
     if (this.channel) { const text = this.get('prompt'); if (text) this.drafts.set(this.channel.id, text); else this.drafts.delete(this.channel.id); }
     this.version++; this.stream?.stop(); this.stream = undefined; clearTimeout(this.readTimer); cancelAnimationFrame(this.painting); this.painting = 0;
@@ -160,7 +164,7 @@ export default class Channels extends Controller {
   private paintSoon() { if (!this.painting) this.painting = requestAnimationFrame(() => { this.painting = 0; this.paint(); }); }
   private paint() {
     if (!this.thread || !this.channel) return;
-    this.set('messages', this.thread.view(this.me, new Date()));
+    this.set('messages', this.thread.view(new Date(), this.channel.agents.map(a => a.name)));
     this.set('queue', this.thread.queue(this.me, this.channel, this.busy));
     const confirms = this.thread.confirmations(this.me, this.channel, this.busy);
     // The card takes its room from the thread: what it is about must not slide out of sight.
@@ -252,6 +256,7 @@ export default class Channels extends Controller {
       this.set('error', this.text(e, 'The message could not be sent. Try again.'));
     } finally { if (version === this.version) this.set('sending', false); }
   }
+  onToggleList(): void { const model = this.model(), open = !model.getProperty('/listOpen'); model.setProperty('/listOpen', open); (this.getOwnerComponent() as Component).rememberList(open); }
   onDismissError(): void { this.set('error', ''); }
   onReload(): void { window.location.reload(); }
 
@@ -280,23 +285,22 @@ export default class Channels extends Controller {
 
   // ---------------------------------------------------------------- a new channel, its people
 
-  onNew(): void { this.set('create', {open: true, name: '', error: '', busy: false}); }
-  onNewInput(): void { this.set('create/error', ''); }
-  onNewClose(): void { this.set('create/open', false); }
-  async onCreate(): Promise<void> {
+  /** The dialog stands beside the list, which is there while no channel is. Answers whether it is done. */
+  async create(): Promise<boolean> {
     const name = String(this.get('create/name') || '');
     // An invite link pasted here is an invitation, not a name.
     const token = inviteToken(name);
-    if (token) { this.onNewClose(); await this.join(token); return; }
+    if (token) { this.set('create/open', false); await this.join(token); return true; }
     const error = checkName(name);
-    if (error) { this.set('create/error', error); (this.byId('newName') as Control).focus(); return; }
+    if (error) { this.set('create/error', error); return false; }
     this.set('create/busy', true);
     try {
       const c = await request<Channel>(API, 'POST', {name: name.trim()});
-      this.onNewClose(); await this.loadList(); this.go(c.id);
+      this.set('create/open', false); await this.loadList(); this.go(c.id);
       // A channel of one person without an agent has nobody to answer: add them first.
       setTimeout(() => { if (this.channel?.id === c.id) void this.onPeople(); }, 400);
-    } catch (e) { this.set('create/error', this.text(e, 'The channel could not be created. Try again.')); }
+      return true;
+    } catch (e) { this.set('create/error', this.text(e, 'The channel could not be created. Try again.')); return false; }
     finally { this.set('create/busy', false); }
   }
 

@@ -48,7 +48,7 @@ export default class Component extends UIComponent {
       memoryOn: false,
       memory: {enabled: true, some: false, scopes: [], loaded: false, error: '', expired: false, missing: false, switching: false, note: {open: false}, ask: {open: false, title: '', text: '', label: ''}},
       channelsOn: false,
-      channels: {rows: [], unread: 0, loaded: false, listError: '', expired: false, narrow: false, selected: '', missing: false, open: false, opening: false, error: '',
+      channels: {rows: [], count: 0, notice: '', unread: 0, loaded: false, listError: '', expired: false, narrow: false, selected: '', missing: false, open: false, opening: false, error: '',
         head: {name: '', people: '', agents: '', noAgents: false, owner: false, mentions: []}, messages: [], earlier: false, loadingEarlier: false, queue: [], confirms: [],
         prompt: '', sending: false, attach: '', attachments: [], create: {open: false, name: '', error: '', busy: false}, people: {open: false}, ask: {open: false, title: '', text: '', label: ''}},
       routinesOn: false,

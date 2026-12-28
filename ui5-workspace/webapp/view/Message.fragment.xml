@@ -1,11 +1,10 @@
 <core:FragmentDefinition xmlns:core="sap.ui.core" xmlns:cq="@cinque/ui/dist">
 	<!-- One message of a conversation, of the reader or of an agent. -->
-	<cq:Message from="{role}" text="{= ${role} === 'user' ? ${content} : '' }" class="wsMessage">
+	<cq:Message from="{role}" author="{speaker}" authorIcon="{= ${speaker} ? 'robot' : '' }" text="{= ${role} === 'user' ? ${content} : '' }" class="wsMessage">
 		<cq:header>
 			<cq:Text visible="{= !!${time} }" variant="caption" align="center" text="{time}" class="wsTime" />
 		</cq:header>
 		<cq:before>
-			<cq:Text visible="{= ${role} === 'assistant' &amp;&amp; !!${speaker} }" variant="caption" text="{speaker}" class="wsSpeaker" />
 			<!-- While the answer is on its way: what the agents do, step by step. -->
 			<cq:Stack gap="1" visible="{= ${working} &amp;&amp; ${live}.length > 0 }" class="wsSteps" content="{path: 'live', templateShareable: false}">
 				<cq:Stack direction="row" gap="2" alignItems="center">
@@ -68,11 +67,7 @@
 							<cq:Text text="{body}" class="wsPlain" />
 						</cq:ScrollArea>
 					</cq:Stack>
-					<!-- A Status does not wrap, and what became of a request must be read to its end. -->
-					<cq:Stack direction="row" gap="2" class="wsConfirmState">
-						<cq:Status variant="{variant}" pulse="{busy}" class="wsConfirmDot" />
-						<cq:Text variant="small" text="{status}" />
-					</cq:Stack>
+					<cq:Status variant="{variant}" pulse="{busy}" text="{status}" wrap="true" class="wsConfirmState" />
 					<cq:Alert variant="destructive" icon="alert-circle" text="{error}" visible="{= !!${error} }" class="wsAlert" />
 					<cq:Stack direction="row" gap="2" justifyContent="end" wrap="true" visible="{open}">
 						<cq:Button variant="outline" text="{decline}" enabled="{= !${busy} }" click=".onDeclineCard" />

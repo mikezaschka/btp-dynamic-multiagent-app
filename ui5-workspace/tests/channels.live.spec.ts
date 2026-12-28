@@ -18,6 +18,8 @@ async function sign(browser: Browser, who: string, hash: string) {
 /** A channel of its own, so the sizes can run side by side. */
 async function channel(browser: Browser, name: string) {
   const anna = await sign(browser, 'anna', '#/channels');
+  // On every size the list is open where no channel is.
+  await expect(button(anna, 'New channel')).toBeVisible();
   await button(anna, 'New channel').click();
   await anna.getByRole('textbox', {name: 'Name', exact: true}).first().fill(name);
   await button(anna, 'Create').click();

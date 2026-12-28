@@ -1,39 +1,12 @@
 <mvc:View controllerName="agent.workspace.controller.Channels" xmlns:mvc="sap.ui.core.mvc" xmlns:cq="@cinque/ui/dist" displayBlock="true" height="100%">
-	<!-- Conversations of several people and agents: the list, and the channel that is open. -->
+	<!-- Conversations of several people and agents: the channel that is open. Its list is the one of the conversations. -->
 	<cq:Stack id="stage" direction="row" gap="0" class="wsStage">
-		<cq:Stack id="listColumn" gap="4" class="wsInboxList" visible="{= !${/channels/narrow} || !${/channels/selected} }">
-			<cq:Stack id="listHead" direction="row" gap="2" alignItems="center" class="wsListHead wsInboxHead">
-				<cq:Heading id="listTitle" level="1" size="5" text="Channels" class="wsListTitle" />
-				<cq:Button id="new" variant="outline" text="New" accessibleName="New channel" class="wsNew" click=".onNew">
-					<cq:start>
-						<cq:Icon id="newIcon" name="plus" />
-					</cq:start>
+		<cq:Stack id="pane" gap="0" class="wsPane">
+			<cq:Stack id="head" direction="row" gap="2" alignItems="center" class="wsHead">
+				<cq:Button id="headList" variant="{= ${/listOpen} ? 'default' : 'ghost' }" size="icon" accessibleName="Conversations list" tooltip="{= ${/listOpen} ? 'Hide the conversations' : 'Show the conversations' }" click=".onToggleList">
+					<cq:Icon id="headListIcon" name="layout-sidebar" />
 				</cq:Button>
-			</cq:Stack>
-			<cq:Alert id="listError" variant="destructive" icon="alert-circle" text="{/channels/listError}" visible="{= !!${/channels/listError} }" class="wsAlert">
-				<cq:action>
-					<cq:Button id="retry" text="{= ${/channels/expired} ? 'Sign in again' : 'Reload' }" size="sm" variant="outline" click=".onRetry" />
-				</cq:action>
-			</cq:Alert>
-			<cq:Skeleton id="listLoading" class="wsInboxSkeleton" visible="{= !${/channels/loaded} &amp;&amp; !${/channels/listError} }" />
-			<cq:ItemGroup id="rows" accessibleName="Channels" class="wsInboxRows" visible="{= ${/channels/rows}.length > 0 }" content="{path: '/channels/rows', key: 'id', templateShareable: false}">
-				<cq:Item interactive="true" variant="outline" heading="{name}" description="{meta}" accessibleName="{label}" selected="{= ${id} === ${/channels/selected} }" class="wsChatRow wsInboxRow" click=".onOpen">
-					<cq:actions>
-						<cq:Spinner size="sm" accessibleName="An agent is answering" visible="{running}" />
-						<cq:Badge size="sm" text="{unread}" visible="{= !!${unread} }" />
-					</cq:actions>
-				</cq:Item>
-			</cq:ItemGroup>
-			<cq:Empty id="listEmpty" icon="users" heading="No channels yet" text="In a channel several people work with the same agents. Everyone sees the questions and the answers." visible="{= ${/channels/loaded} &amp;&amp; ${/channels/rows}.length === 0 }" class="wsEmpty" />
-		</cq:Stack>
-
-		<cq:Stack id="pane" gap="0" class="wsPane" visible="{= !${/channels/narrow} || !!${/channels/selected} }">
-			<cq:Empty id="noChannel" icon="users" heading="No channel selected" text="Choose a channel to read and to write in it." visible="{= !${/channels/selected} }" class="wsInboxNone" />
-			<cq:Stack id="head" direction="row" gap="2" alignItems="center" class="wsHead" visible="{= !!${/channels/selected} }">
-				<cq:Button id="back" variant="ghost" size="icon" accessibleName="Back to the channels" visible="{/channels/narrow}" click=".onBack">
-					<cq:Icon id="backIcon" name="arrow-left" />
-				</cq:Button>
-				<cq:Heading id="title" level="2" size="5" text="{= ${/channels/open} ? ${/channels/head/name} : 'Channel' }" class="wsTitle wsChannelTitle" />
+				<cq:Heading id="title" level="2" size="5" text="{= ${/channels/open} ? '# ' + ${/channels/head/name} : ${/channels/selected} ? 'Channel' : 'Channels' }" class="wsTitle wsChannelTitle" />
 				<cq:Button id="who" variant="ghost" size="sm" accessibleName="{/channels/head/peopleLabel}" visible="{/channels/open}" click=".onPeople">
 					<cq:AvatarGroup id="whoAvatars" max="{= ${/channels/narrow} ? 2 : 4 }" content="{path: '/channels/head/people', key: 'principal', templateShareable: false}">
 						<cq:Avatar name="{name}" size="sm" />
@@ -46,14 +19,22 @@
 					</cq:start>
 				</cq:Button>
 			</cq:Stack>
+			<cq:Alert id="notice" icon="alert-circle" text="{/channels/notice}" visible="{= !!${/channels/notice} }" class="wsAlert wsChannelNotice" />
+			<cq:Empty id="noChannel" icon="users" heading="No channel selected" text="In a channel several people work with the same agents. Choose one in the list, or make a new one." visible="{= !${/channels/selected} }" class="wsInboxNone" />
+			<!-- Said before somebody writes, not after. -->
+			<cq:Stack id="rule" direction="row" gap="2" alignItems="center" class="wsChannelRule" visible="{/channels/open}">
+				<cq:Icon id="ruleIcon" name="eye" />
+				<cq:Text id="ruleText" variant="small" text="Everyone here sees the answers. Agents act as the person asking." />
+			</cq:Stack>
 			<cq:Empty id="missing" icon="users" heading="This channel is not there" text="It was deleted, or you are not a member." visible="{/channels/missing}" class="wsInboxNone" />
 			<cq:Skeleton id="opening" class="wsInboxSkeleton wsChannelSkeleton" visible="{/channels/opening}" />
 
 			<cq:Button id="earlier" variant="ghost" size="sm" text="Show earlier messages" visible="{= ${/channels/open} &amp;&amp; ${/channels/earlier} }" enabled="{= !${/channels/loadingEarlier} }" class="wsEarlier" click=".onEarlier" />
-			<cq:Conversation id="thread" accessibleName="Messages of the channel" visible="{= ${/channels/open} &amp;&amp; ${/channels/messages}.length > 0 }" class="wsConversation wsThread" content="{path: '/channels/messages', key: 'id', templateShareable: false}">
-				<cq:Message from="{from}" variant="{variant}" author="{author}" agent="{agentName}" text="{text}" class="wsMessage">
+			<cq:Conversation id="thread" layout="thread" accessibleName="Messages of the channel" visible="{= ${/channels/open} &amp;&amp; ${/channels/messages}.length > 0 }" class="wsConversation wsThread" content="{path: '/channels/messages', key: 'id', templateShareable: false}">
+				<!-- Everybody alike, from the start of the line: who, when, and what they wrote. -->
+				<cq:Message from="{from}" author="{author}" authorIcon="{icon}" authorTag="{tag}" datetime="{sent}" showTime="true" text="{text}" mentions="{mentions}" class="wsPost">
 					<cq:header>
-						<cq:Text visible="{= !!${time} }" variant="caption" align="center" text="{time}" class="wsTime" />
+						<cq:Text visible="{= !!${day} }" variant="caption" align="center" text="{day}" />
 					</cq:header>
 					<cq:before>
 						<cq:Stack gap="1" visible="{= ${live}.length > 0 }" class="wsSteps" content="{path: 'live', templateShareable: false}">
@@ -66,7 +47,7 @@
 						</cq:Stack>
 						<cq:Shimmer text="{waiting}" visible="{= !!${waiting} }" class="wsShimmer" />
 					</cq:before>
-					<cq:Markdown visible="{= !!${markdown} }" text="{markdown}" class="wsMarkdown" />
+					<cq:Markdown visible="{= !!${markdown} }" text="{markdown}" mentions="{mentions}" class="wsMarkdown" />
 					<cq:Stack gap="2" visible="{= ${notes}.length > 0 }" content="{path: 'notes', templateShareable: false}">
 						<cq:Text variant="muted" text="{text}" class="wsPlain" />
 					</cq:Stack>
@@ -96,7 +77,7 @@
 			</cq:Conversation>
 			<cq:Empty id="noMessages" icon="message-circle" heading="Nothing here yet" text="{= ${/channels/head/noAgents} ? 'Say hello. Add an agent under people and agents to ask it something.' : 'Say hello, or type @ to ask an agent.' }" visible="{= ${/channels/open} &amp;&amp; ${/channels/messages}.length === 0 }" class="wsInboxNone" />
 
-			<cq:Stack id="composer" gap="3" alignItems="center" class="wsComposer" visible="{/channels/open}">
+			<cq:Stack id="composer" gap="3" alignItems="center" class="wsComposer wsChannelComposer" visible="{/channels/open}">
 				<cq:Stack id="confirms" gap="3" class="wsChannelWidth" visible="{= ${/channels/confirms}.length > 0 }" content="{path: '/channels/confirms', key: 'id', templateShareable: false}">
 					<!-- Only the person whose sign-in it is gets this; neither button is the suggested one. -->
 					<cq:Card heading="{title}" headingLevel="3" description="{source}" size="sm" class="wsConfirm wsChannelConfirm">
@@ -138,18 +119,8 @@
 					</cq:header>
 				</cq:PromptInput>
 			</cq:Stack>
-			<cq:Text id="note" variant="caption" align="center" text="Everyone sees the answers. Agents act as the person asking." class="wsNote" visible="{/channels/open}" />
 		</cq:Stack>
 
-		<cq:Dialog id="newDialog" open="{/channels/create/open}" heading="New channel" description="You can add people and agents once it is there." close=".onNewClose">
-			<cq:Field id="newField" label="Name" description="Or paste an invite link to join a channel." required="true" error="{/channels/create/error}">
-				<cq:Input id="newName" value="{/channels/create/name}" autofocus="true" enabled="{= !${/channels/create/busy} }" input=".onNewInput" change=".onNewInput" class="wsFull" />
-			</cq:Field>
-			<cq:footer>
-				<cq:Button id="newCancel" text="Cancel" variant="outline" click=".onNewClose" />
-				<cq:Button id="newOk" text="{= ${/channels/create/busy} ? 'Creating…' : 'Create' }" enabled="{= !${/channels/create/busy} }" click=".onCreate" />
-			</cq:footer>
-		</cq:Dialog>
 		<mvc:XMLView id="people" viewName="agent.workspace.view.ChannelPeople" width="0" height="0" />
 	</cq:Stack>
 </mvc:View>

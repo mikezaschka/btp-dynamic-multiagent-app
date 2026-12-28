@@ -9,7 +9,7 @@
 				<cq:Input id="form-description" value="{/skills/form/description}" placeholder="What it is for, in one line" enabled="{= !${/skills/form/busy} }" input=".onInput" class="wsFull" />
 			</cq:Field>
 			<cq:Field id="contentField" label="Text" required="true" description="{/skills/form/length}" error="{/skills/form/contentError}">
-				<cq:Textarea id="form-content" value="{/skills/form/content}" rows="12" placeholder="What the agent should know or do. Markdown is fine." enabled="{= !${/skills/form/busy} }" input=".onInput" class="wsFull wsSkillText" />
+				<cq:Textarea id="form-content" value="{/skills/form/content}" rows="12" placeholder="What the agent should know or do. Markdown is fine." enabled="{= !${/skills/form/busy} }" input=".onInput" class="wsFull" />
 			</cq:Field>
 			<cq:Alert id="formError" variant="destructive" icon="alert-circle" text="{/skills/form/error}" visible="{= !!${/skills/form/error} }" class="wsAlert" />
 		</cq:Stack>

@@ -58,7 +58,7 @@
 
 					<cq:Card id="instructionsCard" heading="Instructions" headingLevel="2" class="wsFormCard" visible="{/editable}">
 						<cq:Field id="instructionsField" label="Instructions" description="Its purpose, how it should answer, and what it should avoid." required="true">
-							<cq:Textarea id="agentInstructions" value="{/editor/instructions}" rows="10" required="true" input=".onDirty" class="wsFull wsInstructions" />
+							<cq:Textarea id="agentInstructions" value="{/editor/instructions}" rows="10" required="true" input=".onDirty" class="wsFull" />
 						</cq:Field>
 					</cq:Card>
 

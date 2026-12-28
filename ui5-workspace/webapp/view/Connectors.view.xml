@@ -30,10 +30,7 @@
 									<cq:Badge variant="outline" text="Advanced" visible="{advanced}" class="wsBadge" />
 									<cq:Text variant="caption" text="{shares}" visible="{= !!${shares} }" />
 								</cq:Stack>
-								<cq:Stack direction="row" gap="2" visible="{= ${enabled} || ${gone} }" class="wsConfirmState">
-									<cq:Status variant="{variant}" class="wsConfirmDot" />
-									<cq:Text variant="small" text="{status}" />
-								</cq:Stack>
+								<cq:Status variant="{variant}" text="{status}" wrap="true" visible="{= ${enabled} || ${gone} }" class="wsConfirmState" />
 								<cq:Text variant="muted" text="{hint}" visible="{= !!${hint} }" />
 								<cq:Text variant="muted" text="{note}" visible="{= !!${note} &amp;&amp; !${bad} }" />
 								<cq:Alert variant="destructive" icon="alert-circle" text="{note}" visible="{= !!${note} &amp;&amp; ${bad} }" class="wsAlert" />

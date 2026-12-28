@@ -58,6 +58,7 @@ async function fixture(page: Page, {role = 'owner', on = true, messages = [perso
     }
     if (path.endsWith('/catalog')) return route.fulfill({json: {agents: [{name: 'Planner', ref: 'admin:Planner', description: 'Plans'}, {name: 'Writer', ref: 'admin:Writer', description: 'Writes'}], skills: []}});
     if (path.includes('/my/')) return route.fulfill({json: []});
+    if (path.endsWith('/conversations')) return route.fulfill({json: [{id: 'k1', title: 'Older question', updated_at: at(5), status: 'idle'}].filter(c => c.title.toLowerCase().includes((url.searchParams.get('q') || '').toLowerCase()))});
     return route.fulfill({json: []});
   });
   return state;
@@ -67,19 +68,44 @@ const button = (page: Page, name: string | RegExp) => page.getByRole('button', {
 const send = (page: Page) => button(page, 'Send').click();
 const field = (page: Page) => page.getByRole('textbox', {name: 'Message to the channel'});
 const thread = (page: Page) => page.locator('.wsThread');
+/** The one list of channels and conversations; a small window starts without it. */
+async function list(page: Page) {
+  const list = page.locator('.wsList');
+  await expect(page.locator('.wsHead').filter({visible: true}).first()).toBeVisible();
+  // In a narrow window the list opens by itself where no channel is chosen.
+  await expect(async () => {
+    if (!await list.isVisible()) await page.getByRole('button', {name: 'Conversations list', exact: true}).filter({visible: true}).click({timeout: 1000});
+    await expect(list).toBeVisible({timeout: 1000});
+  }).toPass();
+  return list;
+}
 const error = (page: Page) => page.locator('cq-alert').filter({visible: true});
 
 test('the list shows what is new; a channel is read as text and marked as read', async ({page}, info) => {
   await fixture(page, {messages: [person(1, BEN, 'Hello <b>all</b>'), person(2, ME, '@Planner a plan'), agent(3, 'Planner', '**Two** steps', 'm1', {files: [{id: 'f1', name: 'plan.pdf', media_type: 'application/pdf', size: 2048, url: '/chat/api/channels/c1/files/f1'}]})],
     mentions: [mention('m1', 'Planner', 'done')]});
   await page.goto('index.html');
-  await button(page, 'Channels, 2 unread').click();
+  await expect(button(page, 'Conversations, 2 unread in channels')).toBeVisible();
+  const rows = await list(page);
+  // Channels and conversations are there together.
+  await expect(rows.getByText('Older question')).toBeVisible();
+  await shot(page, 'one-list', info.project.name);
   await button(page, 'Release, 2 unread').click();
   await expect(thread(page)).toContainText('Hello <b>all</b>');
   await expect(thread(page)).toContainText('Ben Carter');
   await expect(thread(page).locator('strong')).toHaveText('Two');
   await expect(page.getByRole('link', {name: 'Download plan.pdf'})).toHaveAttribute('href', '/chat/api/channels/c1/files/f1');
-  await expect(button(page, 'Channels')).toBeVisible();
+  await expect(button(page, 'Conversations')).toBeVisible();
+  // Who wrote what: everybody from the same edge, an agent with its mark, the agent that is asked stands out.
+  const messages = thread(page).locator('cq-message');
+  await expect(messages.nth(1).locator('.author')).toHaveText('Me');
+  await expect(messages.nth(2).locator('.author')).toHaveText('Planner');
+  await expect(messages.nth(2).locator('.identity .tag')).toHaveText('Agent');
+  await expect(messages.nth(1).locator('.identity .tag')).toHaveCount(0);
+  await expect(messages.nth(1).locator('.mention')).toHaveText('@Planner');
+  await expect(messages.nth(0).locator('.identity .time')).toHaveText(/^\s*\d{1,2}:\d\d [AP]M\s*$/);
+  const lefts = await messages.locator('.author').evaluateAll(all => all.map(e => Math.round(e.getBoundingClientRect().left)));
+  expect(new Set(lefts).size).toBe(1);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await shot(page, 'channel', info.project.name);
 });
@@ -181,6 +207,7 @@ test('an invite link joins; an old one says so', async ({page}) => {
 test('a new channel is named, or joined by a pasted link', async ({page}) => {
   const state = await fixture(page);
   await page.goto('index.html#/channels');
+  await list(page);
   await button(page, 'New channel').click();
   const name = page.getByRole('textbox', {name: 'Name', exact: true}).first();
   await button(page, 'Create').click();
@@ -203,5 +230,41 @@ test('without the feature there is no way in', async ({page}) => {
   await fixture(page, {on: false});
   await page.goto('index.html#/channels');
   await expect(page.getByText('Channels are not available')).toBeVisible();
-  await expect(button(page, 'Channels')).toHaveCount(0);
+  await expect(button(page, 'New channel')).toHaveCount(0);
+});
+
+test('the search finds channels too, and the list can be put away beside a channel', async ({page}, info) => {
+  await fixture(page);
+  await page.goto('index.html#/channels/c1');
+  await expect(thread(page)).toContainText('Hello');
+  const rows = await list(page);
+  await button(page, 'Search conversations').click();
+  const search = page.getByRole('searchbox', {name: 'Search conversations'});
+  await search.fill('older');
+  await expect(button(page, /^Release/)).toHaveCount(0);
+  await expect(rows.getByText('Older question')).toBeVisible();
+  await search.fill('rele');
+  await expect(button(page, /^Release/)).toBeVisible();
+  await expect(rows.getByText('Older question')).toHaveCount(0);
+  await expect(rows.getByText('No matching conversations.')).toBeHidden();
+  await search.fill('');
+  await page.keyboard.press('Escape');
+  await button(page, 'Channels, open').click();
+  await expect(button(page, /^Release/)).toHaveCount(0);
+  if (info.project.name === 'phone') return;
+  // Over a small window the list lies on the channel: there the rail puts it away.
+  await button(page, 'Hide the list').click();
+  await expect(rows).toBeHidden();
+  await expect(thread(page)).toContainText('Hello');
+});
+
+test('coming back to the conversations opens the channel that was read last', async ({page}) => {
+  await fixture(page);
+  await page.goto('index.html#/channels/c1');
+  await expect(thread(page)).toContainText('Hello');
+  await button(page, 'Memory').click();
+  await expect(page).toHaveURL(/#\/memory$/);
+  await button(page, /^Conversations/).first().click();
+  await expect(page).toHaveURL(/#\/channels\/c1$/);
+  await expect(thread(page)).toContainText('Hello');
 });
