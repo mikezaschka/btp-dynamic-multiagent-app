@@ -1,0 +1,64 @@
+<core:FragmentDefinition xmlns:core="sap.ui.core" xmlns:cq="@cinque/ui/dist" xmlns:cqc="@cinque/charts/dist">
+	<!-- The widgets of a dashboard, saved or in an answer: relative to what holds `widgets`. Texts only, a model wrote them. -->
+	<cq:Stack gap="0" class="wsWidgets" content="{path: 'widgets', key: 'id', templateShareable: false}">
+		<cq:Card heading="{= ${kind} === 'tile' ? '' : ${title} }" headingLevel="2" description="{unitText}" style="{place}" class="wsWidget">
+			<cq:actions>
+				<cq:Button variant="ghost" size="icon-sm" accessibleName="{= ${asTable} ? 'As a chart' : 'As a table' }: {title}" tooltip="{= ${asTable} ? 'As a chart' : 'As a table' }" visible="{isChart}" click=".onWidgetTable">
+					<cq:Icon name="{= ${asTable} ? 'chart-bar' : 'table' }" />
+				</cq:Button>
+			</cq:actions>
+			<cqc:Tile label="{title}" value="{tile/value}" unit="{tile/unit}" delta="{tile/delta}" deltaLabel="{tile/deltaLabel}" tone="{tile/tone}" visible="{= ${kind} === 'tile' }">
+				<cqc:below>
+					<cqc:Chart size="sm" data="{tile/trend}" accessibleName="{title}, how it went" visible="{= !!${tile/trend} }" />
+				</cqc:below>
+			</cqc:Tile>
+			<cqc:Chart data="{chart/data}" stacking="{= ${chart/stacking} || 'none' }" unit="{chart/unit}" decimals="{= ${chart/decimals} === 2 ? 2 : -1 }" categoryLabel="{chart/xLabel}" accessibleName="{title}" visible="{= ${kind} === 'chart' }" class="wsChart" />
+			<cqc:Pie unit="{chart/unit}" decimals="{= ${chart/decimals} === 2 ? 2 : -1 }" accessibleName="{title}" visible="{= ${kind} === 'pie' }" class="wsChart" content="{path: 'chart/points', templateShareable: false}">
+				<cqc:ChartPoint label="{label}" value="{value}" />
+			</cqc:Pie>
+			<cqc:Scatter data="{chart/data}" xLabel="{chart/xLabel}" yLabel="{chart/yLabel}" accessibleName="{title}" visible="{= ${kind} === 'scatter' }" class="wsChart" />
+			<cq:DataTable accessibleName="{title}" manual="true" sort="{table/sort}" visibleRows="10" growing="{= !!${table/more} }" visible="{= ${kind} === 'table' }" sortChange=".onWidgetSort" loadMore=".onWidgetMore" columns="{path: 'table/columns', templateShareable: false}" content="{path: 'table/rows', key: 'key', templateShareable: false}">
+				<cq:columns>
+					<cq:DataColumn field="{field}" label="{label}" type="{type}" sortable="true" resizable="true" minWidth="96" />
+				</cq:columns>
+				<cq:DataRow key="{key}" content="{path: 'cells', templateShareable: false}">
+					<cq:DataCell text="{text}" />
+				</cq:DataRow>
+			</cq:DataTable>
+			<cq:ItemGroup accessibleName="{title}" visible="{= ${kind} === 'list' }" content="{path: 'list', key: 'key', templateShareable: false}">
+				<cq:Item size="sm" heading="{title}" description="{subtitle}">
+					<cq:Text variant="small" text="{detail}" visible="{= !!${detail} }" class="wsPlain" />
+					<cq:actions>
+						<cq:Badge variant="{tagVariant}" text="{tag}" visible="{= !!${tag} }" />
+					</cq:actions>
+				</cq:Item>
+			</cq:ItemGroup>
+			<cq:Stack gap="4" visible="{= ${kind} === 'agenda' }" content="{path: 'days', key: 'key', templateShareable: false}">
+				<cq:Stack gap="1">
+					<cq:Heading level="3" size="6" text="{label}" />
+					<cq:ItemGroup accessibleName="{label}" content="{path: 'items', key: 'key', templateShareable: false}">
+						<cq:Item size="sm" heading="{title}" description="{time}">
+							<cq:Text variant="small" text="{detail}" visible="{= !!${detail} }" class="wsPlain" />
+							<cq:Collapsible visible="{= ${facts}.length > 0 }">
+								<cq:trigger>
+									<cq:Button variant="link" size="sm" text="Details" accessibleName="Details of {title}" class="wsWidgetMore" />
+								</cq:trigger>
+								<cq:DetailList content="{path: 'facts', templateShareable: false}">
+									<cq:Detail label="{label}" value="{value}" />
+								</cq:DetailList>
+							</cq:Collapsible>
+							<cq:actions>
+								<cq:Badge variant="{tagVariant}" text="{tag}" visible="{= !!${tag} }" />
+							</cq:actions>
+						</cq:Item>
+					</cq:ItemGroup>
+				</cq:Stack>
+			</cq:Stack>
+			<cq:Text text="{text}" visible="{= ${kind} === 'text' }" class="wsPlain" />
+			<cq:Text variant="muted" text="Nothing to show." visible="{= ${kind} === 'empty' }" />
+			<cq:Text variant="muted" text="This part cannot be shown in this version." visible="{= ${kind} === 'unsupported' }" />
+			<cq:Button variant="ghost" size="sm" text="Show more" accessibleName="Show more of {title}" visible="{more}" class="wsWidgetMore" click=".onWidgetMore" />
+			<cq:Text variant="caption" text="{note}" visible="{= !!${note} }" class="wsPlain" />
+		</cq:Card>
+	</cq:Stack>
+</core:FragmentDefinition>

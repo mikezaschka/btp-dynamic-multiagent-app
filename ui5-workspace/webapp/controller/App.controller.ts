@@ -17,6 +17,10 @@ import type Channels from './Channels.controller';
 import type Connectors from './Connectors.controller';
 import type Memory from './Memory.controller';
 import type Routines from './Routines.controller';
+import type Dashboards from './Dashboards.controller';
+import type DashboardForm from './DashboardForm.controller';
+import type Drawn from './Drawn.controller';
+import { askedFor, isDashboard, type Dashboard } from '../model/dashboards';
 import type Skills from './Skills.controller';
 import { rows } from '../model/skills';
 import type Inbox from './Inbox.controller';
@@ -27,6 +31,9 @@ import type { Look, Mode } from '../theme/looks';
 const DISCARD = ['Discard changes?', 'Your saved agent will remain unchanged.'] as const;
 const PHONE = 640;
 const SIDE_KEY = 'workspace-side';
+type Side = 'details' | 'files' | 'dashboard';
+/** A dashboard takes the room the files take. */
+const shareOf = (kind: Side) => kind === 'details' ? 'details' : 'files';
 
 /**
  * The one controller of the workspace. It keeps the existing same-origin APIs
@@ -55,6 +62,8 @@ export default class App extends Controller {
   private poll?: ReturnType<typeof setTimeout>;
   private pending?: () => void;
   private lastHash = '';
+  /** What a new conversation starts with, where another page led to it. */
+  private firstPrompt = '';
   private ignoreRoute = false;
   /** When a menu inside a row or a card was last clicked: that click reaches the row as well and is not meant for it. */
   private menuClicked = 0;
@@ -88,6 +97,9 @@ export default class App extends Controller {
   private memory(): Memory { return (this.byId('memory') as View).getController() as Memory; }
   private channels(): Channels { return (this.byId('channels') as View).getController() as Channels; }
   private skills(): Skills { return (this.byId('skillForm') as View).getController() as Skills; }
+  private dashboards(): Dashboards { return (this.byId('dashboards') as View).getController() as Dashboards; }
+  private dashboardForm(): DashboardForm { return (this.byId('dashboardForm') as View).getController() as DashboardForm; }
+  private drawn(): Drawn { return (this.byId('drawn') as View).getController() as Drawn; }
   private routines(): Routines { return (this.byId('routines') as View).getController() as Routines; }
   private connectors(): Connectors { return (this.byId('connectors') as View).getController() as Connectors; }
   private phone(): boolean { return window.innerWidth <= PHONE; }
@@ -152,6 +164,11 @@ export default class App extends Controller {
       const me = await request('/chat/api/me');
       this.set('/principal', me.principal); this.set('/developer', me.developer); this.set('/limits', me.limits); this.set('/connectorsOn', !!me.connectors); this.set('/memoryOn', !!me.memory);
       if (me.channels) { this.set('/channelsOn', true); this.channels().start(me.principal, me.limits); }
+      this.drawn().start({close: () => this.onCloseSide(), save: (file, title) => this.saveDashboard(file, title)});
+      if (me.dashboards) {
+        this.set('/dashboardsOn', true);
+        this.dashboards().start({edit: (d, saved) => this.dashboardForm().edit(d, saved), list: () => this.navigate('dashboards'), connectors: () => this.navigate('connectors'), start: () => { this.firstPrompt = 'Make a dashboard that shows '; this.navigate('home'); }});
+      }
       if (me.routines) { this.set('/routinesOn', true); this.routines().start(me.max_routines); }
       if (me.approver) { this.set('/approver', true); this.inbox().start(); }
       const models = [{name: '', label: 'Default model'}, ...me.models.map((m: any) => typeof m === 'string' ? {name: m, label: m} : {...m, name: m.name || m.id, label: m.label || m.name || m.id})];
@@ -226,6 +243,8 @@ export default class App extends Controller {
     if (this.get('/nav') === 'memory' && !name.startsWith('memory')) this.memory().leave();
     if (this.get('/nav') === 'channels' && !['channels', 'channel', 'join'].includes(name)) this.channels().leave();
     if (this.get('/nav') === 'agents') this.skills().leave();
+    if (this.get('/nav') === 'dashboards' && !name.startsWith('dashboard')) this.dashboards().leave();
+    this.dashboardForm().leave();
     if (this.get('/nav') === 'routines' && name !== 'routines') this.routines().leave();
     if (this.get('/nav') === 'connectors' && name !== 'connectors') this.connectors().leave();
     try {
@@ -237,6 +256,9 @@ export default class App extends Controller {
         if (this.get('/channelsOn')) { if (name === 'join') await this.channels().join(args.token); else await this.channels().open(args.id || ''); }
         // Without a channel there is nothing to read in a narrow window but the list, or why there is none.
         if (this.narrow.matches && version === this.routeVersion && this.get('/nav') === 'channels') this.set('/listOpen', name === 'channels' && !this.get('/channels/notice'));
+      } else if (name === 'dashboards' || name === 'dashboard') {
+        this.set('/nav', 'dashboards'); this.set('/editor', null);
+        if (this.get('/dashboardsOn')) await this.dashboards().open(args.id || '');
       } else if (name === 'routines') {
         this.set('/nav', 'routines'); this.set('/editor', null);
         if (this.get('/routinesOn')) await this.routines().open();
@@ -248,7 +270,7 @@ export default class App extends Controller {
         if (this.get('/approver')) await this.inbox().open(args.id || '');
       } else if (name === 'home' || name === 'chat') {
         this.set('/nav', 'chat'); this.set('/editor', null); this.lastChannel = '';
-        if (name === 'home') this.resetChat(); else await this.openConversation(args.id, version);
+        if (name === 'home') { this.resetChat(); if (this.firstPrompt) { this.set('/prompt', this.firstPrompt); this.firstPrompt = ''; this.focusPrompt(); } } else await this.openConversation(args.id, version);
       } else {
         const scope = ['mine', 'shared', 'skills'].includes(args.scope) ? args.scope : 'mine';
         this.set('/nav', 'agents'); this.set('/scope', scope);
@@ -289,6 +311,7 @@ export default class App extends Controller {
   onNewChannelInput(): void { this.set('/channels/create/error', ''); }
   onNewChannelClose(): void { this.set('/channels/create/open', false); }
   async onCreateChannel(): Promise<void> { if (!await this.channels().create()) (this.byId('channelName') as Control).focus(); }
+  onDashboards(): void { this.navigate('dashboards'); }
   onRoutines(): void { this.navigate('routines'); }
   onConnectors(): void { this.navigate('connectors'); }
   onInbox(): void { this.navigate('inbox'); }
@@ -640,24 +663,25 @@ export default class App extends Controller {
 
   // ---------------------------------------------------------------- at the side
 
-  private openSide(kind: 'details' | 'files') { this.set('/side', kind); this.layoutSide(); }
+  private openSide(kind: Side) { this.set('/side', kind); this.layoutSide(); }
 
   /** The share of the side, by what it shows. In a narrow window the side lies over the pane and takes no share. */
   private layoutSide() {
-    const kind = this.get('/side') as 'details' | 'files' | '';
+    const kind = this.get('/side') as Side | '';
     if (!kind) return;
-    const share = this.narrow.matches ? 0.01 : this.sideShares[kind];
+    const share = this.narrow.matches ? 0.01 : this.sideShares[shareOf(kind)];
     this.set('/sideMin', this.narrow.matches ? 0 : 20);
     this.set('/sideSize', share); this.set('/paneSize', 100 - share);
   }
   onSideResize(): void {
-    const kind = this.get('/side') as 'details' | 'files' | '', pane = Number(this.get('/paneSize')), side = Number(this.get('/sideSize'));
+    const kind = this.get('/side') as Side | '', pane = Number(this.get('/paneSize')), side = Number(this.get('/sideSize'));
     if (!kind || this.narrow.matches || !(pane + side > 0)) return;
-    this.sideShares[kind] = Math.round((side / (pane + side)) * 1000) / 10;
+    this.sideShares[shareOf(kind)] = Math.round((side / (pane + side)) * 1000) / 10;
     try { localStorage.setItem(SIDE_KEY, JSON.stringify(this.sideShares)); } catch { /* A private window keeps nothing. */ }
   }
   private closeSide(focus: boolean) {
     const wasOpen = !!this.get('/side'), opener = this.sideOpener;
+    if (this.get('/side') === 'dashboard') this.drawn().leave();
     this.set('/side', ''); this.set('/preview/url', 'about:blank');
     this.sideOpener = undefined;
     // After the side is gone from the page: the button that closed it takes the focus with it otherwise.
@@ -719,9 +743,23 @@ export default class App extends Controller {
   }
   onPreviewFile(event: Event): void {
     if (Date.now() - this.menuClicked < 100) return;
-    this.sideOpener = event.getSource() as Control; this.openPreview(this.row(event).id);
+    this.sideOpener = event.getSource() as Control; this.openFile(this.row(event));
   }
-  onOpenArtifacts(event: Event): void { this.sideOpener = event.getSource() as Control; this.openPreview(); }
+  /** What there is only one of opens itself; for more the renderer has a list. */
+  onOpenArtifacts(event: Event): void {
+    const {files, content} = this.row(event);
+    this.sideOpener = event.getSource() as Control;
+    if (files.length === 1 && !/```[\s\S]*```/.test(content)) this.openFile(files[0]); else this.openPreview();
+  }
+  private openFile(file: any) {
+    if (!isDashboard(file)) { this.openPreview(file.id); return; }
+    this.set('/preview/url', 'about:blank'); this.openSide('dashboard'); void this.drawn().open(file.id);
+  }
+  private saveDashboard(file: string, title: string) {
+    const {prompt, agents} = askedFor(this.get('/messages') || [], file);
+    this.dashboardForm().save({file, title, prompt, agent: this.get('/chat/agent_ref') || '', asked: agents},
+      (d: Dashboard) => { toast.success('Dashboard saved.', {action: {label: 'Open', onClick: () => this.navigate('dashboard', {id: d.id})}}); });
+  }
 
   // ---------------------------------------------------------------- agents
 

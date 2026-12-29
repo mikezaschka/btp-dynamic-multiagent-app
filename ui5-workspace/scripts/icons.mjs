@@ -14,7 +14,7 @@ const outline = [
 	"messages", "robot", "layout-sidebar", "send", "at", "list-details", "paperclip", "file-text", "sparkles",
 	"adjustments-horizontal", "cpu", "book-2", "plug-connected", "source-code", "tool", "message-plus", "history",
 	"device-desktop", "shield-check", "file-spreadsheet", "photo", "chart-bar", "player-stop", "brain", "user-circle",
-	"bolt", "share", "message-circle", "layout-dashboard", "file-code", "contrast", "inbox",
+	"bolt", "share", "message-circle", "layout-dashboard", "file-code", "contrast", "inbox", "table",
 ];
 const filled = ["messages"];
 

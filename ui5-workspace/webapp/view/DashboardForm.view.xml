@@ -1,0 +1,55 @@
+<mvc:View controllerName="agent.workspace.controller.DashboardForm" xmlns:mvc="sap.ui.core.mvc" xmlns:cq="@cinque/ui/dist">
+	<!-- Saves a dashboard of an answer, and changes a saved one. -->
+	<cq:Dialog id="form" open="{/dashboardForm/open}" heading="{= ${/dashboardForm/id} ? 'Edit dashboard' : 'Save dashboard' }" description="{= ${/dashboardForm/id} ? '' : 'It keeps its look. An agent gets new data for it whenever you refresh it.' }" class="wsSkillDialog" close=".onFormClose">
+		<cq:Stack id="formBody" gap="4">
+			<cq:Field id="titleField" label="Title" required="true" error="{/dashboardForm/titleError}">
+				<cq:Input id="form-title" value="{/dashboardForm/title}" autofocus="true" enabled="{= !${/dashboardForm/busy} }" input=".onInput" class="wsFull" />
+			</cq:Field>
+			<cq:Field id="descriptionField" label="Description" error="{/dashboardForm/descriptionError}" visible="{= !!${/dashboardForm/id} }">
+				<cq:Input id="form-description" value="{/dashboardForm/description}" enabled="{= !${/dashboardForm/busy} }" input=".onInput" class="wsFull" />
+			</cq:Field>
+			<cq:Field id="agentField" label="Agent" required="true" description="{= ${/dashboardForm/none} ? 'None of your agents can do this. It has to be one that only reads.' : 'Only agents that read and change nothing. Nobody is there to confirm.' }" error="{/dashboardForm/agentError}">
+				<cq:Select id="form-agent" value="{/dashboardForm/agent_ref}" placeholder="Choose an agent" enabled="{= !${/dashboardForm/busy} }" change=".onInput" class="wsFull" content="{path: '/dashboardForm/agents', templateShareable: false}">
+					<cq:SelectOption value="{key}" text="{text}" description="{detail}" />
+				</cq:Select>
+			</cq:Field>
+			<cq:Field id="promptField" label="What the agent should get" required="true" description="{/dashboardForm/length}" error="{/dashboardForm/promptError}">
+				<cq:Textarea id="form-prompt" value="{/dashboardForm/prompt}" rows="5" placeholder="For example: the open orders of this week, by customer" enabled="{= !${/dashboardForm/busy} }" input=".onInput" class="wsFull" />
+			</cq:Field>
+			<cq:Stack id="when" direction="row" gap="4" wrap="true">
+				<cq:Field id="modeField" label="Refresh">
+					<cq:Select id="form-mode" value="{/dashboardForm/mode}" enabled="{= !${/dashboardForm/busy} }" change=".onInput">
+						<cq:SelectOption id="modeManual" value="manual" text="Only when I ask" />
+						<cq:SelectOption id="modeOpen" value="on_open" text="Also when I open it" />
+					</cq:Select>
+				</cq:Field>
+				<cq:Field id="staleField" label="If older than (minutes)" required="true" error="{/dashboardForm/staleError}" visible="{= ${/dashboardForm/mode} === 'on_open' }">
+					<cq:Input id="form-stale" value="{/dashboardForm/stale}" enabled="{= !${/dashboardForm/busy} }" input=".onInput" />
+				</cq:Field>
+			</cq:Stack>
+			<cq:Stack id="widgets" gap="2" visible="{= ${/dashboardForm/rows}.length > 0 }">
+				<cq:Text id="widgetsLabel" variant="label" text="Widgets" />
+				<cq:ItemGroup id="rows" reorderable="true" compact="true" variant="outline" accessibleName="Widgets" reorder=".onReorder" content="{path: '/dashboardForm/rows', key: 'id', templateShareable: false}">
+					<cq:Item size="sm" heading="{title}">
+						<cq:actions>
+							<cq:Toggle size="sm" pressed="{hidden}" accessibleName="Hide {title}" enabled="{= !${/dashboardForm/busy} }">
+								<cq:Icon name="{= ${hidden} ? 'eye-off' : 'eye' }" />
+							</cq:Toggle>
+						</cq:actions>
+					</cq:Item>
+				</cq:ItemGroup>
+			</cq:Stack>
+			<cq:Alert id="formError" variant="destructive" icon="alert-circle" text="{/dashboardForm/error}" visible="{= !!${/dashboardForm/error} }" class="wsAlert" />
+		</cq:Stack>
+		<cq:footer>
+			<cq:Button id="formCancel" text="Cancel" variant="outline" enabled="{= !${/dashboardForm/busy} }" click=".onFormCancel" />
+			<cq:Button id="formSave" text="{= ${/dashboardForm/busy} ? 'Saving…' : 'Save' }" enabled="{= !${/dashboardForm/busy} }" click=".onSave" />
+		</cq:footer>
+	</cq:Dialog>
+	<cq:AlertDialog id="ask" open="{/dashboardForm/ask}" heading="Discard changes?" description="What you wrote is not saved." close=".onAskClose">
+		<cq:footer>
+			<cq:Button id="askCancel" text="Cancel" variant="outline" click=".onAskClose" />
+			<cq:Button id="askOk" text="Discard" variant="destructive" click=".onAskOk" />
+		</cq:footer>
+	</cq:AlertDialog>
+</mvc:View>

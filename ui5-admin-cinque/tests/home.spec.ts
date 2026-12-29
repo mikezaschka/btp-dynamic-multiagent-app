@@ -25,7 +25,7 @@ test('the charts say how runs ended and what they cost, and a figure leads to wh
   await fake(page); await page.goto('index.html');
   const chart = (name: string) => page.locator(`[id$="--${name}Chart"]`);
   for (const text of ['Succeeded', 'Failed', 'Not finished']) await expect(chart('days')).toContainText(text); await expect(chart('days')).not.toContainText('Partly');
-  await expect(chart('busiest')).toContainText('invoice-agent'); await expect(chart('busiest')).toContainText('RFP review'); await expect(chart('usage')).toContainText('Workflows'); await expect(chart('usage')).not.toContainText('Agent runs');
+  await expect(chart('busiest')).toContainText('invoice-agent'); await expect(chart('busiest')).toContainText('RFP review'); await expect(chart('usage')).toContainText('Workflows'); await expect(chart('usage')).toContainText('Dashboards'); await expect(chart('usage')).not.toContainText('Agent runs');
   await page.getByRole('button', {name: 'Agents 2'}).click(); await expect(page).toHaveURL(/#\/agents$/); await page.goBack();
   await page.getByRole('button', {name: 'Waiting for a person 1'}).click(); await expect(page).toHaveURL(/workflow-runs\/w1$/);
 });

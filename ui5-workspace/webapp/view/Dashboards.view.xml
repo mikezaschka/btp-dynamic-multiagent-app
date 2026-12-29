@@ -1,0 +1,108 @@
+<mvc:View controllerName="agent.workspace.controller.Dashboards" xmlns:mvc="sap.ui.core.mvc" xmlns:core="sap.ui.core" xmlns:cq="@cinque/ui/dist" displayBlock="true" height="100%">
+	<!-- The saved dashboards, or one of them with the data of its last refresh. -->
+	<cq:Stack id="stage" direction="row" gap="0" class="wsStage">
+		<cq:Stack id="listPane" gap="0" class="wsPane" visible="{= !${/dashboards/selected} }">
+			<cq:Stack id="head" direction="row" gap="2" alignItems="center" class="wsHead">
+				<cq:Icon id="headIcon" name="layout-dashboard" class="wsHeadIcon" />
+				<cq:Text id="headTitle" variant="subheading" text="Dashboards" class="wsTitle" />
+				<cq:Text id="count" variant="caption" text="{/dashboards/count}" class="wsConnectorCount" />
+			</cq:Stack>
+			<cq:ScrollArea id="scroll" accessibleName="Dashboards" class="wsCanvas">
+				<cq:Stack id="body" gap="6" class="wsCanvasBody wsForm">
+					<cq:Stack id="intro" gap="2">
+						<cq:Heading id="heading" level="1" size="1" text="Dashboards" class="wsPageHeading" />
+						<cq:Text id="introText" variant="muted" text="Dashboards you saved from an answer. An agent gets new data for them whenever you ask, with your access." />
+					</cq:Stack>
+					<cq:Alert id="error" variant="destructive" icon="alert-circle" text="{/dashboards/error}" visible="{= !!${/dashboards/error} }" class="wsAlert">
+						<cq:action>
+							<cq:Button id="retry" text="{= ${/dashboards/expired} ? 'Sign in again' : 'Reload' }" size="sm" variant="outline" click=".onRetry" />
+						</cq:action>
+					</cq:Alert>
+					<cq:Skeleton id="loading" class="wsInboxSkeleton" visible="{= !${/dashboards/loaded} &amp;&amp; !${/dashboards/error} }" />
+					<cq:ItemGroup id="rows" accessibleName="Dashboards" visible="{= ${/dashboards/rows}.length > 0 }" content="{path: '/dashboards/rows', key: 'id', templateShareable: false}">
+						<cq:Item variant="outline" href="{href}" heading="{title}" description="{description}" class="wsAgentCard wsDashboardRow">
+							<cq:media>
+								<cq:Icon name="layout-dashboard" class="wsCardIcon" />
+							</cq:media>
+							<cq:Stack direction="row" gap="4" wrap="true" class="wsDashboardFacts">
+								<cq:Status variant="{variant}" pulse="{running}" text="{state}" wrap="true" />
+								<cq:Text variant="small" text="{agent}" />
+							</cq:Stack>
+						</cq:Item>
+					</cq:ItemGroup>
+					<cq:Empty id="empty" icon="layout-dashboard" heading="No dashboards yet" text="Ask an agent for a dashboard in a conversation. Open it there and choose Save." visible="{= ${/dashboards/loaded} &amp;&amp; ${/dashboards/rows}.length === 0 }" class="wsEmpty">
+						<cq:actions>
+							<cq:Button id="first" text="Ask for a dashboard" click=".onStart" />
+						</cq:actions>
+					</cq:Empty>
+				</cq:Stack>
+			</cq:ScrollArea>
+		</cq:Stack>
+
+		<cq:Stack id="page" gap="0" class="wsPane" visible="{= !!${/dashboards/selected} }" binding="{/dashboards/page}">
+			<cq:Stack id="pageHead" direction="row" gap="2" alignItems="center" class="wsHead">
+				<cq:Button id="back" variant="ghost" size="icon" accessibleName="All dashboards" click=".onBack">
+					<cq:Icon id="backIcon" name="arrow-left" />
+				</cq:Button>
+				<cq:Text id="pageName" variant="subheading" text="Dashboard" class="wsTitle" />
+				<cq:Button id="refresh" variant="outline" text="{= ${running} ? 'Refreshing…' : 'Refresh' }" visible="{loaded}" enabled="{= ${usable} &amp;&amp; !${running} }" class="wsNew" click=".onRefresh">
+					<cq:start>
+						<cq:Icon id="refreshIcon" name="refresh" />
+					</cq:start>
+				</cq:Button>
+				<cq:Menu id="more" accessibleName="More" placement="bottom-end" select=".onMenu">
+					<cq:trigger>
+						<cq:Button id="moreButton" variant="ghost" size="icon" accessibleName="More" visible="{loaded}">
+							<cq:Icon id="moreIcon" name="dots" />
+						</cq:Button>
+					</cq:trigger>
+					<cq:MenuItem id="edit" value="edit" icon="pencil" text="Edit" />
+					<cq:MenuItem id="delete" value="delete" icon="trash" variant="destructive" text="Delete" />
+				</cq:Menu>
+			</cq:Stack>
+			<cq:ScrollArea id="pageScroll" accessibleName="Dashboard" class="wsCanvas">
+				<cq:Stack id="pageBody" gap="6" class="wsCanvasBody">
+					<cq:Stack id="pageIntro" gap="2" visible="{loaded}">
+						<cq:Heading id="pageTitle" level="1" size="1" text="{title}" class="wsPageHeading" />
+						<cq:Text id="pageDescription" variant="muted" text="{description}" visible="{= !!${description} }" />
+						<cq:Stack id="pageFacts" direction="row" gap="4" wrap="true" class="wsDashboardFacts">
+							<cq:Status id="pageState" variant="{variant}" pulse="{running}" text="{state}" wrap="true" />
+							<cq:Text id="pageSince" variant="small" text="{since}" visible="{= !!${since} }" />
+							<cq:Text id="pageAgent" variant="small" text="{agent}" />
+						</cq:Stack>
+					</cq:Stack>
+					<cq:Alert id="pageError" variant="destructive" icon="alert-circle" text="{error}" visible="{= !!${error} &amp;&amp; !${failed} }" class="wsAlert">
+						<cq:action>
+							<cq:Button id="signIn" text="Open Connectors" size="sm" variant="outline" click=".onConnectors" visible="{= ${signIn} &amp;&amp; ${/connectorsOn} }" />
+						</cq:action>
+					</cq:Alert>
+					<cq:Alert id="pageFailed" variant="destructive" icon="alert-circle" text="{failed}" visible="{= !!${failed} }" class="wsAlert">
+						<cq:action>
+							<cq:Button id="pageRetry" text="{= ${/dashboards/expired} ? 'Sign in again' : 'Reload' }" size="sm" variant="outline" visible="{= !${loaded} || ${/dashboards/expired} }" click=".onRetry" />
+						</cq:action>
+					</cq:Alert>
+					<cq:Skeleton id="pageLoading" class="wsInboxSkeleton" visible="{= !${loaded} &amp;&amp; !${failed} &amp;&amp; !${missing} }" />
+					<core:Fragment fragmentName="agent.workspace.view.Widgets" type="XML" />
+					<cq:Empty id="noData" icon="layout-dashboard" heading="{= ${running} ? 'The data is on its way' : 'No data yet' }" text="{= ${running} ? 'This can take a few minutes.' : 'Refresh it to get the data.' }" visible="{= ${loaded} &amp;&amp; !${has} }" class="wsEmpty" />
+					<cq:Empty id="noWidgets" icon="eye-off" heading="Every widget is hidden" text="Choose Edit to show some again." visible="{= ${loaded} &amp;&amp; ${has} &amp;&amp; ${widgets}.length === 0 }" class="wsEmpty" />
+					<cq:Empty id="gone" icon="layout-dashboard" heading="This dashboard is not there" text="It was deleted, or it belongs to somebody else." visible="{= ${missing} === 'gone' }" class="wsEmpty">
+						<cq:actions>
+							<cq:Button id="goneBack" variant="outline" text="All dashboards" click=".onBack" />
+						</cq:actions>
+					</cq:Empty>
+					<cq:Empty id="broken" icon="alert-circle" heading="This dashboard cannot be shown" text="It was saved by another version of the app." visible="{= ${missing} === 'broken' }" class="wsEmpty">
+						<cq:actions>
+							<cq:Button id="brokenDelete" variant="outline" text="Delete" click=".onDelete" />
+						</cq:actions>
+					</cq:Empty>
+				</cq:Stack>
+			</cq:ScrollArea>
+		</cq:Stack>
+		<cq:AlertDialog id="ask" open="{/dashboards/ask/open}" heading="{/dashboards/ask/title}" description="{/dashboards/ask/text}" close=".onAskClose">
+			<cq:footer>
+				<cq:Button id="askCancel" text="Cancel" variant="outline" click=".onAskClose" />
+				<cq:Button id="askOk" text="{/dashboards/ask/label}" variant="destructive" click=".onAskOk" />
+			</cq:footer>
+		</cq:AlertDialog>
+	</cq:Stack>
+</mvc:View>

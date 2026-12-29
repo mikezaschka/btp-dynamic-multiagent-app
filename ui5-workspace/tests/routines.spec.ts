@@ -118,7 +118,7 @@ test('a refusal goes to its field; closing with changes asks first', async ({pag
   await button(page, 'Save routine').click();
   await expect(page.getByText('pick an agent that does not need advanced access')).toBeVisible();
   await page.keyboard.press('Escape');
-  await expect(page.getByText('Discard changes?')).toBeVisible();
+  await expect(page.getByText('Discard changes?').locator('visible=true')).toBeVisible();
   await page.locator('cq-alert-dialog').filter({hasText: 'Discard changes?'}).getByRole('button', {name: 'Cancel', exact: true}).click();
   await expect(box(page, 'Prompt')).toHaveValue('Something else');
   // Unchanged fields go back as they came.

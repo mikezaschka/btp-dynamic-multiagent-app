@@ -1,4 +1,4 @@
-<core:FragmentDefinition xmlns:core="sap.ui.core" xmlns:cq="@cinque/ui/dist" xmlns:html="sap.html" xmlns:ws="agent.workspace.control">
+<core:FragmentDefinition xmlns:mvc="sap.ui.core.mvc" xmlns:core="sap.ui.core" xmlns:cq="@cinque/ui/dist" xmlns:html="sap.html" xmlns:ws="agent.workspace.control">
 	<!-- The pane and what is at its side: the reader moves the line between them. -->
 	<cq:Resizable id="stage" class="wsStage wsSplit" visible="{= ${/nav} === 'chat' }" resize=".onSideResize">
 		<cq:ResizablePanel id="panePanel" size="{/paneSize}" minSize="35" class="wsPanePanel">
@@ -133,6 +133,8 @@
 				<core:Fragment fragmentName="agent.workspace.view.Details" type="XML" />
 			</cq:Stack>
 		</cq:Stack>
+
+		<mvc:XMLView id="drawn" viewName="agent.workspace.view.Drawn" class="wsFilesSide" visible="{= ${/side} === 'dashboard' }" />
 
 		<!-- The files and the code of the conversation, drawn by the existing renderer. -->
 		<cq:Stack id="files" gap="0" class="wsSide wsFilesSide" visible="{= ${/side} === 'files' }">

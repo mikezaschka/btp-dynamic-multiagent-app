@@ -90,7 +90,7 @@ test('a new note is checked, a refusal keeps what was written, and closing asks 
   expect(state.calls).toEqual([]);
   await title(page).fill('Tea');
   await page.keyboard.press('Escape');
-  await expect(page.getByText('What you wrote is not saved.')).toBeVisible();
+  await expect(page.getByText('What you wrote is not saved.').locator('visible=true')).toBeVisible();
   await page.locator('cq-alert-dialog').filter({hasText: 'Discard changes?'}).getByRole('button', {name: 'Cancel', exact: true}).click();
   await expect(title(page)).toHaveValue('Tea');
   state.refuse = {status: 409, detail: 'This memory is full (50 notes)'};

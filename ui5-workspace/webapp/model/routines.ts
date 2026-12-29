@@ -55,7 +55,7 @@ function lastRun(r: Routine, now: Date): {variant: string; text: string; detail:
   const at = when(r.last_run_at, now), said = (word: string) => at ? `${word}: ${at}` : word;
   const gone = !r.enabled && r.last_error === 'agent_unavailable' ? 'It was switched off: its agent is not available any more.' : '';
   switch (r.last_status) {
-    case 'running': return {variant: 'info', text: 'Running now', detail: ''};
+    case 'running': return {variant: 'information', text: 'Running now', detail: ''};
     case 'completed': return {variant: 'positive', text: said('Last run completed'), detail: gone};
     case 'canceled': return {variant: 'neutral', text: said('Last run was stopped'), detail: gone};
     case 'failed': return {variant: 'negative', text: said('Last run failed'), detail: gone || ERRORS[r.last_error || ''] || FAILED};

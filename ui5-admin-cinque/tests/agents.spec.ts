@@ -323,7 +323,7 @@ test('in a narrow window the sidebar lies behind the menu button, and comes back
   await page.setViewportSize({width: 1440, height: 900}); await expect(account(page)).toBeInViewport();
 });
 
-const LOOKS: Record<string, {key: string; fiori?: string; high: number}> = {Evergreen: {key: 'evergreen', high: 36}, Cinque: {key: 'cinque', high: 36}, Horizon: {key: 'horizon', fiori: 'horizon', high: 40}, Quartz: {key: 'quartz', fiori: 'quartz', high: 44}, 'High contrast': {key: 'contrast', fiori: 'contrast', high: 40}};
+const LOOKS: Record<string, {key: string; fiori?: string; high: number}> = {Evergreen: {key: 'evergreen', high: 36}, Cinque: {key: 'cinque', high: 36}, Horizon: {key: 'horizon', fiori: 'horizon', high: 44}, Quartz: {key: 'quartz', fiori: 'quartz', high: 44}, 'High contrast': {key: 'contrast', fiori: 'contrast', high: 44}};
 for (const [look, {key, fiori, high: size}] of Object.entries(LOOKS)) test(`the theme ${look} is chosen, kept, and leaves the pages whole`, async ({page}, info) => {
   const errors: string[] = []; page.on('pageerror', e => errors.push(e.message));
   await fake(page); await page.goto('index.html#/agents'); await openSide(page);
@@ -331,7 +331,7 @@ for (const [look, {key, fiori, high: size}] of Object.entries(LOOKS)) test(`the 
   const root = page.locator('html'), on = async () => { await expect(root).toHaveAttribute('data-look', fiori ? 'fiori' : key); if (fiori) await expect(root).toHaveAttribute('data-fiori', fiori); };
   await on(); await page.reload(); await on();
   await expect(page.getByRole('link', {name: 'invoice-agent'})).toBeVisible(); await noOverflow(page);
-  // With a pointer an entry is 36px high as in the library, and in Fiori as in SAP: 40px in Horizon, 44px in Quartz; a finger gets 44 in each.
+  // With a pointer an entry is 36px high as in the library, and in Fiori 44px as a line of SAP's lists; a finger gets 44 in each.
   await openSide(page); const high = (await page.locator('cq-sidebar-item[value="runs"]').getByRole('button').boundingBox())!.height;
   const touch = await page.evaluate(() => matchMedia('(pointer: coarse)').matches);
   expect(high).toBe(touch ? 44 : size);

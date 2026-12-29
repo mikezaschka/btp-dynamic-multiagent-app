@@ -18,7 +18,7 @@ Updated: 2026-12-23. Scope: the unified workspace at `/workspace`, rebuilt on th
 | Model | Menu behind a quiet Button at the end of the tools | Existing PATCH `model`. |
 | Advanced tools | Checkbox MenuItem in the + menu, removable Chip | Developers only; the server still decides (403). |
 | Attachments | + menu, hidden file input, Chips in the prompt `header`; paste and drop | Existing multipart upload and limits. FileUpload not substituted (lifecycle differs). |
-| Files of an answer | Item (outline) cards with Link download; Artifact side panel | The existing sanitized renderer in a same-origin frame. Focus returns to the opener. |
+| Files of an answer | Item (outline) cards with Link download; Artifact side panel | The existing sanitized renderer in a same-origin frame. Focus returns to the opener. A dashboard is drawn with our own controls instead, see Dashboards. |
 | Pane and side | Resizable + ResizablePanel; the handle is the gap between them | The reader drags the handle or uses the arrow keys; the share is kept per panel kind (details, files) in localStorage. At ≤ 52rem the side lies over the pane and there is no handle. |
 | Errors | Alert (destructive, dismissible); toast for confirmations | Errors stay until dismissed; "Sign in again" on 401. |
 | Agents | Tabs (line), Item cards, Status, Menu, Empty, Search | Personal via `/chat/api/my/agents`, shared via catalog (or admin API for admins). Own skills via `/chat/api/my/skills` in a Dialog, also from the form of an agent; shared skills read-only. |
@@ -39,6 +39,18 @@ Updated: 2026-12-23. Scope: the unified workspace at `/workspace`, rebuilt on th
 | Missed sign-in in an answer | Card (sm), outline Button | The `connector` parts. The state is read again when a conversation opens: a notice that was settled since is not shown. |
 | Deferred | Sources/Citation, Branch, Checkpoint, feedback, retry | No backend contract; no decorative controls. |
 
+## Dashboards (2026-12-29)
+
+| Part | Controls | Notes |
+|---|---|---|
+| List | ItemGroup, Item (outline, `href`), Status, Empty | Title, agent, last refresh and what is wrong. Read every two seconds only while one refreshes. |
+| One dashboard | Heading, Status, Alert, Menu, AlertDialog | A refresh keeps the old data until the new is there. Needs a sign-in: button to Connectors. One set to refresh when it is too old does so when opened, but not after a failure. |
+| Figures and charts | Card, `@cinque/charts` Tile, Chart, Pie, Scatter | Every chart can be shown as a table. The unit stands under the title: the labels in a chart have no room for it. |
+| Table, list, agenda, text | DataTable (`manual`), ItemGroup, Badge, Collapsible, DetailList | Sorting takes all rows, not only those shown. Texts only, never markup. |
+| Layout | CSS grid with container queries | Twelve columns, every row filled. The widths are ours: the API stores order and visibility only. |
+| Save and edit | Dialog, Field, Select, reorderable ItemGroup | One form for both. Order and hiding, no free placement. |
+| In an answer | Side panel, the same fragment | Replaces the preview frame for dashboards. |
+
 ## Cinque changes made for the workspace (2026-11-18)
 
 - `cq-resizable`: parts `handle` and `grip`, so a layout whose panes stand apart can make the handle its gap.
@@ -56,7 +68,7 @@ Updated: 2026-12-23. Scope: the unified workspace at `/workspace`, rebuilt on th
 
 ## Not carried over from the original chat
 
-Import/export of agents and skills. Dashboards, documents and code are shown through the existing preview renderer.
+Import/export of agents and skills, and the HTML download of a dashboard (its data file can be downloaded). Documents and code are shown through the existing preview renderer.
 
 ## Verification
 

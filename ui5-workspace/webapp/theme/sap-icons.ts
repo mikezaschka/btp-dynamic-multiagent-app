@@ -16,7 +16,7 @@ const names: Record<string, string> = {
   // The workspace: conversations, what an answer is made of, files.
   at: 'discussion', bolt: 'activity-2', brain: 'lightbulb', 'chart-bar': 'bar-chart', cpu: 'it-system', 'file-code': 'source-code', 'file-spreadsheet': 'excel-attachment', 'file-text': 'document-text', inbox: 'inbox',
   'layout-dashboard': 'business-objects-experience', 'layout-sidebar': 'screen-split-one', 'list-details': 'detail-view', 'message-plus': 'create', messages: 'discussion-2', 'messages-filled': 'discussion-2', paperclip: 'attachment',
-  photo: 'picture', 'player-stop': 'stop', send: 'paper-plane', share: 'share-2', 'source-code': 'source-code', sparkles: 'ai', 'user-circle': 'customer',
+  photo: 'picture', 'player-stop': 'stop', send: 'paper-plane', share: 'share-2', 'source-code': 'source-code', sparkles: 'ai', 'user-circle': 'customer', table: 'table-view',
   // What Cinque draws inside its elements.
   calendar: 'appointment-2', check: 'accept', 'chevron-down': 'slim-arrow-down', 'chevron-left': 'slim-arrow-left', 'chevron-right': 'slim-arrow-right', 'chevron-up': 'slim-arrow-up',
   copy: 'copy', external: 'action', eye: 'show', 'eye-off': 'hide', filter: 'filter', 'filter-2': 'filter', grip: 'vertical-grip', menu: 'menu2', minus: 'less', panel: 'menu2',

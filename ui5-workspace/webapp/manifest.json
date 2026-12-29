@@ -87,6 +87,14 @@
           "pattern": "routines"
         },
         {
+          "name": "dashboards",
+          "pattern": "dashboards"
+        },
+        {
+          "name": "dashboard",
+          "pattern": "dashboards/{id}"
+        },
+        {
           "name": "connectors",
           "pattern": "connectors"
         },

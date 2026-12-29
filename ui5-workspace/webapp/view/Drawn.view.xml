@@ -1,0 +1,23 @@
+<mvc:View controllerName="agent.workspace.controller.Drawn" xmlns:mvc="sap.ui.core.mvc" xmlns:core="sap.ui.core" xmlns:cq="@cinque/ui/dist" displayBlock="true" height="100%">
+	<!-- A dashboard of an answer, beside the conversation. -->
+	<cq:Stack id="side" gap="0" class="wsSide wsDrawn" binding="{/drawn}">
+		<cq:Stack id="head" direction="row" gap="2" alignItems="center" class="wsHead">
+			<cq:Text id="name" variant="subheading" text="Dashboard" class="wsTitle" />
+			<cq:Button id="save" variant="outline" text="Save" accessibleName="Save this dashboard" visible="{= ${/dashboardsOn} &amp;&amp; ${widgets}.length > 0 }" class="wsNew" click=".onSave">
+				<cq:start>
+					<cq:Icon id="saveIcon" name="layout-dashboard" />
+				</cq:start>
+			</cq:Button>
+			<cq:Button id="close" variant="ghost" size="icon" accessibleName="Close the dashboard" click=".onClose">
+				<cq:Icon id="closeIcon" name="x" />
+			</cq:Button>
+		</cq:Stack>
+		<cq:Stack id="body" gap="4" class="wsSideBody">
+			<cq:Heading id="title" level="2" size="4" text="{title}" visible="{= !!${title} }" />
+			<cq:Text id="description" variant="muted" text="{description}" visible="{= !!${description} }" class="wsPlain" />
+			<cq:Skeleton id="loading" class="wsInboxSkeleton" visible="{loading}" />
+			<cq:Alert id="error" variant="destructive" icon="alert-circle" text="{error}" visible="{= !!${error} }" class="wsAlert" />
+			<core:Fragment fragmentName="agent.workspace.view.Widgets" type="XML" />
+		</cq:Stack>
+	</cq:Stack>
+</mvc:View>

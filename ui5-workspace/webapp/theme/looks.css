@@ -16,14 +16,11 @@
 	--look-lime: #c6f24e;
 	--look-on-lime: #12200a;
 }
-/* Evergreen has the sizes of the library. Fiori has SAP's: entries of 40px in Horizon and 44px in Quartz here, and controls of 36px with text of 14px and icons of 16px from alignUi5Density(). */
+/* Evergreen has the sizes of the library. Fiori has SAP's: entries of 44px, the height of a line of its lists, which Cinque gives them; the token is for the width of the strip, and controls of 36px with text of 14px and icons of 16px from alignUi5Density(). */
 @media (pointer: fine) {
 	:root[data-look="fiori"] {
-		--cq-sidebar-item-height: 2.5rem;
-		--cq-sidebar-icon-size: 1.125rem;
-	}
-	:root[data-fiori="quartz"] {
 		--cq-sidebar-item-height: 2.75rem;
+		--cq-sidebar-icon-size: 1.125rem;
 	}
 }
 [data-look="evergreen"] cq-app-shell cq-sidebar {
@@ -204,14 +201,6 @@
 }
 [data-fiori="quartz"] cq-app-shell cq-sidebar-item[data-here]::part(base) {
 	box-shadow: inset 0 -1px 0 0 var(--sapList_SelectionBorderColor);
-}
-[data-fiori="horizon"] cq-app-shell cq-sidebar:not([collapsed]) cq-sidebar-item[data-here]::part(base)::after {
-	content: "";
-	flex: none;
-	width: 0.5rem;
-	height: 0.5rem;
-	border-radius: 50%;
-	background: var(--sapSelectedColor);
 }
 
 /* In a narrow window the sidebar is a layer at the edge. */

@@ -383,6 +383,9 @@ cq-alert.wsAlert::part(base) {
 	border-color: color-mix(in oklab, var(--cq-color-destructive) 35%, var(--ws-pane));
 	background: color-mix(in oklab, var(--cq-color-destructive) 8%, var(--ws-pane));
 	color: var(--ws-ink);
+}
+/* Only the text keeps its lines: around the action they would be drawn as empty ones. */
+cq-alert.wsAlert::part(description) {
 	white-space: pre-wrap;
 }
 /* A request of a connector: what would be sent, and the decision. */
@@ -917,6 +920,57 @@ cq-alert.wsChannelNotice {
 }
 .wsPeopleDialog {
 	--cq-dialog-width: 36rem;
+}
+
+/* ---------- Dashboards ---------- */
+
+/* The page and the side of a conversation differ in width, so the widgets go by the room they have. */
+.wsWidgets {
+	display: grid;
+	grid-template-columns: repeat(12, minmax(0, 1fr));
+	gap: 1rem;
+	align-items: stretch;
+}
+.wsWidgets:empty {
+	display: none;
+}
+cq-stack:has(> .wsWidgets) {
+	container-type: inline-size;
+}
+/* Fiori draws a card without a line, for a grey page. Here cards stand on a white one. */
+:root[data-look="fiori"] cq-card {
+	--cq-card-border-width: 1px;
+	--cq-card-shadow: none;
+}
+cq-card.wsWidget {
+	grid-column: span var(--ws-span, 6);
+	min-width: 0;
+	background: var(--ws-pane);
+}
+@container (max-width: 44rem) {
+	cq-card.wsWidget {
+		grid-column: span var(--ws-span-narrow, 12);
+	}
+}
+@container (max-width: 20rem) {
+	cq-card.wsWidget {
+		grid-column: 1 / -1;
+	}
+}
+/* In line with the text above it. */
+.wsWidgetMore {
+	align-self: flex-start;
+	margin-inline-start: calc(-1 * var(--cq-space-2));
+}
+.wsDashboardFacts {
+	align-items: center;
+	row-gap: 0.25rem;
+}
+cq-item.wsDashboardRow .wsDashboardFacts {
+	margin-top: 0.5rem;
+}
+.wsDrawn {
+	height: 100%;
 }
 
 /* ---------- Narrow windows ---------- */

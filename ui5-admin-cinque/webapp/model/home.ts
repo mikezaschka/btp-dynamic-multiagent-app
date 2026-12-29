@@ -57,7 +57,7 @@ export function busiest(runs: AnyRun[], now = Date.now()): Series[] {
 }
 export const span = (runs: AnyRun[], full: boolean, now = Date.now()): string => since(runs, full) > now - SPAN * DAY ? `The newest ${READ} of agents and of workflows` : `The last ${SPAN} days`;
 
-const SOURCES: Record<string, string> = {chat: 'Chat', job: 'Agent runs', workflow_step: 'Workflows'};
+const SOURCES: Record<string, string> = {chat: 'Chat', job: 'Agent runs', workflow_step: 'Workflows', dashboard: 'Dashboards'};
 /** What the models cost in each month and where; the tokens as long as there is no price. */
 export function usage(months?: CostMonths): {title: string; note: string; unit: string; series: Series[]} {
   const all = [...(months?.months || [])].reverse(), name = (m: string) => new Intl.DateTimeFormat('en', {month: 'short', timeZone: 'UTC'}).format(new Date(`${m}-01T00:00:00Z`));

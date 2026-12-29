@@ -11,6 +11,9 @@
 				<cq:Button id="navAgents" variant="{= ${/nav} === 'agents' ? 'secondary' : 'ghost' }" size="icon" accessibleName="Agents" tooltipPlacement="right" class="wsNav" click=".onAgents">
 					<cq:Icon id="navAgentsIcon" name="robot" />
 				</cq:Button>
+				<cq:Button id="navDashboards" variant="{= ${/nav} === 'dashboards' ? 'secondary' : 'ghost' }" size="icon" accessibleName="Dashboards" visible="{/dashboardsOn}" tooltipPlacement="right" class="wsNav" click=".onDashboards">
+					<cq:Icon id="navDashboardsIcon" name="layout-dashboard" />
+				</cq:Button>
 				<cq:Button id="navRoutines" variant="{= ${/nav} === 'routines' ? 'secondary' : 'ghost' }" size="icon" accessibleName="Routines" visible="{/routinesOn}" tooltipPlacement="right" class="wsNav" click=".onRoutines">
 					<cq:Icon id="navRoutinesIcon" name="calendar-time" />
 				</cq:Button>
@@ -146,6 +149,10 @@
 			<cq:Stack id="channelsOff" gap="0" class="wsPane" visible="{= ${/nav} === 'channels' &amp;&amp; !${/channelsOn} &amp;&amp; !${/loading} }">
 				<cq:Empty id="channelsOffText" icon="users" heading="Channels are not available" text="This app does not offer team channels." class="wsInboxNone" />
 			</cq:Stack>
+			<mvc:XMLView id="dashboards" viewName="agent.workspace.view.Dashboards" class="wsInbox" visible="{= ${/nav} === 'dashboards' &amp;&amp; ${/dashboardsOn} }" />
+			<cq:Stack id="dashboardsOff" gap="0" class="wsPane" visible="{= ${/nav} === 'dashboards' &amp;&amp; !${/dashboardsOn} &amp;&amp; !${/loading} }">
+				<cq:Empty id="dashboardsOffText" icon="layout-dashboard" heading="Dashboards are switched off" text="Your administrator has not switched them on for this app." class="wsInboxNone" />
+			</cq:Stack>
 			<mvc:XMLView id="routines" viewName="agent.workspace.view.Routines" class="wsInbox" visible="{= ${/nav} === 'routines' &amp;&amp; ${/routinesOn} }" />
 			<cq:Stack id="routinesOff" gap="0" class="wsPane" visible="{= ${/nav} === 'routines' &amp;&amp; !${/routinesOn} &amp;&amp; !${/loading} }">
 				<cq:Empty id="routinesOffText" icon="calendar-time" heading="Routines are switched off" text="Your administrator has not switched them on for this app." class="wsInboxNone" />
@@ -194,6 +201,7 @@
 		</cq:Dialog>
 
 		<mvc:XMLView id="skillForm" viewName="agent.workspace.view.Skills" width="0" height="0" />
+		<mvc:XMLView id="dashboardForm" viewName="agent.workspace.view.DashboardForm" width="0" height="0" />
 
 		<cq:AlertDialog id="confirmDialog" open="{/confirm/open}" heading="{/confirm/title}" description="{/confirm/message}" close=".onCancelConfirm">
 			<cq:footer>
