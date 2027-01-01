@@ -52,7 +52,7 @@
 						</cq:Stack>
 					</cq:header>
 					<cq:MenuItem id="userAdmin" value="admin" icon="settings" text="Administration" visible="{/admin}" />
-					<cq:MenuItem id="userClassic" value="classic" icon="external-link" text="Classic chat" />
+					<cq:MenuItem id="userOriginal" value="original" icon="external-link" text="Original chat" />
 				</cq:Menu>
 				<cq:Button id="listToggle" variant="ghost" size="icon" accessibleName="{= ${/listOpen} ? 'Hide the list' : 'Show the list' }" visible="{= ${/nav} === 'chat' || ${/nav} === 'channels' || ${/nav} === 'agents' }" tooltipPlacement="right" class="wsNav wsRailList" click=".onToggleList">
 					<cq:Icon id="listToggleIcon" name="layout-sidebar" />

@@ -244,7 +244,7 @@ def start_page() -> HTMLResponse:
     rows = "".join(
         f'<li><a href="http://{who}.localhost:{PORT}/workspace/">{given} {family}</a> '
         f'({"developer and admin" if scope is FULL else "basic access"}), '
-        f'<a href="http://{who}.localhost:{PORT}/chat">classic chat</a></li>'
+        f'<a href="http://{who}.localhost:{PORT}/">original chat</a></li>'
         for who, (given, family, scope) in USERS.items())
     return HTMLResponse("<!doctype html><title>Team channels, test setup</title>"
                         "<h1>Who are you?</h1><p>Open two of them side by side.</p>"

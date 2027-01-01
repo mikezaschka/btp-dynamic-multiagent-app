@@ -2,8 +2,8 @@
 
 A second administration of the agents, workflows and runs, built from Cinque
 components as UI5 controls. It is served at `/console/` and uses the existing
-`/admin/api`: no route, table or permission is new. `/admin` stays the
-supported administration, and the SAPUI5 one stays at `/ui5admin`.
+`/admin/api`: no route, table or permission is new. The SAPUI5
+administration stays the supported one, at `/admin/`.
 
 ## Run it
 

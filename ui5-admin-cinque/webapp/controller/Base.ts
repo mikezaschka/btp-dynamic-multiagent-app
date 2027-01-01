@@ -11,6 +11,7 @@ import type AdminService from '../shared/service/AdminService';
 import type { ReloadOutcome } from '../shared/service/types';
 import type Component from '../Component';
 import type { Question } from '../Component';
+import { editorAddress } from '../model/editor';
 
 /**
  * What every page needs: its own unnamed model, the admin API, one way to
@@ -92,8 +93,7 @@ export default class Base extends Controller {
 
   /** The SAPUI5 administration: through the approuter, or its own development server. */
   protected openEditor(at: string): void {
-    const local = ['localhost', '127.0.0.1'].includes(location.hostname);
-    window.open(local ? `http://${location.hostname}:8080/index.html${at}` : `/ui5admin/${at}`, '_blank', 'noopener');
+    window.open(editorAddress(at), '_blank', 'noopener');
   }
 
   onDismissError(): void { this.set('/error', ''); }

@@ -8,6 +8,7 @@ import XMLView from 'sap/ui/core/mvc/XMLView';
 import type Settings from './Settings.controller';
 import Beat from '../model/Beat';
 import { statusText, variant } from '../model/show';
+import { editorAddress } from '../model/editor';
 
 const NAV: Record<string, string> = {dataSource: 'dataCatalog', odataService: 'odataServices', inaQuery: 'inaQueries', agent: 'agents', skill: 'skills', workflow: 'workflows', run: 'runs', workflowRun: 'runs', workflowRuns: 'runs'};
 
@@ -118,6 +119,7 @@ export default class App extends Controller {
     const source = event.getSource() as any, value = String(source.getValue());
     if (value === 'settings') void this.openSettings();
     else if (value === 'tour') { const app = this.component().app(); app.setProperty('/navOpen', false); app.setProperty('/tour/open', true); }
+    else if (value === 'editor') window.open(editorAddress(), '_blank', 'noopener');
     else if (value.startsWith('open:')) window.open(value.slice(5), '_blank', 'noopener');
   }
   onLook(event: Event): void { this.component().setLook((event.getSource() as any).getValue() as Look); }

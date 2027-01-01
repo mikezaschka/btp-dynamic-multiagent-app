@@ -119,7 +119,7 @@
 										<cq:Icon id="addServerIcon" name="plus" />
 									</cq:start>
 								</cq:Button>
-								<cq:Link id="adminLink" href="/admin" target="_blank" text="Open full administration" />
+								<cq:Link id="adminLink" href="/console/" target="_blank" text="Open full administration" />
 							</cq:Stack>
 						</cq:Stack>
 					</cq:Card>

@@ -32,5 +32,5 @@ export HOST=127.0.0.1 PORT=$app_port PUBLIC_BASE_URL="http://127.0.0.1:$app_port
 (cd .. && exec "mock/$python" app.py) & pids+=($!)
 wait_for "http://127.0.0.1:$app_port/admin/api/agents"
 [ -z "$new" ] || "$python" load.py "http://127.0.0.1:$app_port" --replace || { rm -f mock.db mock.db-*; exit 1; }
-echo "Agent console: http://127.0.0.1:$app_port/console/    Chat: http://127.0.0.1:$app_port/chat"
+echo "Agent console: http://127.0.0.1:$app_port/console/    Chat: http://127.0.0.1:$app_port/workspace/"
 wait

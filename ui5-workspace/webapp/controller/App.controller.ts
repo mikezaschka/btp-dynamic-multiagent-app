@@ -349,8 +349,8 @@ export default class App extends Controller {
 
   onUserMenu(event: Event): void {
     const chosen = String((event.getSource() as any).getValue());
-    if (chosen === 'admin') window.open('/admin', '_blank', 'noopener');
-    else if (chosen === 'classic') window.location.assign('/chat');
+    if (chosen === 'admin') window.open('/console/', '_blank', 'noopener');
+    else if (chosen === 'original') window.location.assign('/');
   }
 
   onLook(event: Event): void { this.component().setLook((event.getSource() as any).getValue() as Look); }

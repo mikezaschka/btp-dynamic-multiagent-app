@@ -54,7 +54,7 @@ export function headView(c: Channel) {
 /** The wait before the n-th new connection: one second, doubled up to half a minute. */
 export const reconnectDelay = (n: number) => Math.min(30000, 1000 * 2 ** Math.min(Math.max(n, 0), 5));
 
-/** The token of an invite link, of the server ("…/chat#/join/<token>") or of the workspace. */
+/** The token of an invite link, of the server ("…/#/join/<token>") or of the workspace. */
 export function inviteToken(text: string): string {
   const match = /#\/?join[/=]([^/?#&\s]+)/.exec(text || '');
   try { return match ? decodeURIComponent(match[1]) : ''; } catch { return ''; }

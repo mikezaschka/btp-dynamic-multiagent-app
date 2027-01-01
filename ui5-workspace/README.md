@@ -31,7 +31,7 @@ The development server proxies the unchanged chat, admin, inbox and OAuth routes
   Shared configuration reads/writes use `/admin/api/agents`, whose admin
   checks are unchanged. Every write still goes through server validation.
 - Shared editors preserve fields managed by the full admin. Detailed OAuth,
-  destination and invocation settings remain available at `/admin`.
+  destination and invocation settings remain available at `/console/`.
 - Skills can be attached to agents here; standalone skill editing and the
   other administration areas are outside this milestone.
 - The Claude CLI provider streams partial text from StructuredOutput events.

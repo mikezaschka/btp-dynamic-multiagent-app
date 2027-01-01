@@ -127,7 +127,7 @@ export default class ChannelPeople extends Controller {
 
   async onMakeLink(): Promise<void> {
     let url = '';
-    // The server's link opens the classic chat; the same token opens the channel here.
+    // The server's link opens the original chat; the same token opens the channel here.
     if (await this.change(async () => { url = (await request(this.url('/invite'), 'POST')).url; }, 'The link could not be made.')) {
       this.set('link', `${location.origin}${location.pathname}#/join/${encodeURIComponent(inviteToken(url))}`);
     }

@@ -14,7 +14,7 @@ mock/start.sh --only     # the mock systems without the application
 | | |
 |---|---|
 | Agent console | http://127.0.0.1:7942/console/ (needs `npm run build` in `ui5-admin-cinque` once) |
-| Chat | http://127.0.0.1:7942/chat |
+| Chat | http://127.0.0.1:7942/workspace/, the original at http://127.0.0.1:7942/ |
 | Mock systems | http://127.0.0.1:8465, user `mock`, password `mock` |
 
 It runs beside your own application: other port, own database (`mock/mock.db`). Without `--fake` the agents

@@ -50,7 +50,7 @@
 							<cq:MenuItem id="toSettings" value="settings" icon="settings" text="Settings" />
 							<cq:MenuItem id="toWorkspace" value="open:/workspace/" icon="message-circle" text="Agent workspace" />
 							<cq:MenuItem id="toTour" value="tour" icon="help-circle" text="Tour" />
-							<cq:MenuItem id="toClassic" value="open:/admin" icon="external-link" text="Classic administration" />
+							<cq:MenuItem id="toEditor" value="editor" icon="external-link" text="SAPUI5 administration" />
 						</cq:Menu></cq:Stack>
 						<cq:Popover id="bell" placement="top-start" heading="Finished runs" open="{app>/bell/open}" toggle=".onBell">
 							<cq:trigger>

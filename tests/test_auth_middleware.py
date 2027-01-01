@@ -567,7 +567,7 @@ def test_workspace_approuter_keeps_distinct_scopes():
     import json
     routes = json.loads((ROOT / "approuter" / "xs-app.json").read_text())["routes"]
     workspace = next(r for r in routes if r["source"] == "^/workspace(/.*)?$")
-    admin = next(r for r in routes if r["source"] == "^/admin(/.*)?$")
+    admin = next(r for r in routes if r["source"] == "^/admin/api/(.*)$")
     assert workspace["scope"] == "$XSAPPNAME.user"
     assert admin["scope"] == "$XSAPPNAME.admin"
     assert workspace["authenticationType"] == admin["authenticationType"] == "xsuaa"
